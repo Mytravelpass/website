@@ -110,6 +110,18 @@ function match(path) {`);
   if (/<script(?![^>]*\bsrc=)[^>]*>/.test(page)) throw new Error('enquiry mode: inline <script> in index.html is blocked by the security policy; move it into a .js file');
   return page;
 }
+// Version every file reference so browsers fetch the new files after each update (no stale styles or scripts)
+{
+  const v = Date.now().toString(36);
+  const stamp = (t) => t.replace(/((?:from|import)\s*\(?\s*['"]\.{1,2}\/[^'"?]+\.js)(['"])/g, `$1?v=${v}$2`);
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => {
+    const p = path.join(d, e.name);
+    if (e.isDirectory()) walk(p); else if (p.endsWith('.js')) fs.writeFileSync(p, stamp(fs.readFileSync(p, 'utf8')));
+  });
+  walk(path.join(OUT, 'js'));
+  const index = path.join(OUT, 'index.html');
+  fs.writeFileSync(index, fs.readFileSync(index, 'utf8').replace(/(href="css\/styles\.css|src="js\/app\.js|href="img\/[^"?]+)"/g, `$1?v=${v}"`));
+}
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 const count = (d) => fs.readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? count(path.join(d, e.name)) : 1), 0);
 console.log(`${PUBLIC ? 'Public website' : 'Demonstration website'} built in ${path.relative(ROOT, OUT) || '.'}/ (${count(OUT)} files)`);

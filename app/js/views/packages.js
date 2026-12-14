@@ -32,7 +32,7 @@ export async function home(view) {
   <section class="hero hero-travel"><div class="hero-inner">
     <span class="overline">Tour Planner</span>
     <h1>Make Your Tour</h1>
-    <p>Choose any country, your budget and dates. We build complete packages with flights, visa, hotel, travel insurance, vaccinations, excursions, tours and a tour guide, from the most economical to the most premium.</p>
+    <p>Pick a country, your budget and dates. We put the whole trip together, from flights and visa to hotel and tours.</p>
   </div></section>
   <div class="page page-overlap">
     <form class="card search-card pkg-form" id="pkg-form" novalidate>
@@ -58,7 +58,7 @@ export async function home(view) {
         <label class="field pkg-half" data-any-only><small>Region</small><select name="region">${opt([['', 'All Destinations'], ['international', 'International'], ['domestic', 'Within Pakistan']], s.region)}</select></label>
         <label class="field pkg-half" data-any-only><small>Type of Trip</small><select name="theme">${opt([['', 'Any'], ...m.themes.map((t) => [t.key, t.label])], s.theme)}</select></label>
       </div>
-      <button class="btn btn-primary btn-lg block" type="submit">${icon('search')}<span>Build My Tour</span></button>
+      <button class="btn btn-primary btn-lg block" type="submit">${icon('search')}<span>Make My Tour</span></button>
     </form>
 
     <section class="section"><div class="section-head"><h2>How It Works</h2></div>
