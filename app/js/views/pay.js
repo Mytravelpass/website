@@ -46,10 +46,10 @@ export async function checkout(view, { type, ref }, _q, alive) {
     ${crumbs(type === 'visa' ? [['Visa', '#/visa'], ['Application Status', '#/visa?tab=mine'], ['Payment']] : [['My Bookings', '#/trips'], [{ booking: 'Flight Booking', hotel: 'Hotel Booking', insurance: 'Travel Insurance', package: 'Tour Package' }[type] || 'Booking', `#${backTo(type, ref)}`], ['Payment']])}
     <div class="results-head"><a href="#${backTo(type, ref)}" class="back" aria-label="Back">‹</a><div><h2>Payment</h2><small>${esc(sub)}</small></div></div>
     ${progress(type === 'booking' ? 'flight' : type, { booking: 3, hotel: 4, insurance: 3, visa: 4, package: 3 }[type])}
-    <div class="card pay-summary"><div><strong>${esc(title)}</strong><small>${esc(sub)}</small></div><div class="price">${money(amount, currency)}</div></div>
+    <div class="card pay-summary"><div><strong>${esc(title)}</strong><small>${esc(sub)}</small></div><div class="price">${money(amount, currency, { exact: true })}</div></div>
     <h3 class="mt">Select Payment Method</h3>
     <form id="pm">${methods.map((m, i) => `<label class="card method"><input type="radio" name="method" value="${m.id}" ${i === 0 ? 'checked' : ''}><div><strong>${esc(m.label)}</strong><small>${esc(m.description)}</small></div></label>`).join('') || errorBox('No payment methods are available at the moment. Please try again later.')}
-    ${methods.length ? `<button class="btn btn-primary btn-lg block mt" type="submit">Proceed to Pay ${money(amount, currency)}</button>` : ''}</form>
+    ${methods.length ? `<button class="btn btn-primary btn-lg block mt" type="submit">Proceed to Pay ${money(amount, currency, { exact: true })}</button>` : ''}</form>
     <p class="muted small center">${icon('lock', 'sm')} Card details are entered on the payment provider's secure page and are not accessible to My Travel Pass.</p>
   </div>`;
 
@@ -70,7 +70,7 @@ export async function checkout(view, { type, ref }, _q, alive) {
 function testSheet(payment, type, ref) {
   const s = sheet(`<h3>Test Payment</h3><p class="muted">This is a test transaction. No funds will be charged. This option must be disabled before the service goes live.</p>
     <div class="testcard"><span>4242 4242 4242 4242</span><small>TEST CARD · 12/34 · 123</small></div>
-    <button class="btn btn-primary block" data-ok>Pay ${money(payment.amount, payment.currency)}</button><button class="btn btn-ghost block mt" data-fail>Simulate Unsuccessful Payment</button>`);
+    <button class="btn btn-primary block" data-ok>Pay ${money(payment.amount, payment.currency, { exact: true })}</button><button class="btn btn-ghost block mt" data-fail>Simulate Unsuccessful Payment</button>`);
   const finish = async (outcome, btn) => busy(btn, async () => {
     try {
       const { payment: p } = await api(`/api/payments/${payment.ref}/test`, { method: 'POST', body: { outcome } });
@@ -110,7 +110,7 @@ function bankSheet(ins, payment, type, ref) {
       <div class="kv"><span>Bank</span><strong>${esc(ins.bankName)}</strong></div>
       <div class="kv"><span>Account Number</span><strong class="copyable" data-copy="${esc(ins.accountNumber)}">${esc(ins.accountNumber)} ⧉</strong></div>
       <div class="kv"><span>IBAN</span><strong class="copyable" data-copy="${esc(ins.iban)}">${esc(ins.iban)} ⧉</strong></div>
-      <div class="kv"><span>Amount</span><strong>${money(ins.amount, ins.currency)}</strong></div>
+      <div class="kv"><span>Amount</span><strong>${money(ins.amount, ins.currency, { exact: true })}</strong></div>
       <div class="kv"><span>Reference</span><strong class="copyable" data-copy="${esc(ins.reference)}">${esc(ins.reference)} ⧉</strong></div>
     </div>
     <p class="muted small">${esc(ins.note)}</p>

@@ -14,8 +14,9 @@
 - `index.html` must not contain inline `<script>` blocks (the public site's security policy blocks them).
 - Company details for the website: `demo/site.json`. Never commit `.env`, API keys or passwords.
 - Before pushing: `npm test` and `node scripts/build-demo.js --public dist-site` must both succeed.
-- Make Your Tour (`app/js/views/tour-builder.js`): no ready-made tours. Steps: destination → visa (required unless
-  every traveller already holds one) → flights (every fare, connections under 8 hours, `pkLayoverOk`) → hotels (every
+- Make Your Tour (`app/js/views/tour-builder.js`): no ready-made tours. Steps: destination → visa (a tour abroad is booked
+  only once every traveller already holds the visa; otherwise they are sent to the Visa section to apply first; `pkVisaNeeded`,
+  compose refuses without it; visas are never priced inside a tour) → flights (every fare, connections under 8 hours, `pkLayoverOk`) → hotels (every
   hotel in each city, room-only rates) → excursions and a private guide → getting around (`pkConveyance`) → review
   (required travel insurance for international tours, optional vaccination help). `POST /api/packages/plan` gives the
   steps; `POST /api/packages/compose` prices the choices with `pkCompose` (planner-core.js, shared with the website)
@@ -23,7 +24,7 @@
   Meals are never included. Every country and territory has a destination (`server/lib/world.js`, keys `country-xx`).
 - Payment: every tour is paid in full when it is booked (`pkPayPlan` always returns one stage). As soon as the
   payment is received the team books flights, hotel, excursions and transport at the prices shown, so prices cannot
-  rise while the visa is processed. The visa is applied for straight away.
+  rise. Visas are applied for and paid separately in the Visa section, before a tour is made.
 - No email, WhatsApp, SMS, phone, contact links or message threads with customers anywhere in the app or on the website.
 - Price holds: the clock starts only once a tour or hotel is booked and unpaid. `payByOf()` (planner-core) gives
   30 minutes from booking (`payBy` in the booking views); the booking pages and My Bookings count down, and payment
@@ -36,6 +37,17 @@
   (Hotelbeds Content API, `hotel.images`) or original illustrations marked "Illustration", excursion scenes; country pictures
   (visas, Make Your Tour, tour page) show a real landmark photograph from Wikipedia (`app/js/landmarks.js`: free-licensed lead
   image only, photographer and licence credited, cached 30 days, the illustration stays if it fails). Never draw real airline or company logos.
+- Help Centre (`app/js/views/help.js`, `/help`): self-service answers only, no contact of any kind.
+- Ways to pay (home page): Visa, Mastercard, debit and credit cards, bank transfer. Brand is global: no Urdu, no local-wallet branding.
+- Currency selector (header): prices are charged in PKR; USD, GBP, EUR, AED and SAR are shown as approximations ("≈") at the
+  rates in `fx` (website: `demo/site.json`; server: `server/lib/settings-fx.js` or the FX_RATES variable). Payment pages use
+  `money(..., { exact: true })`. Update the rates regularly.
+- "Describe your trip" (`app/js/trip-text.js`) fills in the Make Your Tour form from a sentence, in the browser only.
+- Flight results: "Compare fares on nearby dates" runs ±3-day searches only when tapped (each is a supplier search).
+- Flight bookings show a trip timeline (`timeline()` in ui.js).
+- Search engines and AI assistants: the public build writes a page per section and per visa country (`/visa/turkey/` etc.)
+  with its own title, description, share preview and structured data, plus sitemap.xml, robots.txt and llms.txt.
+  `js/boot.js` opens the matching screen from the page's `data-route`.
 - Design: the last layers of `app/css/styles.css` ("COLOUR FINISH" and "EDGES") set the look: logo navy #0A2342 and coral #E5472A,
   with sky (routes, info), lagoon (confirmed) and sunrise (notices); continuous squircle corners, edges drawn by light (`--edge`),
   concentric radii, cards never share borders. The same stylesheet serves the website and both apps. Add new styles there

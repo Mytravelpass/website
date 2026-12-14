@@ -403,4 +403,10 @@ function pkSort(list) {
   return list.slice().sort((a, b) => a.tierRank - b.tierRank || a.price.perPerson - b.price.perPerson);
 }
 
-module.exports = { PAY_WINDOW_MIN, payByOf, pkPayPlan, PK_MAX_LAYOVER_MIN, pkLayoverOk, pkConveyance, pkCompose, PK_RULES, PK_LABEL, PK_SCOPES, pkInsuranceFits, pkVaccines, pkGuide, pkAddDays, pkSplitNights, pkRooms, pkStops, pkPickFlight, pkRateFor, pkPickHotel, pkTours, pkMoney, pkItinerary, pkBuild, pkSort };
+// A tour abroad can be booked only once every traveller holds a valid visa (visas are applied for in the Visa section).
+// Destinations that need no advance visa (domestic, or a visa issued free on arrival) are the exception.
+function pkVisaNeeded(dest) {
+  return !!dest && dest.region === 'international' && !/^No advance visa is required/i.test(String(dest.visaNote || ''));
+}
+
+module.exports = { pkVisaNeeded, PAY_WINDOW_MIN, payByOf, pkPayPlan, PK_MAX_LAYOVER_MIN, pkLayoverOk, pkConveyance, pkCompose, PK_RULES, PK_LABEL, PK_SCOPES, pkInsuranceFits, pkVaccines, pkGuide, pkAddDays, pkSplitNights, pkRooms, pkStops, pkPickFlight, pkRateFor, pkPickHotel, pkTours, pkMoney, pkItinerary, pkBuild, pkSort };

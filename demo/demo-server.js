@@ -1,7 +1,7 @@
 // In-browser stand-in for the Travel Pass server, used only by the online demo.
 // It answers the same API calls with sample data and keeps it in this browser.
 import { AIRPORTS, CARRIERS, VISAS, INTEGRATIONS, VISA_GENERAL_NOTES, COORDS } from './demo-data.js';
-import { pkConveyance, pkCompose, pkVaccines, pkLayoverOk, pkPayPlan, payByOf, HOTEL_CITIES, mockHotelsFor, insDays, insAge, insPremium, insQuote, SAMPLE_PLANS, pkAddDays, pkSplitNights, pkRooms, pkBuild, pkSort, pkInsuranceFits, PK_SCOPES, TOUR_TIERS, TOUR_THEMES, TOUR_DESTINATIONS } from './demo-services.js';
+import { pkVisaNeeded, pkConveyance, pkCompose, pkVaccines, pkLayoverOk, pkPayPlan, payByOf, HOTEL_CITIES, mockHotelsFor, insDays, insAge, insPremium, insQuote, SAMPLE_PLANS, pkAddDays, pkSplitNights, pkRooms, pkBuild, pkSort, pkInsuranceFits, PK_SCOPES, TOUR_TIERS, TOUR_THEMES, TOUR_DESTINATIONS } from './demo-services.js';
 
 const KEY = 'tp_demo_db_v2';
 // Contact and company details shown in the footer. The public website build (npm run site) fills these from demo/site.json.
@@ -232,7 +232,7 @@ const METHOD_INFO = {
 };
 const iget = (id) => { const sec = INTEGRATIONS.find((x) => x.id === id); const saved = (db.integ || {})[id] || {}; return Object.fromEntries(sec.fields.map((f) => [f.key, saved[f.key] !== undefined && saved[f.key] !== '' ? saved[f.key] : f.def || ''])); };
 const enabledMethods = () => String(iget('payments').methods).split(',').filter((m) => METHOD_INFO[m]).map((m) => METHOD_INFO[m]);
-on('GET', '/api/config', () => ({ appName: 'My Travel Pass', currency: 'PKR', support: SITE.support, agency: SITE.agency, airlineLogoUrl: SITE.airlineLogoUrl || '', flightProvider: 'mock', demoMode: true, hotelProvider: 'mock', hotelDemo: true, paymentMethods: enabledMethods() }));
+on('GET', '/api/config', () => ({ appName: 'My Travel Pass', currency: 'PKR', support: SITE.support, agency: SITE.agency, airlineLogoUrl: SITE.airlineLogoUrl || '', fx: SITE.fx || null, flightProvider: 'mock', demoMode: true, hotelProvider: 'mock', hotelDemo: true, paymentMethods: enabledMethods() }));
 on('GET', '/api/me', (c) => ({ user: pub(c.user) }));
 on('POST', '/api/auth/register', (c) => {
   const b = c.body; const email = String(b.email || '').trim().toLowerCase();
@@ -621,7 +621,7 @@ const pkCustomer = (p) => p && ({ ...p, flight: p.flight ? { slices: p.flight.sl
 const pkCard = (p) => ({ id: p.id, destKey: p.destKey, tier: p.tier, tierLabel: p.tierLabel, tierRank: p.tierRank, destination: p.destination, startDate: p.startDate, endDate: p.endDate, nights: p.nights,
   flight: p.flight ? { carrierName: p.flight.carrierName, stops: p.flight.stops } : null, stays: p.stays.map((st) => ({ cityName: st.cityName, nights: st.nights, board: st.board, hotel: { name: st.hotel.name, stars: st.hotel.stars } })),
   tours: p.tours.filter((t) => t.kind !== 'transfer').map((t) => t.name), transfers: p.tours.some((t) => t.kind === 'transfer'), visa: p.visa ? { visaType: p.visa.visaType } : null, visaFree: !p.visa, insurance: !!p.insurance,
-  visaByTeam: !p.visa && p.destination.region === 'international' && !!p.visaNote, scope: p.scope, scopeLabel: p.scopeLabel, guide: p.guide ? p.guide.label : null, vaccinations: !!(p.vaccinations && p.vaccinations.included), selfArranged: p.selfArranged || [],
+  visaByTeam: !p.visa && !p.custom && p.destination.region === 'international' && !!p.visaNote, scope: p.scope, scopeLabel: p.scopeLabel, guide: p.guide ? p.guide.label : null, vaccinations: !!(p.vaccinations && p.vaccinations.included), selfArranged: p.selfArranged || [],
   price: { perPerson: p.price.perPerson, total: p.price.total, currency: p.price.currency }, budget: p.budget });
 function pkBuildFor(d, q) {
   let flights = null;
@@ -774,6 +774,7 @@ on('POST', '/api/packages/plan', (c) => {
     conveyance: pkConveyance(dOut, q, transferTour).filter((x) => !(roadTrip && x.key !== 'car')),
     guidePerDay: db.packageGuideRate || 9000,
     visas: visas.map((v) => ({ id: v.id, visaType: v.visaType, processingDays: v.processingDays, stay: v.stay, fee: v.fee, total: round(v.fee * n) })),
+    visaNeeded: pkVisaNeeded(d),
     visaNote: visas.length ? null : (d.visaNote || (d.region === 'domestic' ? 'No visa is required. Travellers must carry their original CNIC (B-Form for children).' : 'No visa needs to be arranged in advance.')),
     insurance,
     vaccinations: (() => { const items = pkVaccines(d); return items.length ? { items, feePerPerson: 2500, total: 2500 * n } : null; })(),
@@ -799,7 +800,8 @@ on('POST', '/api/packages/compose', (c) => {
   const chosenTours = tours.filter((t) => ids.has(t.id));
   const conv = pkConveyance({ ...d, roadTrip }, q, transferTour).find((x) => x.key === String(b.conveyance || 'none')) || fail(400, 'Please choose how you will get around.');
   if (roadTrip && conv.key !== 'car') fail(400, 'This tour travels by road: a car with driver is included.');
-  const visa = visas.length && !b.hasVisa ? (visas.find((v) => v.id === Number(b.visaId)) || visas[0]) : null;
+  if (pkVisaNeeded(d) && !b.hasVisa) fail(400, `A tour to ${d.country} can be booked once every traveller holds a valid visa. Please apply for the visa in the Visa section first.`);
+  const visa = null;
   const pkg = pkCompose({ dest: { ...d, roadTrip }, q, flight, stays: chosenStays, tours: chosenTours, conveyance: conv, guide: !!b.guide && chosenTours.length > 0,
     visa: visa ? { id: visa.id, country: visa.country, visaType: visa.visaType, processingDays: visa.processingDays, fee: visa.fee } : null,
     visaHeld: !!b.hasVisa && d.region === 'international', insurance, vaccinations: !!b.vaccinations, charge: db.packageCharge, guideRate: db.packageGuideRate || 9000 });

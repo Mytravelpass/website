@@ -9,6 +9,7 @@ import * as insurance from './views/insurance.js';
 import * as packages from './views/packages.js';
 import * as tourBuilder from './views/tour-builder.js';
 import * as requirements from './views/requirements.js';
+import * as help from './views/help.js';
 import * as trips from './views/trips.js';
 import * as account from './views/account.js';
 import * as pay from './views/pay.js';
@@ -33,6 +34,7 @@ const routes = [
   ['/insurance/buy', insurance.buy, 'insurance'],
   ['/policy/:ref', insurance.policy, 'trips'],
   ['/requirements', requirements.page, 'requirements'],
+  ['/help', help.page, 'requirements'],
   ['/visa', visa.list, 'visa'],
   ['/visa/:id', visa.detail, 'visa'],
   ['/visa/:id/apply', visa.apply, 'visa'],
@@ -69,6 +71,13 @@ async function render() {
   const here = raw === '/' || raw.startsWith('/?') ? '/' : raw;
   const section = { flights: '/', hotels: '/hotels', packages: '/packages', insurance: '/insurance', requirements: '/requirements', trips: '/trips' }[m.tab];
   $$('.subnav a').forEach((a) => a.classList.toggle('active', !!a.dataset.sub && (a.dataset.sub === here || a.dataset.sub === section || (a.dataset.sub === '/visa' && /^\/visa(\/|$)/.test(path) && !raw.includes('tab=mine')))));
+  // a title for each screen, for the browser tab, bookmarks and history
+  {
+    const app = state.config?.appName || 'My Travel Pass';
+    const t = path === '/help' ? 'Help Centre' : path.startsWith('/packages') || path.startsWith('/package/') ? 'Make Your Tour' : { flights: 'Flights', hotels: 'Hotels', visa: 'Visa', insurance: 'Travel Insurance', requirements: 'Travel Requirements', trips: 'My Bookings', account: 'Account', admin: 'Admin' }[m.tab];
+    // a section page (e.g. /visa/turkey/) keeps its own title on the screen it was made for
+    if (document.documentElement.dataset.route !== path) document.title = t && path !== '/' ? `${t} | ${app}` : `${app} | Flights, Hotels, Make Your Tour, Visa and Insurance`;
+  }
   const view = $('#view');
   view.dataset.route = path;
   try {
@@ -81,7 +90,13 @@ async function render() {
 }
 
 function renderChrome() {
-  document.title = state.config?.appName || 'My Travel Pass';
+  const cp = $('#cur-pick');
+  if (cp) {
+    const rates = state.config?.fx?.rates || {};
+    [...cp.options].forEach((o) => { o.hidden = o.value !== 'PKR' && !rates[o.value]; });
+    try { cp.value = localStorage.getItem('mtp.currency') || 'PKR'; } catch { cp.value = 'PKR'; }
+    if (!cp.dataset.wired) { cp.dataset.wired = '1'; cp.onchange = () => { try { localStorage.setItem('mtp.currency', cp.value); } catch { /* ignore */ } render(); }; }
+  }
   $('#demo-banner').hidden = !state.config?.demoMode;
   const isStaff = ['staff', 'admin'].includes(state.user?.role);
   $$('[data-staff]').forEach((el) => { el.hidden = !isStaff; });

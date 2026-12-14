@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0B2545" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0B2545" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="only light">
-  <meta name="description" content="My Travel Pass: flights, hotels, tours made within your budget, visa and travel insurance.">
+  <meta name="description" content="Book flights and hotels, make your own tour step by step, apply for visas and buy travel insurance, with the full price shown before you book.">
   <title>My Travel Pass</title>
   <link rel="icon" href="img/favicon-48.png" type="image/png" sizes="64x64">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -14,6 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind:wght@500;600;700&family=Noto+Sans:wght@400;500;600;700&family=Poppins:wght@300;700&display=swap">
   <link rel="manifest" href="manifest.webmanifest">
+  <script src="js/boot.js"></script>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -31,6 +32,7 @@
       <a href="#/trips" data-tab="trips">My Bookings</a>
       <a href="#/admin" data-staff hidden>Admin</a>
     </nav>
+    <label class="cur-pick" title="Prices are charged in Pakistani rupees; other currencies are approximate"><span class="sr-only">Currency</span><select id="cur-pick" aria-label="Show prices in"><option>PKR</option><option>USD</option><option>GBP</option><option>EUR</option><option>AED</option><option>SAR</option></select></label>
     <a href="#/requirements" class="req-btn" data-tab="requirements" aria-label="Travel Requirements"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5a14.5 14.5 0 0 1 0 19 14.5 14.5 0 0 1 0-19z"/></svg><span>Requirements</span></a>
     <a href="#/account" class="account-btn" data-tab="account"><span class="avatar-sm"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg></span><span id="account-label">Log In</span></a>
   </header>
@@ -59,7 +61,7 @@
         <address class="footer-reg" id="footer-reg"></address>
       </div>
       <div class="footer-col"><h5>Services</h5><a href="#/">Flights</a><a href="#/hotels">Hotels</a><a href="#/packages">Make Your Tour</a><a href="#/visa">Visa</a><a href="#/insurance">Travel Insurance</a><a href="#/trips">My Bookings</a><a href="#/visa?tab=mine">Application Status</a></div>
-      <div class="footer-col"><h5>Information</h5><a href="#/requirements">Travel Requirements</a><a href="https://www.iatatravelcentre.com/" target="_blank" rel="noopener">IATA Travel Centre</a><a href="privacy.html" target="_blank">Privacy Policy</a></div>
+      <div class="footer-col"><h5>Information</h5><a href="#/requirements">Travel Requirements</a><a href="https://www.iatatravelcentre.com/" target="_blank" rel="noopener">IATA Travel Centre</a><a href="#/help">Help Centre</a><a href="privacy.html" target="_blank">Privacy Policy</a></div>
     </div>
     <p class="footer-notice" id="footer-notice"><strong>Important Notice:</strong> My Travel Pass is a private travel agency. It is not a government website and is not affiliated with any embassy, consulate or government department. Visa decisions are made solely by the issuing authorities.</p>
     <div class="footer-base">© <span id="year"></span> <span id="footer-owner">My Travel Pass</span>. All rights reserved. All payments are processed through secure channels; card details are not stored on our systems.</div>

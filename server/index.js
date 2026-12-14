@@ -38,6 +38,7 @@ router.get('/api/config', () => ({
   hotelDemo: H.info().demo,
   paymentMethods: P.enabled().map((m) => m.info()),
   airlineLogoUrl: require('./lib/integrations').get('flights').airlineLogoUrl || '', // licensed airline-logo service, if set
+  fx: require('./lib/settings-fx')(), // approximate display rates for the currency selector (charged in PKR)
 }));
 router.get('/api/health', () => ({ ok: true, time: new Date().toISOString() }));
 

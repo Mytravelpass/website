@@ -120,7 +120,7 @@ function cardView(p) {
     flight: p.flight ? { carrierName: p.flight.carrierName, stops: p.flight.stops } : null,
     stays: p.stays.map((s) => ({ cityName: s.cityName, nights: s.nights, board: s.board, hotel: { name: s.hotel.name, stars: s.hotel.stars } })),
     tours: p.tours.filter((t) => t.kind !== 'transfer').map((t) => t.name), transfers: p.tours.some((t) => t.kind === 'transfer'),
-    visa: p.visa ? { visaType: p.visa.visaType } : null, visaFree: !p.visa, visaByTeam: !p.visa && p.destination.region === 'international' && !!p.visaNote, insurance: !!p.insurance,
+    visa: p.visa ? { visaType: p.visa.visaType } : null, visaFree: !p.visa, visaByTeam: !p.visa && !p.custom && p.destination.region === 'international' && !!p.visaNote, insurance: !!p.insurance,
     scope: p.scope, scopeLabel: p.scopeLabel, guide: p.guide ? p.guide.label : null, vaccinations: !!(p.vaccinations && p.vaccinations.included), selfArranged: p.selfArranged || [],
     price: { perPerson: p.price.perPerson, total: p.price.total, currency: p.price.currency }, budget: p.budget,
   };
@@ -351,6 +351,7 @@ module.exports = (r) => {
       conveyance: core.pkConveyance({ ...d, roadTrip }, q, transferTour).filter((x) => !(roadTrip && x.key !== 'car')),
       guidePerDay: extras.guideRate,
       visas: visas.map((v) => ({ ...v, total: round(v.fee * n) })),
+      visaNeeded: core.pkVisaNeeded(d),
       visaNote: visas.length ? null : (d.visaNote || (d.region === 'domestic' ? 'No visa is required. Travellers must carry their original CNIC (B-Form for children).' : 'No visa needs to be arranged in advance.')),
       insurance,
       vaccinations: vacc.length ? { items: vacc, feePerPerson: extras.vaccineFee, total: extras.vaccineFee * n } : null,
@@ -383,7 +384,9 @@ module.exports = (r) => {
     const chosenTours = tours.filter((t) => ids.has(t.id));
     const conv = core.pkConveyance({ ...d, roadTrip }, q, transferTour).find((x) => x.key === String(b.conveyance || 'none')) || fail(400, 'Please choose how you will get around.');
     if (roadTrip && conv.key !== 'car') fail(400, 'This tour travels by road: a car with driver is included.');
-    const visa = visas.length && !b.hasVisa ? (visas.find((v) => v.id === Number(b.visaId)) || visas[0]) : null;
+    // tours are booked only once every traveller already holds the visa; visas are applied for in the Visa section
+    if (core.pkVisaNeeded(d) && !b.hasVisa) fail(400, `A tour to ${d.country} can be booked once every traveller holds a valid visa. Please apply for the visa in the Visa section first.`);
+    const visa = null;
     const extras = getSetting('packageExtras', { vaccineFee: 2500, guideRate: 9000 });
     const pkg = core.pkCompose({ dest: { ...d, roadTrip }, q, flight, stays: chosen, tours: chosenTours, conveyance: conv, guide: !!b.guide && chosenTours.length > 0,
       visa, visaHeld: !!b.hasVisa && d.region === 'international', insurance, vaccinations: !!b.vaccinations, charge: getSetting('packageCharge', { percent: 0, fixed: 0 }), vaccineFee: extras.vaccineFee, guideRate: extras.guideRate });

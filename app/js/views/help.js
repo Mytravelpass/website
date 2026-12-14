@@ -1,0 +1,55 @@
+// Help Centre: answers to common questions. Self-service only: no phone, email, chat or contact form.
+import { icon } from '../icons.js';
+import { esc } from '../ui.js';
+import { state } from '../api.js';
+
+const TOPICS = [
+  ['card', 'Booking and Payment', [
+    ['How does booking work?', 'Search, compare and choose your flight, hotel, tour, visa or insurance. You see the full price, including taxes and charges, before you book. When you book, you pay in full and we book everything at the prices shown straight away.'],
+    ['How long are prices held?', 'Once you book, the prices are held for 30 minutes while you pay. A clock on the booking shows the time left. If payment is not made in time, the prices are released and you can search again.'],
+    ['Which payment methods can I use?', 'Visa and Mastercard credit and debit cards, and bank transfer. Card details are entered on the bank\'s secure payment page and confirmed by your bank; we never see or store your card number.'],
+    ['In which currency am I charged?', 'Prices are charged in Pakistani rupees. You can view approximate prices in other currencies with the currency selector; the amount your bank charges depends on its own exchange rate.'],
+  ]],
+  ['passport', 'Visas', [
+    ['How do I apply for a visa?', 'Open Visa, choose the country and visa type, read the document checklist and submit your application with the documents for each traveller.'],
+    ['Do I need a visa before I make a tour?', 'Yes. A tour abroad can be booked once every traveller holds a valid visa for the dates. If you do not have it yet, apply in the Visa section first, then make your tour.'],
+    ['Who decides on my visa?', 'Visa decisions, government fees and processing times are set solely by the embassy or issuing authority. We prepare and submit your application; we cannot influence the decision.'],
+    ['Are visa fees refundable?', 'Visa fees are not refundable once the application has been submitted to the embassy or issuing authority.'],
+  ]],
+  ['sparkle', 'Make Your Tour', [
+    ['What is included in a tour?', 'Exactly what you choose: flights, hotels, excursions, a private guide and how you get around, plus travel insurance for tours abroad. Meals are not included.'],
+    ['Can I arrange part of the trip myself?', 'Yes. You can choose to arrange your own flights or accommodation; the tour page lists what is arranged by you.'],
+    ['Is travel insurance required?', 'Yes, travel insurance is required for every tour abroad and is added on the review step, with the plan and its cover shown.'],
+  ]],
+  ['plane', 'Flights and Hotels', [
+    ['Can I change or cancel a flight?', 'The airline\'s fare rules apply. Baggage, change and refund conditions are shown with every fare before you book.'],
+    ['Can I cancel a hotel?', 'Each room shows whether it can be cancelled free of charge and until when. Those terms apply to your booking.'],
+    ['When do I get my tickets and vouchers?', 'Once your booking is paid and confirmed, your e-tickets and hotel vouchers are available with your booking.'],
+  ]],
+  ['shield', 'Safety and Trust', [
+    ['Who is My Travel Pass?', 'My Travel Pass (SMC-Private) Limited is a private travel company registered with the Securities and Exchange Commission of Pakistan. Its registration details are shown at the foot of every page.'],
+    ['Is this a government website?', 'No. My Travel Pass is a private travel agency and is not affiliated with any embassy, consulate or government department.'],
+    ['How is my personal data used?', 'Your details are used only to make your bookings and applications and are shared only with the airlines, hotels, insurers and authorities involved.'],
+  ]],
+];
+
+export function page(view) {
+  const name = state.config?.appName || 'My Travel Pass';
+  view.innerHTML = `<section class="hero hero-sm hero-travel"><div class="hero-inner"><h1>Help Centre</h1><p>Answers about booking, payment, visas and tours with ${esc(name)}.</p></div></section>
+  <div class="page page-overlap help-page">
+    <div class="card search-card"><label class="field"><small>Search help</small><input type="search" id="hq" placeholder="e.g. refund, visa, payment" aria-label="Search help"></label></div>
+    <div id="help-list"></div>
+  </div>`;
+  const list = view.querySelector('#help-list');
+  const draw = (term = '') => {
+    const s = term.toLowerCase();
+    const html = TOPICS.map(([ic, title, qs]) => {
+      const hits = qs.filter(([q, a]) => !s || (q + ' ' + a).toLowerCase().includes(s));
+      return hits.length ? `<section class="help-topic"><h2><span class="fi">${icon(ic)}</span>${esc(title)}</h2>
+        ${hits.map(([q, a]) => `<details class="card help-q"${s ? ' open' : ''}><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>` : '';
+    }).join('');
+    list.innerHTML = html || `<p class="muted help-none">No answers match “${esc(term)}”. Try another word, such as visa, payment or hotel.</p>`;
+  };
+  draw();
+  view.querySelector('#hq').addEventListener('input', (e) => draw(e.target.value.trim()));
+}

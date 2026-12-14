@@ -6,8 +6,14 @@ export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
-export function money(amount, currency) {
+// Display currency: prices are charged in PKR; other currencies are shown as approximations (≈) at the configured rate.
+export const displayCurrency = () => { try { return localStorage.getItem('mtp.currency') || 'PKR'; } catch { return 'PKR'; } };
+export function money(amount, currency, { exact = false } = {}) {
   const cur = currency || state.config?.currency || 'PKR';
+  const show = exact ? cur : displayCurrency(), rate = state.config?.fx?.rates?.[show];
+  if (cur === 'PKR' && show !== 'PKR' && rate && Number.isFinite(Number(amount))) {
+    try { return '≈ ' + new Intl.NumberFormat('en-GB', { style: 'currency', currency: show, maximumFractionDigits: 0 }).format(Number(amount) / rate); } catch { /* fall through to PKR */ }
+  }
   try { return new Intl.NumberFormat('en-PK', { style: 'currency', currency: cur, maximumFractionDigits: cur === 'PKR' ? 0 : 2 }).format(amount); }
   catch { return `${cur} ${Number(amount).toLocaleString()}`; }
 }
@@ -189,4 +195,12 @@ export function countdown(el, until, onExpire) {
   };
   const timer = setInterval(tick, 1000);
   tick();
+}
+
+// Trip timeline: what has happened and what comes next, from booking to the flight home.
+// items: [{ title, when (text), done (bool), note }]
+export function timeline(items, title = 'Your Trip Timeline') {
+  const next = items.findIndex((x) => !x.done);
+  return `<div class="card trip-timeline"><h4>${esc(title)}</h4><ol>${items.map((x, i) => `<li class="${x.done ? 'done' : ''} ${i === next ? 'next' : ''}">
+    <span class="tl-dot" aria-hidden="true"></span><div><strong>${esc(x.title)}</strong>${x.when ? `<small>${esc(x.when)}</small>` : ''}${x.note ? `<p>${esc(x.note)}</p>` : ''}</div></li>`).join('')}</ol></div>`;
 }

@@ -67,7 +67,7 @@ function enquiryMode(page) {
 // (sample data). Only the final step (creating a booking or paying) is held until online booking opens.
 {
   const keep = new Set(['/', '/flights', '/flight/:id', '/hotels', '/hotels/results', '/hotel/:id', '/hotel-rate/:id',
-    '/packages', '/packages/build', '/package/:id', '/insurance', '/insurance/buy', '/requirements', '/visa', '/visa/:id', '/visa/:id/apply']);
+    '/packages', '/packages/build', '/package/:id', '/insurance', '/insurance/buy', '/requirements', '/help', '/visa', '/visa/:id', '/visa/:id/apply']);
   for (let i = routes.length - 1; i >= 0; i--) if (!keep.has(routes[i][0])) routes.splice(i, 1);
 }
 
@@ -94,17 +94,19 @@ export async function api(path, { method = 'GET', body } = {}) {
     ['views/hotels.js', /<p>Reservations are confirmed with the hotel upon receipt of payment\.[^<]*<\/p>/, '<p>Once you book, the reservation is confirmed with the hotel and the voucher is sent to you.</p>'],
     ['views/insurance.js', /is issued after payment and is available under My Bookings/, 'is issued once the policy is confirmed'],
     ['views/visa.js', /<a class="\$\{tab === 'mine' \? 'on' : ''\}" href="#\/visa\?tab=mine">Application Status<\/a>/, ''],
+    // the payment step is shown but held until online booking opens
+    ['ui.js', /'Payment'(?=[,\]])/g, "'Payment (Soon)'"],
   ];
   for (const [f, a, b] of words) patch(js(f), a, b, false);
 
   const logoHost = (() => { try { const u = JSON.parse(fs.readFileSync(path.join(DEMO, 'site.json'), 'utf8')).airlineLogoUrl; return u ? new URL(u.replace('{code}', 'EK')).origin : ''; } catch { return ''; } })();
-  const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://upload.wikimedia.org https://thumb.wikimedia.org" + (logoHost ? ` ${logoHost}` : '') + "; connect-src 'self' https://en.wikipedia.org; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests";
+  const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://upload.wikimedia.org https://thumb.wikimedia.org" + (logoHost ? ` ${logoHost}` : '') + "; connect-src 'self' https://en.wikipedia.org; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests";
   const hide = 'a[href^="#/trips"],a[href^="#/account"],a[href^="#/login"],a[href^="#/admin"],a[href*="tab=mine"],a[href$="privacy.html"],#demo-banner .link{display:none!important}' +
     '.topbar .req-btn{margin-left:auto}';
   page = page.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="${csp}">\n  <meta name="referrer" content="strict-origin-when-cross-origin">`);
   page = page.replace('</head>', `  <style>${hide}</style>\n</head>`);
   page = page.replace(/(<div id="demo-banner"[^>]*>)[\s\S]*?(<\/div>)/, '$1Preview: this website shows sample fares and rates. Online booking is opening soon; nothing is booked or charged yet.$2');
-  page = page.replace(/All payments are processed through secure channels;[^<]*/, 'Card payments by Mastercard open with online booking. Card details are never stored on our systems.');
+  page = page.replace(/All payments are processed through secure channels;[^<]*/, 'Card payments open with online booking. Card details are never stored on our systems.');
   page = page.replace(/<title>[^<]*<\/title>/, '<title>My Travel Pass | Flights, Hotels, Make Your Tour, Visa &amp; Insurance</title>');
   if (/<script(?![^>]*\bsrc=)[^>]*>/.test(page)) throw new Error('enquiry mode: inline <script> in index.html is blocked by the security policy; move it into a .js file');
   return page;
@@ -120,6 +122,48 @@ export async function api(path, { method = 'GET', body } = {}) {
   walk(path.join(OUT, 'js'));
   const index = path.join(OUT, 'index.html');
   fs.writeFileSync(index, fs.readFileSync(index, 'utf8').replace(/(href="css\/styles\.css|src="js\/app\.js|href="img\/[^"?]+)"/g, `$1?v=${v}"`));
+}
+// ---------------- Public website: a page per section for search engines, link previews and AI assistants ----------------
+if (PUBLIC) {
+  const domain = fs.existsSync(path.join(ROOT, 'CNAME')) ? 'https://' + fs.readFileSync(path.join(ROOT, 'CNAME'), 'utf8').trim() : '';
+  const { VISA_CATALOGUE } = require(path.join(ROOT, 'server/lib/visa-catalogue.js'));
+  const escA = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const slug = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const NAME = 'My Travel Pass';
+  const pages = [
+    ['', '/', `${NAME} | Flights, Hotels, Make Your Tour, Visa and Insurance`, 'Book flights and hotels, make your own tour step by step, apply for visas and buy travel insurance, with the full price shown before you book.'],
+    ['flights/', '/', `Flights | ${NAME}`, 'Compare fares on all major airlines, with timings, stops, baggage and fare rules shown before you book.'],
+    ['hotels/', '/hotels', `Hotels | ${NAME}`, 'Hotels worldwide with room types, cancellation terms and the full price for your stay shown up front.'],
+    ['make-your-tour/', '/packages', `Make Your Tour | ${NAME}`, 'Build your own tour step by step: flights, hotels, excursions, a private guide and transport, with a day-by-day itinerary and one full price.'],
+    ['visa/', '/visa', `Visa Applications | ${NAME}`, 'Visa applications with a clear document checklist, processing times and fees for each country.'],
+    ['travel-insurance/', '/insurance', `Travel Insurance | ${NAME}`, 'Travel insurance plans with emergency medical cover, repatriation and travel disruption, including cover for Schengen visas.'],
+    ['travel-requirements/', '/requirements', `Travel Requirements | ${NAME}`, 'Check passport, visa and health requirements for your journey with the official IATA Travel Centre.'],
+    ['help/', '/help', `Help Centre | ${NAME}`, 'Answers about booking, payment, price holds, visas, tours, cancellations and safety.'],
+  ];
+  const seenCountry = new Set();
+  VISA_CATALOGUE.forEach((v, i) => {
+    if (seenCountry.has(v.country)) return; seenCountry.add(v.country);
+    pages.push([`visa/${slug(v.country)}/`, `/visa/${i + 1}`, `${v.country} Visa: Documents, Fees and Processing | ${NAME}`,
+      `${v.country} ${v.type}: document checklist, processing time (${v.processing}) and fee. Apply online with ${NAME}.`]);
+  });
+  const base = fs.readFileSync(path.join(OUT, 'index.html'), 'utf8');
+  const org = { '@context': 'https://schema.org', '@type': 'TravelAgency', name: NAME, legalName: 'My Travel Pass (SMC-Private) Limited', url: domain + '/', logo: domain + '/img/icon-512.png',
+    description: pages[0][3], makesOffer: ['Flights', 'Hotels', 'Make Your Tour', 'Visa applications', 'Travel insurance'].map((n) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: n } })) };
+  const head = (dir, route, title, desc) => {
+    const url = domain + '/' + dir;
+    return `<base href="/">\n  <link rel="canonical" href="${url}">\n  <meta property="og:type" content="website">\n  <meta property="og:site_name" content="${NAME}">\n  <meta property="og:title" content="${escA(title)}">\n  <meta property="og:description" content="${escA(desc)}">\n  <meta property="og:url" content="${url}">\n  <meta property="og:image" content="${domain}/img/icon-512.png">\n  <meta name="twitter:card" content="summary">\n  <script type="application/ld+json">${JSON.stringify(dir ? { '@context': 'https://schema.org', '@type': 'WebPage', name: title, description: desc, url, isPartOf: { '@type': 'WebSite', name: NAME, url: domain + '/' } } : org).replace(/</g, '\\u003c')}</script>`;
+  };
+  for (const [dir, route, title, desc] of pages) {
+    let t = base.replace(/<title>[^<]*<\/title>/, `<title>${escA(title)}</title>`).replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${escA(desc)}">`)
+      .replace('<meta charset="utf-8">', `<meta charset="utf-8">\n  ${head(dir, route, title, desc)}`);
+    if (dir) t = t.replace('<html lang="en">', `<html lang="en" data-route="${escA(route)}">`);
+    fs.mkdirSync(path.join(OUT, dir), { recursive: true });
+    fs.writeFileSync(path.join(OUT, dir, 'index.html'), t);
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  fs.writeFileSync(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(([d]) => `  <url><loc>${domain}/${d}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+  fs.writeFileSync(path.join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${domain}/sitemap.xml\n`);
+  fs.writeFileSync(path.join(OUT, 'llms.txt'), `# ${NAME}\n\n> ${pages[0][3]}\n\n${NAME} (My Travel Pass (SMC-Private) Limited) is a private travel company. Every price includes taxes and charges and is paid in full when booked; everything is then booked at the prices shown. A tour abroad is booked once every traveller holds the visa; visas are applied for in the Visa section. Meals are not included in tours. Online booking is opening soon: the website currently shows sample fares and rates.\n\n## Sections\n${pages.map(([d, , t, desc]) => `- [${t.replace(' | ' + NAME, '')}](${domain}/${d}): ${desc}`).join('\n')}\n`);
 }
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 const count = (d) => fs.readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? count(path.join(d, e.name)) : 1), 0);

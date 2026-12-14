@@ -2404,3 +2404,100 @@ figure[data-cc] { aspect-ratio: 16 / 9; }
 figure.visa-img[data-cc] { aspect-ratio: auto; min-height: 150px; }
 figure[data-cc].is-photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 figure[data-cc].is-photo > img { object-position: 50% 40% !important; }
+
+/* ===== FIXES AND NEW PIECES (Dec 2026 review) ===== */
+/* links that are whole cards keep the text colour; coral is only for actions */
+a.card, a.card.offer, a.route, a.visa-row, a.service, a.near-day, a.trip { color: var(--night); }
+a.card .t strong, a.card .price { color: var(--night); }
+.stars { color: var(--sun) !important; }
+.tabbar a.active, .tabbar a.active .ic { color: var(--night) !important; }
+.tabbar a.active { font-weight: 700; }
+
+/* home: every service one tap away */
+.services-grid { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 900px) { .services-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.service { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 16px; background: #FFFFFF; border-radius: var(--r-card); box-shadow: var(--edge); text-decoration: none; transition: box-shadow .2s var(--ease), transform .2s var(--ease); }
+.service:hover { box-shadow: var(--edge-hover); transform: translateY(-1px); }
+.service .fi { grid-row: span 2; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-tile); background: var(--sky-soft); color: var(--night); }
+.service strong { font-size: 15.5px; }
+.service small { color: var(--ink-2); font-size: 13px; line-height: 1.35; }
+.section.services { margin-top: 28px; }
+@media (max-width: 480px) { .service { grid-template-columns: 1fr; row-gap: 6px; } .service .fi { grid-row: auto; } }
+
+/* ways to pay */
+.pay-ways { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; }
+.pay-ways span { padding: 6px 12px; border-radius: 980px; background: #FFFFFF; box-shadow: var(--edge); font-size: 13.5px; font-weight: 600; color: var(--night); }
+
+/* currency selector in the header */
+.cur-pick { margin-left: auto; display: inline-flex; }
+.cur-pick select { appearance: none; -webkit-appearance: none; border: 0; background: var(--sky-soft); color: var(--night); font: 600 13px/1 var(--font-body); padding: 9px 12px; border-radius: 980px; min-height: 36px; cursor: pointer; }
+.cur-pick select:focus-visible { outline: 2px solid var(--night); outline-offset: 2px; }
+.topbar .req-btn { margin-left: 8px !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Make Your Tour: describe your trip */
+.tb-describe { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; margin-bottom: 8px; }
+.tb-describe .btn { min-height: 48px; white-space: nowrap; }
+@media (max-width: 560px) { .tb-describe { grid-template-columns: 1fr; } }
+.tb-understood { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 12px; padding: 10px 12px; border-radius: var(--r-inner); background: var(--lagoon-soft); color: #0A5E51; font-size: 14px; }
+.tb-visa-first { margin-top: 12px; }
+.tb-visa-first .btn { margin-top: 10px; }
+
+/* flight results: nearby dates */
+.near-dates { margin: 4px 0 12px; }
+.near-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; }
+.near-strip::-webkit-scrollbar { display: none; }
+.near-day { flex: 0 0 auto; min-width: 104px; display: grid; gap: 2px; padding: 10px 12px; border-radius: 16px; background: #FFFFFF; box-shadow: var(--edge); text-decoration: none; }
+.near-day small { color: var(--ink-2); font-size: 12px; }
+.near-day strong { font-size: 14.5px; color: var(--night); }
+.near-day.on { box-shadow: 0 0 0 2px var(--night); }
+a.near-day:hover { box-shadow: var(--edge-hover); }
+
+/* sort chips: one line that scrolls on phones, with a fade showing there is more */
+@media (max-width: 720px) {
+  .chips.sticky-chips, #sort { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 28px; }
+  .chips.sticky-chips::-webkit-scrollbar, #sort::-webkit-scrollbar { display: none; }
+  .chips.sticky-chips .chip, #sort .chip { flex: 0 0 auto; }
+}
+
+/* trip timeline */
+.trip-timeline ol { list-style: none; margin: 8px 0 0; padding: 0; }
+.trip-timeline li { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; padding: 0 0 16px; }
+.trip-timeline li:not(:last-child)::before { content: ''; position: absolute; left: 10px; top: 20px; bottom: 0; width: 2px; background: var(--hair-2); }
+.trip-timeline li.done:not(:last-child)::before { background: var(--lagoon); }
+.tl-dot { width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF; box-shadow: inset 0 0 0 2px var(--hair-2); }
+.trip-timeline li.done .tl-dot { background: var(--lagoon); box-shadow: none; }
+.trip-timeline li.next .tl-dot { box-shadow: inset 0 0 0 2px var(--coral); }
+.trip-timeline strong { display: block; font-size: 15px; }
+.trip-timeline small { color: var(--ink-2); }
+.trip-timeline p { margin: 4px 0 0; color: var(--ink-2); font-size: 13.5px; }
+
+/* Help Centre */
+.help-topic { margin-top: 28px; }
+.help-topic h2 { display: flex; align-items: center; gap: 10px; font-size: 20px; margin: 0 0 12px; }
+.help-topic .fi { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-tile); background: var(--sky-soft); color: var(--night); }
+.help-q { padding: 0 !important; margin-bottom: 10px; }
+.help-q summary { cursor: pointer; list-style: none; padding: 16px 48px 16px 20px; font-weight: 600; position: relative; min-height: 48px; }
+.help-q summary::-webkit-details-marker { display: none; }
+.help-q summary::after { content: '+'; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); font-size: 20px; color: var(--ink-2); }
+.help-q[open] summary::after { content: '–'; }
+.help-q p { margin: 0; padding: 0 20px 18px; color: var(--ink-2); line-height: 1.6; }
+
+/* visa list on phones: compact rows, picture on the left */
+@media (max-width: 560px) {
+  .visa-group { display: grid !important; grid-template-columns: 108px minmax(0, 1fr); }
+  .visa-group .visa-img, figure.visa-img[data-cc] { height: auto !important; min-height: 100% !important; aspect-ratio: auto; }
+  .visa-group .visa-body { padding: 12px 14px !important; }
+  .visa-group h3 { font-size: 16px; }
+}
+
+/* comfortable tap targets */
+.footer-col a, .subnav a, .chip, .route, .visa-row { min-height: 40px; }
+.footer-col a { display: flex; align-items: center; }
+@media (max-width: 560px) { .visa-group .photo-credit { font-size: 9px; padding: 3px 6px; right: 4px; bottom: 4px; max-width: calc(100% - 8px); } }
+@media (max-width: 560px) {
+  .visa-group .visa-body { min-width: 0; }
+  .visa-row { display: grid !important; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .visa-row .price { justify-self: start; font-size: 15px; }
+  .tb-page { padding-bottom: 150px; }
+}

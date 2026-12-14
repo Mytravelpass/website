@@ -1,6 +1,6 @@
 import { icon } from '../icons.js';
 import { api, state } from '../api.js';
-import { routeText, $, $$, esc, money, date, dateTime, loading, empty, badge, payBadge, toast, crumbs, countdown } from '../ui.js';
+import { routeText, $, $$, esc, money, date, dateTime, loading, empty, badge, payBadge, toast, crumbs, countdown, timeline, time } from '../ui.js';
 import { needLogin } from '../nav.js';
 import { offerCard } from './flights.js';
 import { tripCard as packageCard } from './packages.js';
@@ -51,6 +51,23 @@ export async function list(view, _p, q) {
     : empty('No Bookings on Record', filter === 'all' ? 'Flight, hotel, tour and travel insurance bookings made through this service will be listed here.' : `No ${KIND_LABEL[filter].toLowerCase()} bookings have been made from this account.`, `<a class="btn btn-primary" href="${action[1]}">${action[0]}</a>`, 'suitcase');
 }
 
+function flightTimeline(b) {
+  const sl = b.offer.slices || [], out = sl[0], back = sl.length > 1 ? sl[sl.length - 1] : null;
+  const day = (iso, plusDays = 0) => { const d = new Date(iso.slice(0, 10) + 'T12:00:00'); d.setDate(d.getDate() + plusDays); return date(d.toISOString()); };
+  const paid = !['pending_payment', 'cancelled', 'payment_review'].includes(b.status);
+  const items = [
+    { title: 'Booked', when: dateTime(b.createdAt), done: true },
+    { title: 'Payment received', when: paid ? '' : 'Pay to confirm your seats', done: paid },
+    { title: 'E-tickets issued', when: '', done: (b.ticketNumbers || []).some(Boolean), note: 'Ticket numbers appear next to each passenger below.' },
+  ];
+  if (out) {
+    items.push({ title: 'Online check-in opens', when: `Around ${day(out.departAt, -1)}`, done: false, note: 'Most airlines open online check-in 24 to 48 hours before departure.' });
+    items.push({ title: `Depart ${out.origin} → ${out.destination}`, when: `${date(out.departAt)} at ${time(out.departAt)} local time`, done: false, note: 'Be at the airport at least 3 hours before an international flight with your passport, visa and tickets.' });
+  }
+  if (back) items.push({ title: `Return ${back.origin} → ${back.destination}`, when: `${date(back.departAt)} at ${time(back.departAt)} local time`, done: false });
+  return timeline(items);
+}
+
 export async function booking(view, { ref }) {
   if (!state.user) return needLogin();
   view.innerHTML = `<div class="page narrow">${loading()}</div>`;
@@ -65,6 +82,7 @@ export async function booking(view, { ref }) {
     ${b.status === 'paid' ? '<div class="alert alert-info">Payment received. Electronic tickets are being issued and will be available shortly.</div>' : ''}
     ${b.status === 'payment_review' ? '<div class="alert alert-info">Your bank transfer is being verified.</div>' : ''}
     ${offerCard({ ...b.offer, id: '' }, { link: false })}
+    ${b.status === 'cancelled' ? '' : flightTimeline(b)}
     <div class="card"><h4>Passengers</h4>${b.passengers.map((p, i) => `<div class="kv"><span>${esc(p.title)} ${esc(p.firstName)} ${esc(p.lastName)} <small class="muted">${t[p.type]}</small></span><span>${b.ticketNumbers[i] ? `${icon('ticket', 'sm')} ${esc(b.ticketNumbers[i])}` : '<small class="muted">Ticket Pending</small>'}</span></div>`).join('')}</div>
     <div class="card"><h4>Payment Details</h4><div class="kv total"><span>Total Amount</span><span>${money(b.total, b.currency)}</span></div>
       ${payments.map((p) => `<div class="kv"><span>${esc(p.method.replace('_', ' '))} · ${esc(p.ref)}</span><span>${payBadge(p.status)}</span></div>`).join('')}</div>

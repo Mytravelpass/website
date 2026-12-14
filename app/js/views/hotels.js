@@ -5,13 +5,13 @@ import { $, $$, esc, money, date, dateTime, todayISO, addDays, nightsBetween, to
 import { go, needLogin } from '../nav.js';
 
 const SEARCH_KEY = 'tp_hsearch';
-const POPULAR = [['MKK', 'Makkah', 'Saudi Arabia'], ['MED', 'Madinah', 'Saudi Arabia'], ['DXB', 'Dubai', 'United Arab Emirates'], ['IST', 'Istanbul', 'Turkey'], ['LON', 'London', 'United Kingdom'], ['KUL', 'Kuala Lumpur', 'Malaysia'], ['GYD', 'Baku', 'Azerbaijan'], ['BKK', 'Bangkok', 'Thailand']];
+const POPULAR = [['DXB', 'Dubai', 'United Arab Emirates'], ['IST', 'Istanbul', 'Turkey'], ['LON', 'London', 'United Kingdom'], ['KUL', 'Kuala Lumpur', 'Malaysia'], ['BKK', 'Bangkok', 'Thailand'], ['GYD', 'Baku', 'Azerbaijan'], ['MKK', 'Makkah', 'Saudi Arabia'], ['MED', 'Madinah', 'Saudi Arabia']];
 const cityCache = new Map();
 let lastSearch = null;
 let searchCtrl = null;
 
 function defaults() {
-  return { city: { code: 'MKK', city: 'Makkah', country: 'Saudi Arabia' }, checkIn: todayISO(14), checkOut: todayISO(18), rooms: 1, adults: 2, children: 0, childAges: [] };
+  return { city: { code: 'DXB', city: 'Dubai', country: 'United Arab Emirates' }, checkIn: todayISO(14), checkOut: todayISO(18), rooms: 1, adults: 2, children: 0, childAges: [] };
 }
 function saved() { try { return JSON.parse(sessionStorage.getItem(SEARCH_KEY)) || null; } catch { return null; } }
 const save = (s) => { try { sessionStorage.setItem(SEARCH_KEY, JSON.stringify(s)); } catch {} };
@@ -352,7 +352,7 @@ export async function request(view) {
     <div class="alert alert-info">Please submit your accommodation requirements below. Our Reservations Desk will source suitable accommodation and issue a quotation, which may then be paid online to confirm the reservation.</div>
     <form id="hreq" novalidate>
       <fieldset class="card"><legend>Accommodation Details</legend>
-        <div class="grid-2"><label class="field"><small>Destination City</small><input name="city" value="${v('city', d.city ?? s.city?.city ?? '')}" placeholder="e.g. Makkah" required></label>
+        <div class="grid-2"><label class="field"><small>Destination City</small><input name="city" value="${v('city', d.city ?? s.city?.city ?? '')}" placeholder="e.g. Dubai" required></label>
         <label class="field"><small>Preferred Hotel (optional)</small><input name="hotelName" value="${v('hotelName')}" placeholder="Hotel name or preferred area"></label></div>
         <div class="grid-2"><label class="field"><small>Check-in Date</small><input type="date" name="checkIn" value="${v('checkIn', s.checkIn)}" min="${todayISO()}" required></label>
         <label class="field"><small>Check-out Date</small><input type="date" name="checkOut" value="${v('checkOut', s.checkOut)}" min="${todayISO(1)}" required></label></div>

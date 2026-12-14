@@ -46,8 +46,8 @@ export async function home(view, _p, q) {
   <section class="hero hero-travel">
     <div class="hero-inner">
       <span class="overline">Flight Reservation Service</span>
-      <h1>Search and Reserve Flights</h1>
-      <p>Search available flights, compare fares and reserve seats with participating airlines.</p>
+      <h1>Your whole trip, in one place</h1>
+      <p>Flights, hotels, your own tour, visas and travel insurance, with the full price shown before you book.</p>
     </div>
   </section>
   <div class="page page-overlap">
@@ -80,6 +80,15 @@ export async function home(view, _p, q) {
       </div>`}
     </form>
 
+    <section class="section services" aria-label="Everything for your trip">
+      <div class="services-grid">
+        <a class="service" href="#/hotels"><span class="fi">${icon('hotel')}</span><strong>Hotels</strong><small>Every room and its cancellation terms</small></a>
+        <a class="service" href="#/packages"><span class="fi">${icon('sparkle')}</span><strong>Make Your Tour</strong><small>Flights, hotels and excursions, step by step</small></a>
+        <a class="service" href="#/visa"><span class="fi">${icon('passport')}</span><strong>Visa</strong><small>Document checklists and online applications</small></a>
+        <a class="service" href="#/insurance"><span class="fi">${icon('shield')}</span><strong>Travel Insurance</strong><small>Medical, repatriation and disruption cover</small></a>
+      </div>
+    </section>
+
     <section class="section">
       <div class="section-head"><h2>Frequently Searched Routes</h2><span class="muted small">Fares are displayed for the dates selected above.</span></div>
       <div class="routes">${ROUTES.map(([o, oc, d, dc], i) => `<button type="button" class="route" data-route="${i}" aria-label="Search flights ${esc(oc)} to ${esc(dc)}">
@@ -95,13 +104,14 @@ export async function home(view, _p, q) {
     </section>
 
     <section class="section pay-mc" aria-labelledby="pay-mc-title">
-      <div class="section-head"><h2 id="pay-mc-title">Pay With Mastercard</h2>${state.config?.enquiryMode ? '<span class="pill-soon">Opening with online booking</span>' : ''}</div>
-      <p class="muted pay-mc-lead">Pay for flights, hotels, tours, visas and insurance with your Mastercard credit or debit card, issued in Pakistan or abroad.</p>
+      <div class="section-head"><h2 id="pay-mc-title">Ways to Pay</h2>${state.config?.enquiryMode ? '<span class="pill-soon">Opening with online booking</span>' : ''}</div>
+      <p class="muted pay-mc-lead">Pay for flights, hotels, tours, visas and insurance with a card issued anywhere in the world, or by bank transfer.</p>
+      <div class="pay-ways"><span>Visa</span><span>Mastercard</span><span>Debit cards</span><span>Credit cards</span><span>Bank transfer</span></div>
       <div class="pay-mc-grid">
-        <div><span class="fi">${icon('card')}</span><h4>Credit and Debit Cards</h4><p>Local and international Mastercard cards are accepted, with the total in Pakistani rupees shown before you pay.</p></div>
-        <div><span class="fi">${icon('lock')}</span><h4>Secure Payment Page</h4><p>Card details are entered on the bank's secure payment page and confirmed by your bank's one-time code. My Travel Pass never stores your card number.</p></div>
-        <div><span class="fi">${icon('calendar')}</span><h4>Instalment Plans</h4><p>Spread the cost of your tour where your bank offers Mastercard instalments.</p></div>
-        <div><span class="fi">${icon('shield')}</span><h4>Protected Payments</h4><p>Payments are monitored for fraud, and any payment query is resolved quickly through your bank.</p></div>
+        <div><span class="fi">${icon('card')}</span><h4>Full Price Up Front</h4><p>Every total includes taxes and charges and is shown before you book. Nothing is added at payment.</p></div>
+        <div><span class="fi">${icon('lock')}</span><h4>Secure Payment Page</h4><p>Card details are entered on the bank's secure page and confirmed by your bank. We never see or store your card number.</p></div>
+        <div><span class="fi">${icon('clock')}</span><h4>Prices Locked When You Pay</h4><p>Once paid, everything is booked at the prices shown straight away, so they cannot rise afterwards.</p></div>
+        <div><span class="fi">${icon('shield')}</span><h4>A Registered Company</h4><p>My Travel Pass (SMC-Private) Limited is registered with the SECP. Answers to common questions are in our <a href="#/help">Help Centre</a>.</p></div>
       </div>
     </section>
   </div>`;
@@ -290,6 +300,7 @@ export async function results(view, _p, params, alive) {
     <div class="chips sticky-chips" id="sort">
       <button class="chip active" data-sort="price">Lowest Fare</button><button class="chip" data-sort="time">Shortest Duration</button><button class="chip" data-sort="dep">Earliest Departure</button><button class="chip" data-filter="direct">Non-Stop Only</button>
     </div>
+    ${q.legs ? '' : '<div id="near" class="near-dates"><button type="button" class="btn btn-ghost btn-sm" id="near-go">' + icon('calendar', 'sm') + '<span>Compare fares on nearby dates</span></button></div>'}
     <div id="list"><p class="muted small searching">${icon('search', 'sm')} Retrieving available fares. Please wait…</p>${skeletons(4)}</div></div>`;
 
   let offers;
@@ -324,6 +335,25 @@ export async function results(view, _p, params, alive) {
       : empty('No Flights Available', direct ? 'No non-stop flights are available. Please include connecting flights.' : 'No flights are available for the selected criteria. Please revise the dates or select an alternative airport.', '<a class="btn btn-primary" href="#/">Modify Search</a>');
   };
   draw();
+  // nearby dates: the lowest fare three days either side, shifting the return by the same number of days
+  const near = $('#near-go', view);
+  if (near) near.onclick = async () => {
+    const box = $('#near', view);
+    const shift = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+    const days = [-3, -2, -1, 0, 1, 2, 3].filter((n) => shift(q.departDate, n) >= todayISO(1));
+    box.innerHTML = `<div class="near-strip">${days.map((n) => `<span class="near-day ${n === 0 ? 'on' : ''}" data-n="${n}"><small>${date(shift(q.departDate, n), { weekday: 'short', day: 'numeric', month: 'short' })}</small><strong>${n === 0 ? money(Math.min(...offers.map((o) => o.price.total))) : '…'}</strong></span>`).join('')}</div>`;
+    for (const n of days.filter((x) => x !== 0)) {
+      if (!alive()) return;
+      const body = { ...q, departDate: shift(q.departDate, n), ...(q.returnDate ? { returnDate: shift(q.returnDate, n) } : {}) };
+      const cell = box.querySelector(`[data-n="${n}"]`);
+      try {
+        const d = await api('/api/flights/search', { method: 'POST', body });
+        const low = d.offers.length ? Math.min(...d.offers.map((o) => o.price.total)) : null;
+        const ps = new URLSearchParams(params); ps.set('departDate', body.departDate); if (body.returnDate) ps.set('returnDate', body.returnDate);
+        cell.outerHTML = `<a class="near-day" data-n="${n}" href="#/flights?${ps}"><small>${date(body.departDate, { weekday: 'short', day: 'numeric', month: 'short' })}</small><strong>${low == null ? 'No fares' : money(low)}</strong></a>`;
+      } catch { cell.querySelector('strong').textContent = '—'; }
+    }
+  };
   $('#sort', view).addEventListener('click', (e) => {
     const b = e.target.closest('.chip'); if (!b) return;
     if (b.dataset.sort) { sort = b.dataset.sort; $$('[data-sort]', view).forEach((c) => c.classList.toggle('active', c === b)); }

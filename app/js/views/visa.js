@@ -25,7 +25,7 @@ export async function list(view, _p, q) {
       : empty('No Applications on Record', 'No visa applications have been submitted from this account.', '<a class="btn btn-primary" href="#/visa">View Visa Options</a>');
     return;
   }
-  body.innerHTML = `<div class="card search-card"><label class="field"><small>Destination Country</small><input type="search" id="vq" placeholder="Enter country name, e.g. United Arab Emirates, United Kingdom" aria-label="Search visa by country"></label></div><div id="vlist">${loading()}</div>
+  body.innerHTML = `<div class="card search-card"><label class="field"><small>Destination Country</small><input type="search" id="vq" placeholder="Search a country, e.g. Turkey" aria-label="Search visa by country"></label></div><div id="vlist">${loading()}</div>
     <p class="inset-note">${esc(state.config?.appName || 'My Travel Pass')} provides visa facilitation services only. Visa decisions, government fees and processing times are determined solely by the embassy or issuing authority concerned.</p>`;
   let all;
   try { all = await products(); } catch (e) { $('#vlist', view).innerHTML = errorBox(e.message); return; }
@@ -37,9 +37,11 @@ export async function list(view, _p, q) {
     $('#vlist', view).innerHTML = Object.keys(groups).length ? Object.entries(groups).map(([country, ps]) => `
       <div class="card visa-group">${countryPicture(ps[0].countryCode, country, { cls: 'visa-img' })}<div class="visa-body"><h3><span class="cc">${esc(ps[0].countryCode)}</span>${esc(country)}</h3>
       ${ps.map((p) => `<a class="visa-row" href="#/visa/${p.id}"><div><strong>${esc(p.visaType)}</strong><small>${esc(p.processingDays || '')}${p.stay ? ' · ' + esc(p.stay) : ''}</small></div><div class="price">${money(p.fee, p.currency)}<span class="chev">›</span></div></a>`).join('')}</div></div>`).join('')
-      : empty('No Matching Visa', 'Visas for other destinations will be added soon. You can still make a tour to any country under Make Your Tour.');
+      : empty('No Matching Visa', 'Visa applications for more destinations are being added. Check the entry requirements for your passport under Travel Requirements.', '<a class="btn btn-ghost" href="#/requirements">Travel Requirements</a>');
   };
-  draw();
+  const pre = q?.get('country') || '';
+  if (pre) $('#vq', view).value = pre;
+  draw(pre);
   $('#vq', view).addEventListener('input', (e) => draw(e.target.value.trim()));
 }
 

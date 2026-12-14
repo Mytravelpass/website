@@ -4,5 +4,16 @@
     "name": "My Travel Pass (SMC-Private) Limited",
     "licence": "SECP CUIN 0371040 · NTN K785743"
   },
-  "airlineLogoUrl": "https://pics.avs.io/200/80/{code}.png"
+  "airlineLogoUrl": "https://pics.avs.io/200/80/{code}.png",
+  "fx": {
+    "date": "2026-12-11",
+    "source": "State Bank of Pakistan (weighted average customer selling rate)",
+    "rates": {
+      "USD": 276.4,
+      "GBP": 356.85,
+      "EUR": 297.9,
+      "AED": 75.25,
+      "SAR": 73.63
+    }
+  }
 }

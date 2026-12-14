@@ -161,3 +161,10 @@ test('Make Your Tour: a tour composed from the chosen parts, with layovers under
   assert.strictEqual(bare.price.total, 4200);
   assert.ok(bare.stays[0].own && bare.selfArranged.includes('Flights') && bare.selfArranged.includes('Accommodation'));
 });
+
+test('a tour abroad needs a visa held by every traveller, except where none is needed in advance', () => {
+  const { pkVisaNeeded } = require('../server/lib/planner-core');
+  assert.equal(pkVisaNeeded({ region: 'international', visaNote: '' }), true);
+  assert.equal(pkVisaNeeded({ region: 'international', visaNote: 'No advance visa is required. A free 30-day visa is issued on arrival.' }), false);
+  assert.equal(pkVisaNeeded({ region: 'domestic' }), false);
+});
