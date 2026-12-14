@@ -33,8 +33,9 @@
   logo service set in Admin › Integrations › Flights (`airlineLogoUrl`, `{code}` pattern; website: `demo/site.json`;
   for testing both use the public pics.avs.io service — replace with the supplier's logos or a signed-up service before launch),
   otherwise coloured airline badges (a logo that fails to load falls back to the badge), hotel photos from the supplier
-  (Hotelbeds Content API, `hotel.images`) or original illustrations marked "Illustration", country and excursion
-  scenes for visas, Make Your Tour and the tour page. Never draw real airline or company logos.
+  (Hotelbeds Content API, `hotel.images`) or original illustrations marked "Illustration", excursion scenes; country pictures
+  (visas, Make Your Tour, tour page) show a real landmark photograph from Wikipedia (`app/js/landmarks.js`: free-licensed lead
+  image only, photographer and licence credited, cached 30 days, the illustration stays if it fails). Never draw real airline or company logos.
 - Design: the last layers of `app/css/styles.css` ("COLOUR FINISH" and "EDGES") set the look: logo navy #0A2342 and coral #E5472A,
   with sky (routes, info), lagoon (confirmed) and sunrise (notices); continuous squircle corners, edges drawn by light (`--edge`),
   concentric radii, cards never share borders. The same stylesheet serves the website and both apps. Add new styles there

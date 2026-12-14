@@ -2403,3 +2403,4 @@ figure.is-photo > img { animation: photo-in .5s var(--ease) both; }
 figure[data-cc] { aspect-ratio: 16 / 9; }
 figure.visa-img[data-cc] { aspect-ratio: auto; min-height: 150px; }
 figure[data-cc].is-photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+figure[data-cc].is-photo > img { object-position: 50% 40% !important; }
