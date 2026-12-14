@@ -67,7 +67,7 @@ function enquiryMode(page) {
 // (sample data). Only the final step (creating a booking or paying) is held until online booking opens.
 {
   const keep = new Set(['/', '/flights', '/flight/:id', '/hotels', '/hotels/results', '/hotel/:id', '/hotel-rate/:id',
-    '/packages', '/packages/build', '/package/:id', '/insurance', '/insurance/buy', '/requirements', '/help', '/visa', '/visa/:id', '/visa/:id/apply']);
+    '/packages', '/packages/build', '/package/:id', '/insurance', '/insurance/buy', '/requirements', '/help', '/visa', '/visa/:id', '/visa/:id/apply', '/crypto']);
   for (let i = routes.length - 1; i >= 0; i--) if (!keep.has(routes[i][0])) routes.splice(i, 1);
 }
 
@@ -138,6 +138,7 @@ if (PUBLIC) {
     ['visa/', '/visa', `Visa Applications | ${NAME}`, 'Visa applications with a clear document checklist, processing times and fees for each country.'],
     ['travel-insurance/', '/insurance', `Travel Insurance | ${NAME}`, 'Travel insurance plans with emergency medical cover, repatriation and travel disruption, including cover for Schengen visas.'],
     ['travel-requirements/', '/requirements', `Travel Requirements | ${NAME}`, 'Check passport, visa and health requirements for your journey with the official IATA Travel Centre.'],
+    ['pay-with-crypto/', '/crypto', `Pay with Crypto | ${NAME}`, 'My Travel Pass accounts for Bitcoin, Ethereum, Solana and XRP, with QR codes, the network to use for each coin and the XRP memo.'],
     ['help/', '/help', `Help Centre | ${NAME}`, 'Answers about booking, payment, price holds, visas, tours, cancellations and safety.'],
   ];
   const PHOTOS = Object.fromEntries([...fs.readFileSync(path.join(ROOT, 'app/js/landmarks.js'), 'utf8').matchAll(/\b([A-Z]{2}): '([0-9a-f-]+)'/g)].map((m) => [m[1], `https://images.unsplash.com/photo-${m[2]}?w=1200&h=630&q=75&fit=crop&auto=format`]));

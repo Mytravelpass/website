@@ -7,7 +7,7 @@ const TOPICS = [
   ['card', 'Booking and Payment', [
     ['How does booking work?', 'Search, compare and choose your flight, hotel, tour, visa or insurance. You see the full price, including taxes and charges, before you book. When you book, you pay in full and we book everything at the prices shown straight away.'],
     ['How long are prices held?', 'Once you book, the prices are held for 30 minutes while you pay. A clock on the booking shows the time left. If payment is not made in time, the prices are released and you can search again.'],
-    ['Which payment methods can I use?', 'Visa and Mastercard credit and debit cards, and bank transfer. Card details are entered on the bank\'s secure payment page and confirmed by your bank; we never see or store your card number.'],
+    ['Which payment methods can I use?', 'Visa and Mastercard credit and debit cards, bank transfer, and crypto (Bitcoin, Ethereum, Solana and XRP; see Pay with Crypto). Card details are entered on the bank\'s secure payment page and confirmed by your bank; we never see or store your card number.'],
     ['In which currency am I charged?', 'Prices are charged in Pakistani rupees. You can view approximate prices in other currencies with the currency selector; the amount your bank charges depends on its own exchange rate.'],
   ]],
   ['passport', 'Visas', [

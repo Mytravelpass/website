@@ -40,6 +40,10 @@
   as fallback if a photo fails. Before launch, consider hosting copies on our own server instead of linking to Unsplash. Never draw real airline or company logos.
 - Help Centre (`app/js/views/help.js`, `/help`): self-service answers only, no contact of any kind.
 - Ways to pay (home page): Visa, Mastercard, debit and credit cards, bank transfer. Brand is global: no Urdu, no local-wallet branding.
+- Pay with Crypto (`app/js/views/crypto.js`, route `/crypto`, public page `/pay-with-crypto/`, footer link): the My Travel Pass
+  receiving addresses for BTC (Bitcoin), ETH (Ethereum ERC20), SOL (Solana) and XRP (XRP Ledger, memo 504834965), with QR codes
+  in `app/img/pay/` and a network warning per coin. This page stays live on the public website in preview mode (kept in
+  `enquiryMode()`). If an address changes, update `COINS` in crypto.js and regenerate its QR code, and check that it scans.
 - Currency selector (header): prices are charged in PKR; USD, GBP, EUR, AED and SAR are shown as approximations ("≈") at the
   rates in `fx` (website: `demo/site.json`; server: `server/lib/settings-fx.js` or the FX_RATES variable). Payment pages use
   `money(..., { exact: true })`. Update the rates regularly.

@@ -9,6 +9,7 @@ import * as packages from './views/packages.js';
 import * as tourBuilder from './views/tour-builder.js';
 import * as requirements from './views/requirements.js';
 import * as help from './views/help.js';
+import * as crypto from './views/crypto.js';
 import * as trips from './views/trips.js';
 import * as account from './views/account.js';
 import * as pay from './views/pay.js';
@@ -34,6 +35,7 @@ const routes = [
   ['/policy/:ref', insurance.policy, 'trips'],
   ['/requirements', requirements.page, 'requirements'],
   ['/help', help.page, 'requirements'],
+  ['/crypto', crypto.page, 'crypto'],
   ['/visa', visa.list, 'visa'],
   ['/visa/:id', visa.detail, 'visa'],
   ['/visa/:id/apply', visa.apply, 'visa'],
@@ -73,7 +75,7 @@ async function render() {
   // a title for each screen, for the browser tab, bookmarks and history
   {
     const app = state.config?.appName || 'My Travel Pass';
-    const t = path === '/help' ? 'Help Centre' : path.startsWith('/packages') || path.startsWith('/package/') ? 'Make Your Tour' : { flights: 'Flights', hotels: 'Hotels', visa: 'Visa', insurance: 'Travel Insurance', requirements: 'Travel Requirements', trips: 'My Bookings', account: 'Account', admin: 'Admin' }[m.tab];
+    const t = path === '/help' ? 'Help Centre' : path === '/crypto' ? 'Pay with Crypto' : path.startsWith('/packages') || path.startsWith('/package/') ? 'Make Your Tour' : { flights: 'Flights', hotels: 'Hotels', visa: 'Visa', insurance: 'Travel Insurance', requirements: 'Travel Requirements', trips: 'My Bookings', account: 'Account', admin: 'Admin' }[m.tab];
     // a section page (e.g. /visa/turkey/) keeps its own title on the screen it was made for
     if (document.documentElement.dataset.route !== path) document.title = t && path !== '/' ? `${t} | ${app}` : `${app} | Flights, Hotels, Make Your Tour, Visa and Insurance`;
   }

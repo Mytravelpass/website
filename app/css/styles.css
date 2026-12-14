@@ -2509,3 +2509,26 @@ figure.is-photo { position: relative; overflow: hidden; aspect-ratio: 16 / 9; ma
 figure.visa-img.is-photo { aspect-ratio: auto; min-height: 150px; }
 .visa-banner.is-photo, .tb-dest-img.is-photo { aspect-ratio: auto; }
 @media (max-width: 560px) { .visa-group figure.visa-img.is-photo { min-height: 100%; } }
+
+/* Pay with Crypto (/crypto) */
+.crypto-card { padding: 20px; }
+.crypto-card .seg-tabs { margin-bottom: 20px; }
+.crypto-card .seg-tabs button { min-height: 44px; font-size: 15px; }
+.crypto-pay { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 20px; align-items: start; margin-bottom: 16px; }
+.crypto-pay:not(:has(.crypto-qr + .crypto-qr)) { grid-template-columns: auto minmax(0, 1fr); }
+.crypto-qr { margin: 0; padding: 12px; background: #fff; border-radius: var(--r-tile, 14px); box-shadow: inset 0 0 0 1px var(--sep); text-align: center; }
+.crypto-qr img { display: block; width: 180px; height: 180px; }
+.crypto-cap { display: block; margin-top: 6px; font-size: 13px; color: #0A2342; font-weight: 600; }
+.crypto-info h2 { margin: 0 0 8px; font-size: 24px; }
+.crypto-info h2 .muted { font-weight: 500; }
+.crypto-kv { flex-direction: column; gap: 4px; border-top: .5px solid var(--sep); margin-top: 6px; padding-top: 10px; }
+.crypto-kv > strong:last-child { text-align: left; }
+.crypto-kv code { font-size: 15px; overflow-wrap: anywhere; word-break: break-all; }
+.crypto-copy { margin: 6px 0 4px; min-height: 44px; }
+.crypto-steps ol { margin: 0 0 10px; padding-left: 22px; line-height: 1.7; }
+@media (max-width: 640px) {
+  .crypto-pay, .crypto-pay:not(:has(.crypto-qr + .crypto-qr)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .crypto-pay:not(:has(.crypto-qr + .crypto-qr)) .crypto-qr { grid-column: 1 / -1; justify-self: center; }
+  .crypto-info { grid-column: 1 / -1; }
+  .crypto-qr img { width: 100%; height: auto; max-width: 200px; margin: 0 auto; }
+}
