@@ -41,6 +41,17 @@ const CITIES = [
   ['SKD', 'Skardu', 'PK', 'Pakistan', 35.2971, 75.6333, 9500, 'Skardu Fort', ['Skardu City', 'Shangrila', 'Shigar', 'Satpara']],
 ].map(([code, city, countryCode, country, lat, lng, level, landmark, areas]) => ({ code, city, countryCode, country, lat, lng, level, landmark, areas }));
 
+// Every other country: its main city (server/lib/world.js), so packages and hotel searches work worldwide
+{
+  const { WORLD, WORLD_RATE } = require('./world');
+  const have = new Set(CITIES.map((c) => c.countryCode));
+  WORLD.forEach(([iso, country, city, , lat, lng, band]) => {
+    if (have.has(iso)) return;
+    const name = city.replace(/ \(via .*\)$/, '');
+    CITIES.push({ code: `W-${iso}`, city: name, countryCode: iso, country, lat, lng, level: WORLD_RATE[band], landmark: `${name} city centre`, areas: ['City Centre', 'Central District', 'Old Town', 'Airport Area'] });
+  });
+}
+
 const byCity = new Map(CITIES.map((c) => [c.code, c]));
 
 function searchCities(q, limit = 12) {

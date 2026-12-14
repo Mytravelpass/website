@@ -136,7 +136,10 @@ function pkItinerary(p) {
     if (cities.length > 1) target = free.find((x) => x.transition && x.city === cities[cities.length - 1] && !x.tour);
     if (!target && cities.length) target = free.find((x) => x.city === cities[0] && !x.tour && !x.transition);
     if (!target) target = free.find((x) => !x.tour && !x.transition) || free.find((x) => !x.tour);
-    if (target) { target.tour = t.name; target.items.push(`${t.name} (${t.duration.toLowerCase()}).`); }
+    if (target) {
+      target.tour = t.name; target.items.push(`${t.name} (${t.duration.toLowerCase()}).`);
+      if (p.guide && p.guide.price) target.items.push('Accompanied by your private guide.');
+    }
   });
   free.forEach((x) => {
     if (!x.title) x.title = x.tour || (p.destKey === 'umrah' ? `Prayers and worship in ${x.city}` : `${x.city} at leisure`);
@@ -144,6 +147,45 @@ function pkItinerary(p) {
   });
   days.forEach((x) => { delete x.tour; delete x.transition; });
   return days;
+}
+
+// Package types: the complete package, or flights + visa + hotel only (the traveller arranges the rest)
+const PK_SCOPES = {
+  complete: { label: 'Complete Package', note: 'Flights, visa, hotel, travel insurance, vaccinations, transfers, excursions, tours and tour guide.' },
+  essentials: { label: 'Flight + Visa + Hotel', note: 'Flights, visa and hotel only. Transfers, excursions, tours, guide, insurance and vaccinations are arranged by you.' },
+};
+
+// Insurance plan suited to the destination (plan names come from Admin › Insurance plans)
+function pkInsuranceFits(plan, countryCode) {
+  const text = `${plan.region || ''} ${plan.name || ''}`;
+  const schengen = ['AT', 'BE', 'BG', 'HR', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IS', 'IT', 'LV', 'LI', 'LT', 'LU', 'MT', 'NL', 'NO', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'CH', 'MC', 'SM', 'VA', 'AD'];
+  const asia = ['AE', 'SA', 'QA', 'OM', 'BH', 'KW', 'JO', 'LB', 'IQ', 'IR', 'SY', 'YE', 'TR', 'AF', 'IN', 'BD', 'LK', 'NP', 'BT', 'MV', 'KZ', 'UZ', 'KG', 'TJ', 'TM', 'AZ', 'GE', 'AM', 'CN', 'HK', 'MO', 'TW', 'JP', 'KR', 'MN', 'TH', 'MY', 'SG', 'ID', 'VN', 'KH', 'LA', 'MM', 'PH', 'BN', 'TL', 'EG'];
+  if (countryCode === 'US' || countryCode === 'CA') return /including USA/i.test(text);
+  if (schengen.includes(countryCode)) return /schengen/i.test(text);
+  if (asia.includes(countryCode)) return /asia|middle east|gcc/i.test(text) || /excluding USA/i.test(text);
+  return /excluding USA/i.test(text) || /including USA/i.test(text);
+}
+
+// Vaccinations for travellers departing Pakistan. Requirements are confirmed by our team before booking.
+function pkVaccines(dest) {
+  if (dest.region !== 'international') return [];
+  const yellowFever = ['AO', 'BJ', 'BF', 'BI', 'CM', 'CF', 'TD', 'CG', 'CI', 'CD', 'GQ', 'ET', 'GA', 'GM', 'GH', 'GN', 'GW', 'KE', 'LR', 'ML', 'MR', 'NE', 'NG', 'SN', 'SL', 'SS', 'SD', 'TG', 'UG',
+    'AR', 'BO', 'BR', 'CO', 'EC', 'GY', 'PA', 'PY', 'PE', 'SR', 'TT', 'VE'];
+  const list = ['Polio vaccination certificate (required for travellers departing Pakistan)'];
+  if (dest.key === 'umrah') list.push('Meningococcal ACWY vaccination (required by Saudi Arabia for Umrah)');
+  if (yellowFever.includes(dest.countryCode)) list.push('Yellow fever vaccination certificate (a yellow fever risk country; required on return to Pakistan)');
+  list.push('Any other vaccinations advised for the destination, checked by our team');
+  return list;
+}
+
+// Tour guide at each package level
+function pkGuide(tier, sightDays, nights, dayRate) {
+  const rate = Number(dayRate) || 9000;
+  if (tier === 'economy') return null;
+  if (tier === 'standard') return { label: 'Group guide on excursions', detail: 'A licensed guide accompanies each excursion (included in the excursion price).', days: sightDays, price: 0 };
+  if (tier === 'superior') return { label: 'Private guide on excursion days', detail: 'Your own licensed guide on every excursion day.', days: sightDays, price: Math.round(rate * sightDays) };
+  const days = Math.max(sightDays, nights - 1);
+  return { label: 'Private guide and driver', detail: 'Your own licensed guide with a private car and driver on every full day.', days, price: Math.round(rate * 1.6 * days) };
 }
 
 /*
@@ -157,8 +199,9 @@ function pkItinerary(p) {
  *   insurance  { planId, name, coverage, total } or null
  *   charge     service charge { percent, fixed (per traveller) }
  */
-function pkBuild({ tier, dest, q, flights, stays, tours, visa, insurance, charge }) {
+function pkBuild({ tier, dest, q, flights, stays, tours, visa, insurance, charge, scope = 'complete', vaccineFee = 2500, guideRate = 9000 }) {
   const pax = q.adults + q.children;
+  const full = scope !== 'essentials';
   let flight = null;
   if (flights) { flight = pkPickFlight(flights, tier); if (!flight) return null; }
   const pickedStays = [];
@@ -173,18 +216,24 @@ function pkBuild({ tier, dest, q, flights, stays, tours, visa, insurance, charge
       price: pkMoney(pick.rate.price.total), rateKey: pick.rate.key || null,
     });
   }
-  const chosenTours = pkTours(tours, tier, q.nights).map((t) => ({
+  const chosenTours = (full ? pkTours(tours, tier, q.nights) : []).map((t) => ({
     id: t.id, name: t.name, kind: t.kind, duration: t.duration, description: t.description, minTier: t.minTier,
     price: pkMoney(t.priceAdult * q.adults + t.priceChild * q.children),
   }));
+  const sightDays = chosenTours.filter((t) => t.kind !== 'transfer').length;
+  const guide = full ? pkGuide(tier, sightDays, q.nights, guideRate) : null;
+  const vaccineList = pkVaccines(dest);
+  const vaccinations = vaccineList.length ? { items: vaccineList, included: full, feePerPerson: full ? pkMoney(vaccineFee) : 0, total: full ? pkMoney(vaccineFee * pax) : 0 } : null;
   const price = {
     flights: flight ? pkMoney(flight.price.total) : 0,
     hotels: pickedStays.reduce((a, s) => a + s.price, 0),
     tours: chosenTours.reduce((a, t) => a + t.price, 0),
+    guide: guide ? guide.price : 0,
     visa: visa ? pkMoney(visa.fee * pax) : 0,
     insurance: insurance ? pkMoney(insurance.total) : 0,
+    vaccinations: vaccinations ? vaccinations.total : 0,
   };
-  const sub = price.flights + price.hotels + price.tours + price.visa + price.insurance;
+  const sub = price.flights + price.hotels + price.tours + price.guide + price.visa + price.insurance + price.vaccinations;
   price.serviceCharge = pkMoney(sub * (Number(charge?.percent) || 0) / 100 + (Number(charge?.fixed) || 0) * pax);
   price.total = sub + price.serviceCharge;
   price.perPerson = pkMoney(price.total / pax);
@@ -192,6 +241,8 @@ function pkBuild({ tier, dest, q, flights, stays, tours, visa, insurance, charge
   const budgetTotal = q.budget * pax;
   const pkg = {
     destKey: dest.key, tier, tierLabel: PK_LABEL[tier], tierRank: PK_RULES[tier].rank,
+    scope: full ? 'complete' : 'essentials', scopeLabel: (PK_SCOPES[scope] || PK_SCOPES.complete).label,
+    selfArranged: full ? [] : ['Airport transfers', 'Excursions and tours', 'Tour guide', ...(insurance ? [] : ['Travel insurance']), ...(vaccinations ? ['Vaccinations'] : [])],
     destination: { name: dest.name, country: dest.country, countryCode: dest.countryCode, region: dest.region, summary: dest.summary, themes: dest.themes || [] },
     origin: q.origin, originCity: q.originCity, startDate: q.startDate, endDate: pkAddDays(q.startDate, q.nights), nights: q.nights,
     travellers: { adults: q.adults, children: q.children },
@@ -202,6 +253,8 @@ function pkBuild({ tier, dest, q, flights, stays, tours, visa, insurance, charge
     visa: visa ? { productId: visa.id, country: visa.country, visaType: visa.visaType, processingDays: visa.processingDays, feePerPerson: pkMoney(visa.fee), total: price.visa } : null,
     visaNote: visa ? null : (dest.visaNote || (dest.region === 'domestic' ? 'No visa is required. Travellers must carry their original CNIC (B-Form for children).' : '')),
     insurance: insurance || null,
+    guide,
+    vaccinations,
     notes: dest.notes || [],
     price,
     budget: { perPerson: q.budget, total: budgetTotal, within: price.total <= budgetTotal, difference: budgetTotal - price.total },
@@ -215,4 +268,4 @@ function pkSort(list) {
   return list.slice().sort((a, b) => a.tierRank - b.tierRank || a.price.perPerson - b.price.perPerson);
 }
 
-module.exports = { PK_RULES, PK_LABEL, pkAddDays, pkSplitNights, pkRooms, pkStops, pkPickFlight, pkRateFor, pkPickHotel, pkTours, pkMoney, pkItinerary, pkBuild, pkSort };
+module.exports = { PK_RULES, PK_LABEL, PK_SCOPES, pkInsuranceFits, pkVaccines, pkGuide, pkAddDays, pkSplitNights, pkRooms, pkStops, pkPickFlight, pkRateFor, pkPickHotel, pkTours, pkMoney, pkItinerary, pkBuild, pkSort };

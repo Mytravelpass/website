@@ -2,7 +2,7 @@
 // Starting catalogue for Tour Packages: destinations and the local tours / transfers sold with them.
 // Everything here is copied into the database on first start and is then managed in
 // Admin › Package setup (prices, tours, seasons, visa product, on/off). Prices are PKR placeholders.
-// Kept free of require() so the browser demo can use the same data.
+// The browser demo receives this data as JSON (scripts/demo-gen.js).
 //
 // Destination fields
 //   region        international | domestic
@@ -99,7 +99,7 @@ const TOUR_DESTINATIONS = [
     stays: [['MKK', 0.6], ['MED', 0.4]], visa: { code: 'SA', type: 'Umrah Visa' }, visaNote: '', insuranceRequired: false,
     themes: ['religious'], months: [], minNights: 7, maxNights: 21, leadDays: 7, priority: 10,
     summary: 'Umrah with accommodation in Makkah and Madinah, ground transport and Ziyarat.',
-    notes: ['Meningitis ACWY and polio vaccination requirements apply; please refer to the Umrah visa document checklist.', 'Accommodation in Makkah precedes Madinah unless otherwise arranged by our team.'],
+    notes: ['Meningitis ACWY and polio vaccination requirements apply; please refer to the Umrah visa document checklist.', 'A Nusuk Umrah permit (a timed slot to enter Masjid al-Haram) is required for every pilgrim; our team arranges it with the package.', 'Accommodation in Makkah precedes Madinah unless otherwise arranged by our team.'],
     tours: [
       ['Ground transport: Jeddah Airport – Makkah – Madinah – Airport', 'transfer', 'Throughout', 'economy', 16000, 16000, 'Shared air-conditioned coach for all intercity and airport transfers.'],
       ['Makkah Ziyarat', 'tour', 'Half day', 'standard', 5000, 5000, 'Jabal al-Nour, Jabal Thawr, Mina, Muzdalifah and Arafat.'],
@@ -203,5 +203,41 @@ const TOUR_DESTINATIONS = [
     ],
   },
 ];
+
+// ---------------- Every other country ----------------
+// One destination per country (server/lib/world.js): the main city, airport transfers, a guided city tour,
+// a full-day excursion and a cultural evening. They are offered when the customer picks the country in the
+// planner (searching every country at once would be slow), and can be edited in Admin › Package setup.
+// Keys start with "country-".
+{
+  const { WORLD, SCHENGEN } = require('./world');
+  const { CITIES } = require('./hotel-cities');
+  const covered = new Set(TOUR_DESTINATIONS.filter((d) => d.region === 'international').map((d) => d.countryCode));
+  const VISA = { GB: { code: 'GB', type: 'Standard Visitor Visa – File Preparation' }, CA: { code: 'CA', type: 'Visitor Visa – File Preparation' }, SA: { code: 'SA', type: 'Tourist E-Visa' } };
+  const LONG_VISA = new Set(['GB', 'CA', 'US', 'AU', 'NZ', 'IE', 'JP', 'KR', ...SCHENGEN]);
+  const cost = { 1: 0.6, 2: 0.85, 3: 1.15, 4: 1.6 };
+  WORLD.forEach(([iso, country, city, airport, , , band]) => {
+    if (covered.has(iso)) return;
+    const hotelCity = CITIES.find((c) => c.countryCode === iso);
+    if (!hotelCity) return;
+    const name = hotelCity.city.replace(/ \(.*\)$/, '');
+    const k = cost[band] || 1, p = (n) => Math.round((n * k) / 500) * 500;
+    const schengen = SCHENGEN.includes(iso);
+    TOUR_DESTINATIONS.push({
+      key: `country-${iso.toLowerCase()}`, name: country, country, countryCode: iso, region: 'international', airport, roadFrom: [],
+      stays: [[hotelCity.code, 1]], visa: schengen ? { code: 'EU', type: 'Short-Stay Visa – File Preparation' } : VISA[iso] || null,
+      visaNote: schengen || VISA[iso] ? '' : 'Visa and entry requirements for Pakistani passport holders are checked by our team, who will advise and quote any visa or e-visa fee before booking.',
+      insuranceRequired: schengen, themes: ['leisure', 'history', 'family'], months: [], minNights: 2, maxNights: 21, leadDays: LONG_VISA.has(iso) ? 30 : 10, priority: 1,
+      summary: `${name}, ${country}: hotel, a guided city tour, excursions and a cultural evening, arranged by our team.`,
+      notes: [`Entry, visa and vaccination requirements for ${country} are confirmed by our team before the package is booked.`],
+      tours: [
+        ['Return airport transfers (private)', 'transfer', 'Arrival and departure', 'economy', p(7000), p(7000), `Transfers between ${airport} airport and the hotel.`],
+        [`${name} city tour with local guide`, 'tour', 'Half day', 'standard', p(8000), p(6000), `The principal sights of ${name} with a licensed local guide.`],
+        [`Full-day excursion from ${name}`, 'tour', 'Full day', 'superior', p(16000), p(12000), `A day trip to the best-known attraction near ${name}, with transport and guide.`],
+        [`${name} cultural evening with dinner`, 'tour', 'Evening', 'premium', p(14000), p(10000), 'Traditional dinner with local music or a cultural performance.'],
+      ],
+    });
+  });
+}
 
 module.exports = { TOUR_TIERS, TOUR_THEMES, TOUR_DESTINATIONS };

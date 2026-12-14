@@ -12,7 +12,7 @@ export const state = { user: null, config: null };
 
 const DEFAULT_TIMEOUT = 20000;   // 20 s for normal requests
 const SLOW_TIMEOUT = 60000;      // airline search, pricing and booking can take longer
-const SLOW = /\/api\/(flights|bookings$|payments$)/;
+const SLOW = /\/api\/(flights|bookings$|payments$|packages\/search|hotels\/search)/;
 const inflight = new Map();      // identical GETs share one request
 
 function friendly(err, timedOut) {

@@ -13,3 +13,9 @@
 - `index.html` must not contain inline `<script>` blocks (the public site's security policy blocks them).
 - Company details for the website: `demo/site.json`. Never commit `.env`, API keys or passwords.
 - Before pushing: `npm test` and `node scripts/build-demo.js --public dist-site` must both succeed.
+- Tour Packages: every country has a destination (`server/lib/world.js`, keys `country-xx`). "All featured
+  destinations" searches only the hand-made destinations; a country is searched when the customer picks it,
+  so a search never fans out to 200 suppliers. Server searches are time-limited, run four at a time and are
+  cached for three minutes. Package types: Complete Package and Flight + Visa + Hotel (`PK_SCOPES`).
+- Design: the final layer of `app/css/styles.css` ("SLEEK FINISH") sets the look. Add new styles there
+  rather than in the older layers above it.

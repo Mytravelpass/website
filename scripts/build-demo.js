@@ -67,17 +67,21 @@ function enquiryMode(page) {
   patch(js('app.js'), "import { go } from './nav.js';", "import { go } from './nav.js';\nimport * as enquiry from './views/enquiry.js';");
   patch(js('app.js'), 'function match(path) {', `// Public website (enquiry mode)
 {
-  const quote = { '/flights': enquiry.flight, '/hotels/results': enquiry.hotel, '/hotel-request': enquiry.hotelRequest, '/packages/results': enquiry.tourPackage, '/insurance/buy': enquiry.insurance, '/visa/:id/apply': enquiry.visa };
-  const keep = new Set(['/', '/hotels', '/packages', '/insurance', '/requirements', '/visa', '/visa/:id', ...Object.keys(quote)]);
+  const quote = { '/flights': enquiry.flight, '/hotels/results': enquiry.hotel, '/hotel-request': enquiry.hotelRequest, '/insurance/buy': enquiry.insurance, '/visa/:id/apply': enquiry.visa };
+  // Tour packages show their real options (indicative prices); "Request This Package" ends in a quotation
+  const keep = new Set(['/', '/hotels', '/packages', '/packages/results', '/package/:id', '/insurance', '/requirements', '/visa', '/visa/:id', ...Object.keys(quote)]);
   for (let i = routes.length - 1; i >= 0; i--) {
     const [p] = routes[i];
     if (!keep.has(p)) routes.splice(i, 1); else if (quote[p]) routes[i][1] = quote[p];
   }
+  routes.push(['/package-quote', enquiry.tourPackage, 'packages']);
 }
 
 function match(path) {`);
   patch(js('app.js'), /\n\s*\['\/pay\/:type\/:ref', pay\.checkout[^\n]*/, '', false);
   patch(js('app.js'), /\n\s*\['\/admin[^\n]*/g, '', false);
+  // The app reads enquiryMode from the configuration (e.g. Tour Packages shows "Request This Package")
+  patch(js('demo-server.js'), "demoMode: true,", 'demoMode: true, enquiryMode: true,');
   // No logins on the public website
   patch(js('demo-server.js'), /^ {2}users: \[.*\],$/m, '  users: [],');
   // Wording on home pages that promises online payment or My Bookings
@@ -101,6 +105,7 @@ function match(path) {`);
   page = page.replace('</head>', `  <style>${hide}</style>\n</head>`);
   page = page.replace(/(<div id="demo-banner"[^>]*>)[\s\S]*?(<\/div>)/, '$1Online booking is opening soon. Prices shown are indicative; our travel desk confirms availability and the final price on WhatsApp.$2');
   page = page.replace(/<a href="#\/account" class="account-btn"/, `${wa}\n    <a href="#/account" class="account-btn"`);
+  page = page.replace(/All payments are processed through secure channels;[^<]*/, 'Online booking and payment are opening soon.');
   page = page.replace(/<title>[^<]*<\/title>/, '<title>My Travel Pass | Flights, Hotels, Tour Packages, Visa &amp; Insurance</title>');
   if (/<script(?![^>]*\bsrc=)[^>]*>/.test(page)) throw new Error('enquiry mode: inline <script> in index.html is blocked by the security policy; move it into a .js file');
   return page;

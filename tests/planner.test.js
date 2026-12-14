@@ -58,7 +58,7 @@ test('prices add up, visa is charged per traveller, budget is per person', () =>
   const s = build('standard');
   const pr = s.price;
   assert.strictEqual(pr.visa, 76000);
-  assert.strictEqual(pr.total, pr.flights + pr.hotels + pr.tours + pr.visa + pr.insurance + pr.serviceCharge);
+  assert.strictEqual(pr.total, pr.flights + pr.hotels + pr.tours + pr.guide + pr.visa + pr.insurance + pr.vaccinations + pr.serviceCharge);
   assert.strictEqual(pr.perPerson, Math.round(pr.total / 2));
   assert.strictEqual(s.budget.total, 400000);
   assert.strictEqual(s.budget.within, pr.total <= 400000);
@@ -91,4 +91,40 @@ test('itinerary: one day per night plus the departure day, excursions placed on 
 test('list runs from the most economical level to the most premium, then by price', () => {
   const list = core.pkSort([build('premium'), build('economy'), build('superior'), build('standard')]);
   assert.deepStrictEqual(list.map((p) => p.tier), ['economy', 'standard', 'superior', 'premium']);
+});
+
+test('complete package: vaccinations and a guide by level; Flight + Visa + Hotel leaves the rest to the traveller', () => {
+  const e = build('economy'), su = build('superior'), p = build('premium');
+  assert.strictEqual(e.guide, null);
+  assert.strictEqual(su.guide.price, 9000 * su.tours.filter((t) => t.kind !== 'transfer').length);
+  assert.ok(p.guide.price > su.guide.price);
+  assert.ok(e.vaccinations.included && e.price.vaccinations === 5000);
+  const ess = build('premium', { scope: 'essentials' });
+  assert.strictEqual(ess.scope, 'essentials');
+  assert.deepStrictEqual(ess.tours, []);
+  assert.strictEqual(ess.guide, null);
+  assert.strictEqual(ess.price.vaccinations, 0);
+  assert.ok(ess.selfArranged.includes('Excursions and tours'));
+  assert.strictEqual(ess.price.total, ess.price.flights + ess.price.hotels + ess.price.visa + ess.price.serviceCharge);
+});
+
+test('insurance plan suits the destination; vaccinations follow the destination', () => {
+  const plans = ['Schengen Travel Insurance|Schengen Area', 'Worldwide (including USA and Canada)|Worldwide, including USA and Canada', 'Asia and Middle East|Asia, Middle East and GCC countries'].map((x) => { const [name, region] = x.split('|'); return { name, region }; });
+  const pick = (cc) => plans.filter((p) => core.pkInsuranceFits(p, cc)).map((p) => p.name)[0];
+  assert.match(pick('FR'), /Schengen/);
+  assert.match(pick('US'), /including USA/);
+  assert.match(pick('TH'), /Asia/);
+  assert.ok(core.pkVaccines({ key: 'umrah', region: 'international', countryCode: 'SA' }).some((v) => /Meningococcal/.test(v)));
+  assert.ok(core.pkVaccines({ key: 'country-ng', region: 'international', countryCode: 'NG' }).some((v) => /Yellow fever/.test(v)));
+  assert.deepStrictEqual(core.pkVaccines({ key: 'hunza', region: 'domestic', countryCode: 'PK' }), []);
+});
+
+test('every country destination has a gateway airport and a hotel city', () => {
+  const { TOUR_DESTINATIONS } = require('../server/lib/tour-catalogue');
+  const { byCode } = require('../server/lib/airports');
+  const { byCity } = require('../server/lib/hotel-cities');
+  const countries = TOUR_DESTINATIONS.filter((d) => d.key.startsWith('country-'));
+  assert.ok(countries.length > 150);
+  assert.strictEqual(new Set(TOUR_DESTINATIONS.map((d) => d.key)).size, TOUR_DESTINATIONS.length);
+  countries.forEach((d) => { assert.ok(byCode.get(d.airport), d.key); d.stays.forEach(([c]) => assert.ok(byCity.get(c), d.key)); });
 });

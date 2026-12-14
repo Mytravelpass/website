@@ -1,7 +1,7 @@
 // In-browser stand-in for the Travel Pass server, used only by the online demo.
 // It answers the same API calls with sample data and keeps it in this browser.
 import { AIRPORTS, CARRIERS, VISAS, INTEGRATIONS, VISA_GENERAL_NOTES } from './demo-data.js';
-import { HOTEL_CITIES, mockHotelsFor, insDays, insAge, insPremium, insQuote, SAMPLE_PLANS, pkAddDays, pkSplitNights, pkRooms, pkBuild, pkSort, TOUR_TIERS, TOUR_THEMES, TOUR_DESTINATIONS } from './demo-services.js';
+import { HOTEL_CITIES, mockHotelsFor, insDays, insAge, insPremium, insQuote, SAMPLE_PLANS, pkAddDays, pkSplitNights, pkRooms, pkBuild, pkSort, pkInsuranceFits, PK_SCOPES, TOUR_TIERS, TOUR_THEMES, TOUR_DESTINATIONS } from './demo-services.js';
 
 const KEY = 'tp_demo_db_v2';
 // Contact and company details shown in the footer. The public website build (npm run site) fills these from demo/site.json.
@@ -38,6 +38,10 @@ for (const [k, v] of Object.entries(fresh())) if (db[k] === undefined) db[k] = v
 { // refresh visa listings whenever the catalogue changes (fees and listings edited in the demo admin are reset)
   let h = 0; const t = JSON.stringify(VISAS); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
   if (db.visaHash !== h) { db.products = VISAS.map((p) => ({ ...p })); db.visaHash = h; }
+}
+{ // refresh package destinations and tours whenever the catalogue changes (edits made in the demo admin are reset)
+  let h = 0; const t = JSON.stringify(TOUR_DESTINATIONS); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
+  if (db.tourHash !== h) { Object.assign(db, tourSeed()); db.tourHash = h; }
 }
 const files = new Map(); // uploaded file data stays in memory only
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
@@ -560,6 +564,7 @@ const pkCustomer = (p) => p && ({ ...p, flight: p.flight ? { slices: p.flight.sl
 const pkCard = (p) => ({ id: p.id, destKey: p.destKey, tier: p.tier, tierLabel: p.tierLabel, tierRank: p.tierRank, destination: p.destination, startDate: p.startDate, endDate: p.endDate, nights: p.nights,
   flight: p.flight ? { carrierName: p.flight.carrierName, stops: p.flight.stops } : null, stays: p.stays.map((st) => ({ cityName: st.cityName, nights: st.nights, board: st.board, hotel: { name: st.hotel.name, stars: st.hotel.stars } })),
   tours: p.tours.filter((t) => t.kind !== 'transfer').map((t) => t.name), transfers: p.tours.some((t) => t.kind === 'transfer'), visa: p.visa ? { visaType: p.visa.visaType } : null, visaFree: !p.visa, insurance: !!p.insurance,
+  visaByTeam: !p.visa && p.destination.region === 'international' && !!p.visaNote, scope: p.scope, scopeLabel: p.scopeLabel, guide: p.guide ? p.guide.label : null, vaccinations: !!(p.vaccinations && p.vaccinations.included), selfArranged: p.selfArranged || [],
   price: { perPerson: p.price.perPerson, total: p.price.total, currency: p.price.currency }, budget: p.budget });
 function pkBuildFor(d, q) {
   let flights = null;
@@ -587,14 +592,14 @@ function pkBuildFor(d, q) {
     visa = { id: p.id, country: p.country, visaType: p.visaType, processingDays: p.processingDays, fee: p.fee };
   }
   let insurance = null;
-  if (d.insuranceRequired) {
-    const plans = activePlans(); const pref = plans.filter((p) => /schengen/i.test(`${p.region} ${p.name}`));
+  if (d.insuranceRequired || (q.scope === 'complete' && d.region === 'international')) {
+    const plans = activePlans(); const pref = plans.filter((p) => pkInsuranceFits(p, d.countryCode));
     const quotes = (pref.length ? pref : plans).map((p) => ({ p, qt: insQuote(p.pricing, q.nights + 1, q.adults + q.children, 0) })).filter((x) => x.qt.ok).sort((a, b) => a.qt.total - b.qt.total);
-    if (!quotes.length) return { packages: [], reason: `${d.name}: the required travel insurance is not available for this duration.` };
-    insurance = { planId: quotes[0].p.id, name: quotes[0].p.name, coverage: quotes[0].p.coverage, total: round(quotes[0].qt.total) };
+    if (quotes.length) insurance = { planId: quotes[0].p.id, name: quotes[0].p.name, coverage: quotes[0].p.coverage, total: round(quotes[0].qt.total) };
+    else if (d.insuranceRequired) return { packages: [], reason: `${d.name}: the required travel insurance is not available for this duration.` };
   }
   const tours = db.tours.filter((t) => t.destinationId === d.id && t.active).sort((a, b) => a.priority - b.priority || a.id - b.id);
-  const packages = TOUR_TIERS.map((t) => pkBuild({ tier: t.key, dest: d, q, flights, stays, tours, visa, insurance, charge: db.packageCharge })).filter(Boolean);
+  const packages = TOUR_TIERS.map((t) => pkBuild({ tier: t.key, dest: d, q, flights, stays, tours, visa, insurance, charge: db.packageCharge, scope: q.scope })).filter(Boolean);
   return { packages };
 }
 const pkView = (k, detail = true, staffView = false) => {
@@ -617,8 +622,11 @@ const getPkg = (r) => db.packages.find((k) => k.ref === r) || fail(404, 'No tour
 const pkAdmin = (k) => ({ ...pkView(k, true, true), customer: customer(k.user_id), adminNotes: k.notes || '' });
 const pkMsg = (k, u, role, body) => db.messages.push({ id: id(), item_type: 'package', item_id: k.id, author_id: u.id, author_role: role, body, created_at: now() });
 
+const isCountry = (d) => d.key.startsWith('country-');
 on('GET', '/api/packages/meta', () => ({ departures: PK_DEPARTURES, tiers: TOUR_TIERS, themes: TOUR_THEMES.map(([key, label]) => ({ key, label })), generalNotes: PK_NOTES,
-  destinations: db.destinations.filter((d) => d.active).sort((a, b) => a.sort - b.sort).map((d) => ({ key: d.key, name: d.name, country: d.country, region: d.region, summary: d.summary, months: d.months, minNights: d.minNights, maxNights: d.maxNights })) }));
+  scopes: Object.entries(PK_SCOPES).map(([key, v]) => ({ key, ...v })),
+  destinations: db.destinations.filter((d) => d.active && !isCountry(d)).sort((a, b) => a.sort - b.sort).map((d) => ({ key: d.key, name: d.name, country: d.country, region: d.region, summary: d.summary, months: d.months, minNights: d.minNights, maxNights: d.maxNights })),
+  countries: db.destinations.filter((d) => d.active && isCountry(d)).map((d) => ({ key: d.key, name: d.name })).sort((a, b) => a.name.localeCompare(b.name)) }));
 on('POST', '/api/packages/search', (c) => {
   const b = c.body;
   const budget = Math.round(Number(String(b.budget ?? '').replace(/[,\s]/g, '')));
@@ -626,27 +634,33 @@ on('POST', '/api/packages/search', (c) => {
   const dep = PK_DEPARTURES.find((x) => x.code === String(b.origin || '').toUpperCase()) || fail(400, 'Please select the city of departure.');
   if (!b.startDate || b.startDate < today()) fail(400, 'Please select a departure date from today onwards.');
   const q = { budget, origin: dep.code, originCity: dep.city, startDate: b.startDate, nights: Math.min(21, Math.max(2, Number(b.nights) || 5)), adults: Math.min(9, Math.max(1, Number(b.adults) || 1)), children: Math.min(4, Math.max(0, Number(b.children) || 0)),
-    theme: TOUR_THEMES.some(([k]) => k === b.theme) ? b.theme : '', region: ['international', 'domestic'].includes(b.region) ? b.region : '' };
+    theme: TOUR_THEMES.some(([k]) => k === b.theme) ? b.theme : '', region: ['international', 'domestic'].includes(b.region) ? b.region : '',
+    scope: b.scope === 'essentials' ? 'essentials' : 'complete', destination: /^[a-z0-9-]{2,40}$/.test(String(b.destination || '')) ? String(b.destination) : '' };
   if (q.adults + q.children > 9) fail(400, 'A maximum of nine (9) travellers is permitted per package. Please contact our office for group packages.');
   const month = Number(q.startDate.slice(5, 7)), ahead = Math.round((Date.parse(q.startDate) - Date.parse(today())) / 86400000);
   const notices = [];
   const eligible = db.destinations.filter((d) => d.active).sort((a, b2) => a.sort - b2.sort).filter((d) => {
-    if (q.region && d.region !== q.region) return false;
-    if (q.theme && !d.themes.includes(q.theme)) return false;
+    if (q.destination) { if (d.key !== q.destination) return false; }
+    else {
+      if (isCountry(d)) return false;
+      if (q.region && d.region !== q.region) return false;
+      if (q.theme && !d.themes.includes(q.theme)) return false;
+    }
     if (d.region === 'international' && q.origin === d.airport) return false;
     if (d.months.length && !d.months.includes(month)) { notices.push(`${d.name} is not offered for travel in ${PK_MONTHS[month - 1]}.`); return false; }
     if (q.nights < d.minNights || q.nights > d.maxNights) { notices.push(`${d.name} packages are available for ${d.minNights} to ${d.maxNights} nights.`); return false; }
     if (ahead < d.leadDays) { notices.push(`${d.name} must be booked at least ${d.leadDays} days before departure${d.visaProductId ? ' to allow for visa processing' : ''}.`); return false; }
     return d.stays.length <= q.nights;
   });
-  const results = eligible.map((d) => pkBuildFor(d, q));
+  const results = eligible.map((d) => { try { return pkBuildFor(d, q); } catch (e) { console.error(e); return { packages: [], reason: `${d.name}: prices could not be retrieved at this time.` }; } });
   results.forEach((x) => { if (x.reason) notices.push(x.reason); });
   const all = results.flatMap((x) => x.packages).map((p) => { p.id = rid() + rid(); pkOptions.set(p.id, { pkg: p, query: q }); return p; });
   const within = pkSort(all.filter((p) => p.budget.within));
   const fits = new Set(within.map((p) => p.destKey)); const cheapest = new Map();
   all.filter((p) => !fits.has(p.destKey)).forEach((p) => { const x = cheapest.get(p.destKey); if (!x || p.price.perPerson < x.price.perPerson) cheapest.set(p.destKey, p); });
   const above = [...cheapest.values()].sort((a, b2) => a.price.perPerson - b2.price.perPerson).slice(0, 4);
-  return { query: { budget: q.budget, origin: q.origin, originCity: q.originCity, startDate: q.startDate, endDate: pkAddDays(q.startDate, q.nights), nights: q.nights, adults: q.adults, children: q.children, theme: q.theme, region: q.region },
+  if (pkOptions.size > 600) [...pkOptions.keys()].slice(0, pkOptions.size - 600).forEach((k) => pkOptions.delete(k)); // keep memory small
+  return { query: { budget: q.budget, origin: q.origin, originCity: q.originCity, startDate: q.startDate, endDate: pkAddDays(q.startDate, q.nights), nights: q.nights, adults: q.adults, children: q.children, theme: q.theme, region: q.region, scope: q.scope, destination: q.destination },
     packages: within.map(pkCard), above: above.map(pkCard), notices, tiers: TOUR_TIERS, searched: eligible.length };
 });
 on('GET', '/api/packages/options/:id', (c) => { const hit = pkOptions.get(c.params.id) || fail(410, 'This package option has expired. Package prices are held for 30 minutes; please perform a new search.'); return { package: pkCustomer(hit.pkg), query: hit.query, generalNotes: PK_NOTES }; });

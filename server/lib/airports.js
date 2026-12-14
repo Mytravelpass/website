@@ -97,6 +97,21 @@ const AIRPORTS = [
   ['MHD', 'Mashhad', 'Mashhad International', 'IR', 'Iran'],
 ].map(([code, city, name, countryCode, country]) => ({ code, city, name, countryCode, country }));
 
+// Main international airport of every other country (server/lib/world.js)
+{
+  const { WORLD } = require('./world');
+  const have = new Set(AIRPORTS.map((a) => a.code));
+  WORLD.forEach(([iso, country, city, code]) => {
+    if (have.has(code)) return;
+    have.add(code);
+    // "Monaco (via Nice)": the airport is in the gateway city, sometimes in a neighbouring country
+    const via = (city.match(/\(via (.*)\)$/) || [])[1];
+    const abroad = { NCE: ['FR', 'France'], BLQ: ['IT', 'Italy'] }[code];
+    const name = via || city;
+    AIRPORTS.push({ code, city: name, name: `${name} International`, countryCode: abroad ? abroad[0] : iso, country: abroad ? abroad[1] : country });
+  });
+}
+
 const byCode = new Map(AIRPORTS.map((a) => [a.code, a]));
 
 function searchAirports(q, limit = 8) {
