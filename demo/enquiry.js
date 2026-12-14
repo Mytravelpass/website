@@ -75,11 +75,11 @@ function render(view, { kind, back, backLabel, title, rows = [], intro }) {
 export const flight = (view, _p, q) => render(view, { kind: 'Flight', back: '#/', backLabel: 'Flights', title: 'Flight Quotation', rows: rowsFrom(q) });
 export const hotel = (view, _p, q) => render(view, { kind: 'Hotel', back: '#/hotels', backLabel: 'Hotels', title: 'Hotel Quotation', rows: rowsFrom(q) });
 export const hotelRequest = (view) => render(view, { kind: 'Hotel', back: '#/hotels', backLabel: 'Hotels', title: 'Hotel Reservation Request', intro: 'Tell us the city, dates, number of rooms and guests, and any hotel you prefer. Our reservations desk will send you a quotation.' });
-export const tourPackage = (view, _p, q) => render(view, { kind: 'Tour Package', back: '#/packages', backLabel: 'Tour Packages', title: 'Tour Package Quotation', rows: rowsFrom(q) });
+export const tourPackage = (view, _p, q) => render(view, { kind: 'Tour', back: '#/packages', backLabel: 'Make Your Tour', title: 'Tour Quotation', rows: rowsFrom(q) });
 export const insurance = (view, _p, q) => render(view, { kind: 'Travel Insurance', back: '#/insurance', backLabel: 'Travel Insurance', title: 'Travel Insurance Quotation', rows: rowsFrom(q) });
 
 export async function visa(view, { id }) {
   let rows = [];
   try { const { product: p } = await api(`/api/visa/products/${encodeURIComponent(id)}`); rows = [['Country', p.country], ['Visa Type', p.visaType]]; } catch {}
-  render(view, { kind: 'Visa', back: `#/visa/${encodeURIComponent(id)}`, backLabel: 'Visa Services', title: 'Visa Application Request', rows, intro: 'Send us your request and our visa desk will guide you on the documents and the next steps.' });
+  render(view, { kind: 'Visa', back: `#/visa/${encodeURIComponent(id)}`, backLabel: 'Visa', title: 'Visa Application Request', rows, intro: 'Send us your request and our visa desk will guide you on the documents and the next steps.' });
 }

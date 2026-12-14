@@ -379,7 +379,7 @@ export async function request(view) {
         <label class="field"><small>Mobile Number</small><input type="tel" name="c_phone" value="${v('c_phone', u?.phone || '')}" autocomplete="tel" placeholder="+92 300 1234567" required></label></div>
       </fieldset>
       <fieldset class="card"><legend>Additional Requirements (optional)</legend>
-        <label class="field"><small>Details</small><textarea name="notes" rows="4" placeholder="e.g. Haram view, connecting rooms, wheelchair access">${v('notes')}</textarea></label>
+        <label class="field"><small>Details</small><textarea name="notes" rows="4" placeholder="e.g. sea view, connecting rooms, wheelchair access">${v('notes')}</textarea></label>
       </fieldset>
       <button class="btn btn-primary btn-lg block" type="submit">${state.user ? 'Submit Request' : 'Log In to Continue'}</button>
     </form></div>`;

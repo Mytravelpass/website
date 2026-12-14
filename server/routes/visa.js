@@ -57,7 +57,7 @@ module.exports = (r) => {
 
   r.get('/api/visa/products/:id', (ctx) => {
     const p = one('SELECT * FROM visa_products WHERE id = ? AND active = 1', Number(ctx.params.id));
-    if (!p) fail(404, 'The requested visa service was not found.');
+    if (!p) fail(404, 'The requested visa was not found.');
     return { product: productView(p), generalNotes: GENERAL_NOTES };
   });
 
@@ -122,7 +122,7 @@ module.exports = (r) => {
 
   r.post('/api/visa/applications/:ref/cancel', (ctx) => {
     const a = mine(ctx);
-    if (a.package_id) fail(400, 'This application forms part of a tour package and cannot be withdrawn separately. Please contact our office.');
+    if (a.package_id) fail(400, 'This application forms part of a tour and cannot be withdrawn separately. Please contact our office.');
     if (a.status !== 'awaiting_payment') fail(400, 'Only applications pending payment may be withdrawn online. Please contact the Visa Desk for assistance.');
     run(`UPDATE visa_applications SET status = 'cancelled', updated_at = datetime('now') WHERE id = ?`, a.id);
     return { application: appView(one('SELECT * FROM visa_applications WHERE id = ?', a.id), { withDetail: true }) };

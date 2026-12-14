@@ -110,8 +110,7 @@ function pkItinerary(p) {
       if (fl) day.items.push(`Flight ${legText(fl.slices[0])}.`);
       else day.items.push(p.transportNote || `Travel by road from ${p.originCity}.`);
       day.items.push(`Transfer to ${s.hotel.name} and check-in.`);
-      if (p.destKey === 'umrah') day.items.push('Performance of Umrah, followed by rest.');
-      else day.items.push('Remainder of the day at leisure.');
+      day.items.push('Remainder of the day at leisure.');
     } else if (i === p.nights) {
       day.title = `Departure from ${s.cityName}`;
       day.items.push('Check-out from the hotel.');
@@ -142,8 +141,8 @@ function pkItinerary(p) {
     }
   });
   free.forEach((x) => {
-    if (!x.title) x.title = x.tour || (p.destKey === 'umrah' ? `Prayers and worship in ${x.city}` : `${x.city} at leisure`);
-    if (!x.tour && !x.transition) x.items.push(p.destKey === 'umrah' ? 'Day reserved for prayers at the Haram and personal worship.' : 'Day at leisure for independent activities and shopping.');
+    if (!x.title) x.title = x.tour || `${x.city} at leisure`;
+    if (!x.tour && !x.transition) x.items.push('Day at leisure for independent activities and shopping.');
   });
   days.forEach((x) => { delete x.tour; delete x.transition; });
   return days;
@@ -172,7 +171,6 @@ function pkVaccines(dest) {
   const yellowFever = ['AO', 'BJ', 'BF', 'BI', 'CM', 'CF', 'TD', 'CG', 'CI', 'CD', 'GQ', 'ET', 'GA', 'GM', 'GH', 'GN', 'GW', 'KE', 'LR', 'ML', 'MR', 'NE', 'NG', 'SN', 'SL', 'SS', 'SD', 'TG', 'UG',
     'AR', 'BO', 'BR', 'CO', 'EC', 'GY', 'PA', 'PY', 'PE', 'SR', 'TT', 'VE'];
   const list = ['Polio vaccination certificate (required for travellers departing Pakistan)'];
-  if (dest.key === 'umrah') list.push('Meningococcal ACWY vaccination (required by Saudi Arabia for Umrah)');
   if (yellowFever.includes(dest.countryCode)) list.push('Yellow fever vaccination certificate (a yellow fever risk country; required on return to Pakistan)');
   list.push('Any other vaccinations advised for the destination, checked by our team');
   return list;

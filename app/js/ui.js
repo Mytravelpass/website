@@ -151,7 +151,7 @@ export const COUNTRIES = [
 export const countryOptions = (selected = 'PK') => COUNTRIES.map(([c, n]) => `<option value="${c}"${c === selected ? ' selected' : ''}>${esc(n)}</option>`).join('');
 
 // ---- official page furniture: breadcrumb trail and numbered progress through a service ----
-// crumbs([['Visa Services', '#/visa'], ['Turkey']]) → Home › Visa Services › Turkey (last item is the current page)
+// crumbs([['Visa', '#/visa'], ['Turkey']]) → Home › Visa › Turkey (last item is the current page)
 export function crumbs(items) {
   const all = [['Home', '#/'], ...items];
   return `<nav class="crumbs" aria-label="Breadcrumb"><ol>${all.map(([label, href], i) => `<li>${href && i < all.length - 1 ? `<a href="${href}">${esc(label)}</a>` : `<span aria-current="page">${esc(label)}</span>`}</li>`).join('')}</ol></nav>`;

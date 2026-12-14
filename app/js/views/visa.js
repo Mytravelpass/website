@@ -11,7 +11,7 @@ async function products() {
 
 export async function list(view, _p, q) {
   const tab = q?.get('tab') === 'mine' ? 'mine' : 'browse';
-  view.innerHTML = `<section class="hero hero-sm hero-travel"><div class="hero-inner"><span class="overline">Visa Facilitation Service</span><h1>Visa Services</h1><p>Review visa requirements, submit supporting documents and track the status of your application.</p>
+  view.innerHTML = `<section class="hero hero-sm hero-travel"><div class="hero-inner"><span class="overline">Visa Facilitation</span><h1>Visa</h1><p>Review visa requirements, submit supporting documents and track the status of your application.</p>
     <div class="seg seg-hero"><a class="${tab === 'browse' ? 'on' : ''}" href="#/visa">New Application</a><a class="${tab === 'mine' ? 'on' : ''}" href="#/visa?tab=mine">Application Status</a></div></div></section>
     <div class="page page-overlap" id="vbody">${loading()}</div>`;
   const body = $('#vbody', view);
@@ -21,7 +21,7 @@ export async function list(view, _p, q) {
     body.innerHTML = applications.length ? applications.map((a) => `<a class="card trip" href="#/visa-app/${a.ref}"><div class="trip-top"><strong><span class="cc">${esc(a.product?.countryCode || '')}</span>${esc(a.product?.country || '')}</strong>${badge(a.status)}</div>
         <small>${esc(a.product?.visaType || '')} · ${esc(a.applicant.fullName)}</small>
         <div class="trip-bottom"><small class="muted">${esc(a.ref)} · ${dateTime(a.createdAt)}</small><strong>${money(a.amount, a.currency)}</strong></div></a>`).join('')
-      : empty('No Applications on Record', 'No visa applications have been submitted from this account.', '<a class="btn btn-primary" href="#/visa">View Visa Services</a>');
+      : empty('No Applications on Record', 'No visa applications have been submitted from this account.', '<a class="btn btn-primary" href="#/visa">View Visa Options</a>');
     return;
   }
   body.innerHTML = `<div class="card search-card"><label class="field"><small>Destination Country</small><input type="search" id="vq" placeholder="Enter country name, e.g. United Arab Emirates, United Kingdom" aria-label="Search visa by country"></label></div><div id="vlist">${loading()}</div>
@@ -36,7 +36,7 @@ export async function list(view, _p, q) {
     $('#vlist', view).innerHTML = Object.keys(groups).length ? Object.entries(groups).map(([country, ps]) => `
       <div class="card visa-group"><h3><span class="cc">${esc(ps[0].countryCode)}</span>${esc(country)}</h3>
       ${ps.map((p) => `<a class="visa-row" href="#/visa/${p.id}"><div><strong>${esc(p.visaType)}</strong><small>${esc(p.processingDays || '')}${p.stay ? ' · ' + esc(p.stay) : ''}</small></div><div class="price">${money(p.fee, p.currency)}<span class="chev">›</span></div></a>`).join('')}</div>`).join('')
-      : empty('No Matching Visa Service', 'Please contact our office for assistance with destinations not listed.');
+      : empty('No Matching Visa', 'Please contact our office for assistance with destinations not listed.');
   };
   draw();
   $('#vq', view).addEventListener('input', (e) => draw(e.target.value.trim()));
@@ -55,7 +55,7 @@ export async function detail(view, { id }) {
   const must = p.requirements.filter((r) => r.required);
   const extra = p.requirements.filter((r) => !r.required);
   view.innerHTML = `<div class="page narrow visa-detail">
-    ${crumbs([['Visa Services', '#/visa'], [`${p.country} · ${p.visaType}`]])}
+    ${crumbs([['Visa', '#/visa'], [`${p.country} · ${p.visaType}`]])}
     <div class="results-head"><a href="#/visa" class="back" aria-label="Back">‹</a><div><h2>${esc(p.country)}</h2><small>${esc(p.visaType)}</small></div></div>
     ${progress('visa', 1)}
     <div class="card"><div class="facts">
@@ -89,7 +89,7 @@ export async function apply(view, { id }) {
   const { product: p } = await api(`/api/visa/products/${encodeURIComponent(id)}`);
   const u = state.user;
   view.innerHTML = `<div class="page narrow">
-    ${crumbs([['Visa Services', '#/visa'], [`${p.country} · ${p.visaType}`, `#/visa/${p.id}`], ['Application Form']])}
+    ${crumbs([['Visa', '#/visa'], [`${p.country} · ${p.visaType}`, `#/visa/${p.id}`], ['Application Form']])}
     <div class="results-head"><a href="#/visa/${p.id}" class="back" aria-label="Back">‹</a><div><h2>Visa Application · ${esc(p.country)}</h2><small>${esc(p.visaType)}</small></div></div>
     ${progress('visa', 2)}
     <form id="vform" novalidate>
@@ -111,7 +111,7 @@ export async function apply(view, { id }) {
       </fieldset>
       <fieldset class="card"><legend>Travel Information</legend>
         <div class="grid-2"><label class="field"><small>Intended Date of Travel</small><input type="date" name="travelDate" min="${todayISO()}" required></label>
-        <label class="field"><small>Purpose of Visit</small><select name="purpose"><option>Tourism</option><option>Family / Friends Visit</option><option>Business</option><option>Umrah / Pilgrimage</option><option>Transit</option><option>Other</option></select></label></div>
+        <label class="field"><small>Purpose of Visit</small><select name="purpose"><option>Tourism</option><option>Family / Friends Visit</option><option>Business</option><option>Transit</option><option>Other</option></select></label></div>
         <label class="field"><small>Additional Remarks (optional)</small><textarea name="notes" rows="3"></textarea></label>
       </fieldset>
       <p class="muted small">In the next step, the supporting documents are to be uploaded and the service fee of ${money(p.fee, p.currency)} paid. All visa decisions rest solely with the relevant embassy or immigration authority.</p>
@@ -163,10 +163,10 @@ export async function application(view, { ref }) {
     const open = !['approved', 'rejected', 'cancelled'].includes(a.status);
     const canRemove = ['awaiting_payment', 'payment_review', 'documents_required'].includes(a.status);
     view.innerHTML = `<div class="page narrow">
-      ${crumbs([['Visa Services', '#/visa'], ['Application Status', '#/visa?tab=mine'], [`Application ${a.ref}`]])}
+      ${crumbs([['Visa', '#/visa'], ['Application Status', '#/visa?tab=mine'], [`Application ${a.ref}`]])}
       <div class="results-head"><a href="#/visa?tab=mine" class="back" aria-label="Back">‹</a><div><h2>${esc(p.country || 'Visa')}</h2><small>${esc(p.visaType || '')} · ${esc(a.ref)}</small></div>${badge(a.status)}</div>
       ${a.status === 'awaiting_payment' ? progress('visa', 3) : ''}
-      ${a.packageRef ? `<div class="alert alert-info">This visa application forms part of tour package <a href="#/package-booking/${esc(a.packageRef)}">${esc(a.packageRef)}</a>. The visa fee is included in the package price.${a.status === 'package_pending' ? ' The application is submitted to the Visa Desk once the package payment has been received.' : ''}</div>` : ''}
+      ${a.packageRef ? `<div class="alert alert-info">This visa application forms part of tour <a href="#/package-booking/${esc(a.packageRef)}">${esc(a.packageRef)}</a>. The visa fee is included in the package price.${a.status === 'package_pending' ? ' The application is submitted to the Visa Desk once the package payment has been received.' : ''}</div>` : ''}
       ${a.status === 'awaiting_payment' ? `<div class="alert alert-warn">To submit this application, please upload the required documents and pay the service fee of ${money(a.amount, a.currency)}.</div>` : ''}
       ${a.status === 'documents_required' ? '<div class="alert alert-warn">Additional documents have been requested. Please refer to the correspondence below.</div>' : ''}
       ${a.status === 'approved' ? '<div class="alert alert-ok">Your visa application has been approved. The visa document is available below.</div>' : ''}

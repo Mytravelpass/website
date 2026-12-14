@@ -159,7 +159,7 @@ async function buildFor(d, q, charge) {
   let visa = null;
   if (d.visaProductId) {
     const p = one('SELECT * FROM visa_products WHERE id = ? AND active = 1', d.visaProductId);
-    if (!p || p.currency !== config.currency) return { packages: [], reason: `${d.name}: the visa service is currently unavailable.` };
+    if (!p || p.currency !== config.currency) return { packages: [], reason: `${d.name}: the visa is currently unavailable.` };
     visa = { id: p.id, country: p.country, visaType: p.visa_type, processingDays: p.processing_days, fee: p.fee };
   }
   // travel insurance: always in a complete international package, and whenever the visa requires it (e.g. Schengen)
@@ -323,7 +323,7 @@ module.exports = (r) => {
         travellers.forEach((t) => {
           const vref = makeRef('TPV');
           const applicant = { fullName: `${t.firstName} ${t.lastName}`, gender: t.gender, birthDate: t.birthDate, nationality: t.nationality, passportNumber: t.passportNumber, passportExpiry: t.passportExpiry, occupation: '', email: contact.email, phone: contact.phone, city: '' };
-          const travel = { travelDate: pkg.startDate, returnDate: pkg.endDate, purpose: pkg.destKey === 'umrah' ? 'Umrah' : 'Tourism', notes: `Part of tour package ${ref}.`, packageRef: ref };
+          const travel = { travelDate: pkg.startDate, returnDate: pkg.endDate, purpose: 'Tourism', notes: `Part of tour ${ref}.`, packageRef: ref };
           run('INSERT INTO visa_applications(ref, user_id, product_id, status, applicant, travel, amount, currency, package_id) VALUES(?,?,?,?,?,?,?,?,?)',
             vref, ctx.user.id, product.id, 'package_pending', json(applicant), json(travel), pkg.visa.feePerPerson, pkg.price.currency, res.lastInsertRowid);
           out.push(vref);
@@ -332,14 +332,14 @@ module.exports = (r) => {
       return out;
     });
     const created = packageView(one('SELECT * FROM package_bookings WHERE ref = ?', ref), { withDetail: true });
-    notify(ctx.user, 'Tour Package Order Received', `Your tour package order ${ref} (${pkg.destination.name}, ${pkg.tierLabel}, ${pkg.startDate} to ${pkg.endDate}) has been received and is pending payment.${visaRefs.length ? ' Please upload the visa documents for each traveller.' : ''} Payment confirms the order; all arrangements are subject to confirmation by our team.`);
+    notify(ctx.user, 'Tour Order Received', `Your tour order ${ref} (${pkg.destination.name}, ${pkg.tierLabel}, ${pkg.startDate} to ${pkg.endDate}) has been received and is pending payment.${visaRefs.length ? ' Please upload the visa documents for each traveller.' : ''} Payment confirms the order; all arrangements are subject to confirmation by our team.`);
     emit('package.created', { ref, destination: pkg.destination.name, tier: pkg.tier, total: pkg.price.total, currency: pkg.price.currency, visaApplications: visaRefs, customer: { id: ctx.user.id, name: ctx.user.name, email: ctx.user.email } });
     return { booking: created };
   });
 
   const mine = (ctx) => {
     requireUser(ctx);
-    return one('SELECT * FROM package_bookings WHERE ref = ? AND user_id = ?', ctx.params.ref, ctx.user.id) || fail(404, 'No tour package was found with this reference.');
+    return one('SELECT * FROM package_bookings WHERE ref = ? AND user_id = ?', ctx.params.ref, ctx.user.id) || fail(404, 'No tour was found with this reference.');
   };
   r.get('/api/packages/bookings', (ctx) => {
     requireUser(ctx);
@@ -365,7 +365,7 @@ module.exports = (r) => {
   });
 
   // ---------------- Admin: package orders ----------------
-  const getPkg = (ref) => one('SELECT * FROM package_bookings WHERE ref = ?', ref) || fail(404, 'No tour package was found with this reference.');
+  const getPkg = (ref) => one('SELECT * FROM package_bookings WHERE ref = ?', ref) || fail(404, 'No tour was found with this reference.');
   const customer = (id) => one('SELECT id, name, email, phone FROM users WHERE id = ?', id);
   const adminView = (b) => ({ ...packageView(b, { withDetail: true, staff: true }), customer: customer(b.user_id), adminNotes: b.admin_notes });
 
@@ -393,7 +393,7 @@ module.exports = (r) => {
       if (status !== b.status || message) {
         const body = `${status !== b.status ? `Package status updated to: ${STATUS_LABEL[status]}.` : ''}${message ? ` ${message}` : ''}`.trim();
         run('INSERT INTO messages(item_type, item_id, author_id, author_role, body) VALUES(?,?,?,?,?)', 'package', b.id, ctx.user.id, 'staff', body);
-        notify(one('SELECT * FROM users WHERE id = ?', b.user_id), 'Tour Package Update', `${b.ref}: ${body}`);
+        notify(one('SELECT * FROM users WHERE id = ?', b.user_id), 'Tour Update', `${b.ref}: ${body}`);
       }
     });
     if (status !== b.status) emit('package.status_changed', { ref: b.ref, from: b.status, to: status, message });
@@ -404,7 +404,7 @@ module.exports = (r) => {
     const b = getPkg(ctx.params.ref);
     const body = str(ctx.body.body, 'Message', { max: 2000 });
     run('INSERT INTO messages(item_type, item_id, author_id, author_role, body) VALUES(?,?,?,?,?)', 'package', b.id, ctx.user.id, 'staff', body);
-    notify(one('SELECT * FROM users WHERE id = ?', b.user_id), 'New Correspondence: Tour Package', body);
+    notify(one('SELECT * FROM users WHERE id = ?', b.user_id), 'New Correspondence: Tour', body);
     return { booking: adminView(b) };
   });
   r.post('/api/admin/packages/:ref/attachments', (ctx) => {

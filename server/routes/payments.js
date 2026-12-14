@@ -15,7 +15,7 @@ const ITEMS = {
   visa: { table: 'visa_applications', due: 'awaiting_payment', paid: 'submitted', label: 'visa application' },
   hotel: { table: 'hotel_bookings', due: 'pending_payment', paid: 'paid', label: 'hotel booking' },
   insurance: { table: 'insurance_policies', due: 'pending_payment', paid: 'paid', label: 'travel insurance' },
-  package: { table: 'package_bookings', due: 'pending_payment', paid: 'paid', label: 'tour package' },
+  package: { table: 'package_bookings', due: 'pending_payment', paid: 'paid', label: 'tour' },
 };
 
 function payable(itemType, ref, userId) {
@@ -46,8 +46,8 @@ function payable(itemType, ref, userId) {
   }
   if (itemType === 'package') {
     const k = one('SELECT * FROM package_bookings WHERE ref = ? AND user_id = ?', ref, userId);
-    if (!k) fail(404, 'No tour package was found with this reference.');
-    if (k.status !== 'pending_payment') fail(400, 'No payment is due for this tour package.');
+    if (!k) fail(404, 'No tour was found with this reference.');
+    if (k.status !== 'pending_payment') fail(400, 'No payment is due for this tour.');
     return { item: k, amount: k.total_amount, currency: k.currency, title: `Tour package ${k.ref} (${k.destination})` };
   }
   fail(400, 'The item to be paid is not recognised.');
@@ -61,7 +61,7 @@ function markPaid(paymentRef, providerRef) {
     run(`UPDATE payments SET status = 'paid', provider_ref = COALESCE(?, provider_ref), updated_at = datetime('now') WHERE id = ?`, providerRef || null, p.id);
     const it = ITEMS[p.item_type];
     if (it) run(`UPDATE ${it.table} SET status = ?, updated_at = datetime('now') WHERE id = ? AND status IN (?, 'payment_review')`, it.paid, p.item_id, it.due);
-    // a paid tour package submits its visa applications to the Visa Desk
+    // a paid tour submits its visa applications to the Visa Desk
     if (p.item_type === 'package') run(`UPDATE visa_applications SET status = 'submitted', updated_at = datetime('now') WHERE package_id = ? AND status = 'package_pending'`, p.item_id);
     const user = one('SELECT * FROM users WHERE id = ?', p.user_id);
     notify(user, 'Payment Acknowledgement', `We acknowledge receipt of ${p.currency} ${p.amount} against ${it ? it.label : 'booking'} payment reference ${p.ref}.`);

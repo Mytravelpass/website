@@ -30,8 +30,8 @@ export async function home(view) {
   const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
   view.innerHTML = `
   <section class="hero hero-travel"><div class="hero-inner">
-    <span class="overline">Holiday Package Planner</span>
-    <h1>Tour Packages Within Your Budget</h1>
+    <span class="overline">Tour Planner</span>
+    <h1>Make Your Tour</h1>
     <p>Choose any country, your budget and dates. We build complete packages with flights, visa, hotel, travel insurance, vaccinations, excursions, tours and a tour guide, from the most economical to the most premium.</p>
   </div></section>
   <div class="page page-overlap">
@@ -58,7 +58,7 @@ export async function home(view) {
         <label class="field pkg-half" data-any-only><small>Region</small><select name="region">${opt([['', 'All Destinations'], ['international', 'International'], ['domestic', 'Within Pakistan']], s.region)}</select></label>
         <label class="field pkg-half" data-any-only><small>Type of Trip</small><select name="theme">${opt([['', 'Any'], ...m.themes.map((t) => [t.key, t.label])], s.theme)}</select></label>
       </div>
-      <button class="btn btn-primary btn-lg block" type="submit">${icon('search')}<span>Find Packages</span></button>
+      <button class="btn btn-primary btn-lg block" type="submit">${icon('search')}<span>Build My Tour</span></button>
     </form>
 
     <section class="section"><div class="section-head"><h2>How It Works</h2></div>
@@ -167,8 +167,8 @@ function card(p, pax, best = false) {
 
 export async function results(view, _p, q, alive) {
   const s = { budget: Number(q.get('budget')), origin: q.get('origin'), startDate: q.get('startDate'), nights: Number(q.get('nights') || 5), adults: Number(q.get('adults') || 1), children: Number(q.get('children') || 0), theme: q.get('theme') || '', region: q.get('region') || '', scope: q.get('scope') === 'essentials' ? 'essentials' : 'complete', destination: q.get('destination') || '' };
-  const head = (sub = '') => `${crumbs([['Tour Packages', '#/packages'], ['Package Options']])}
-    <div class="results-head"><a href="#/packages" class="back" aria-label="Modify search">‹</a><div><h2>Package Options</h2><small>${sub}</small></div><a href="#/packages" class="btn btn-ghost btn-sm">Modify Search</a></div>
+  const head = (sub = '') => `${crumbs([['Make Your Tour', '#/packages'], ['Tour Options']])}
+    <div class="results-head"><a href="#/packages" class="back" aria-label="Modify search">‹</a><div><h2>Tour Options</h2><small>${sub}</small></div><a href="#/packages" class="btn btn-ghost btn-sm">Modify Search</a></div>
     ${state.config?.enquiryMode ? '' : progress('package', 1)}`;
   const meta = await getMeta().catch(() => ({ destinations: [], countries: [] }));
   const picked = [...(meta.destinations || []), ...(meta.countries || [])].find((x) => x.key === s.destination);
@@ -304,7 +304,7 @@ export async function detail(view, { id }, _q, alive) {
   const diff = Math.round(Math.abs(p.budget.difference) / pax);
 
   view.innerHTML = `<div class="page narrow">
-    ${crumbs([['Tour Packages', '#/packages'], ['Package Options', 'javascript:history.back()'], [`${p.destination.name} · ${p.tierLabel}`]])}
+    ${crumbs([['Make Your Tour', '#/packages'], ['Tour Options', 'javascript:history.back()'], [`${p.destination.name} · ${p.tierLabel}`]])}
     <div class="results-head"><a href="javascript:history.back()" class="back" aria-label="Back">‹</a><div><h2>${esc(p.destination.name)}</h2><small>${esc(p.tierLabel)} · ${esc(p.scopeLabel || 'Complete Package')} · ${p.nights} nights · ${shortDate(p.startDate)} to ${shortDate(p.endDate)}</small></div><span class="tier-tag tier-${p.tier}">${esc(p.tierLabel)}</span></div>
     ${state.config?.enquiryMode ? '' : progress('package', 2)}
     <div class="card"><div class="facts">
@@ -320,7 +320,7 @@ export async function detail(view, { id }, _q, alive) {
     <div class="card"><h4>Important Information</h4><ul class="doc-details">${[...p.notes, ...d.generalNotes].map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>
 
     ${state.config?.enquiryMode ? `<div class="paybar"><div><small>Total for ${plural(pax, 'traveller')}</small><strong>${money(p.price.total, p.price.currency)}</strong></div>
-      <a class="btn btn-primary btn-lg" href="#/package-quote?${new URLSearchParams({ package: `${p.destination.name} (${p.scopeLabel || 'Complete Package'})`, level: p.tierLabel, dates: `${shortDate(p.startDate)} to ${shortDate(p.endDate)} (${p.nights} nights)`, travellers: paxText(p.travellers.adults, p.travellers.children), price: `${money(p.price.perPerson, p.price.currency)} per person` })}">Request This Package</a></div>` : `
+      <a class="btn btn-primary btn-lg" href="#/package-quote?${new URLSearchParams({ package: `${p.destination.name} (${p.scopeLabel || 'Complete Package'})`, level: p.tierLabel, dates: `${shortDate(p.startDate)} to ${shortDate(p.endDate)} (${p.nights} nights)`, travellers: paxText(p.travellers.adults, p.travellers.children), price: `${money(p.price.perPerson, p.price.currency)} per person` })}">Request This Tour</a></div>` : `
     <h3 class="mt">Traveller Details</h3>
     <form id="pkg-book" novalidate>
       ${types.map((t, i) => travellerFields(i, t, draft.travellers?.[i], intl)).join('')}
@@ -394,13 +394,13 @@ export async function booking(view, { ref }) {
     const outstanding = b.visaApplications.filter((a) => a.uploaded < a.mandatory && a.status !== 'cancelled');
     const open = b.status !== 'cancelled';
     view.innerHTML = `<div class="page narrow">
-      ${crumbs([['My Bookings', '#/trips'], [`Tour Package ${b.ref}`]])}
-      <div class="results-head"><a href="#/trips" class="back" aria-label="Back">‹</a><div><h2>Tour Package ${esc(b.ref)}</h2><small>${esc(p.destination.name)} · ${esc(p.tierLabel)} · ${shortDate(b.startDate)} to ${shortDate(b.endDate)}</small></div>${badge(b.status, 'package')}</div>
+      ${crumbs([['My Bookings', '#/trips'], [`Tour ${b.ref}`]])}
+      <div class="results-head"><a href="#/trips" class="back" aria-label="Back">‹</a><div><h2>Tour ${esc(b.ref)}</h2><small>${esc(p.destination.name)} · ${esc(p.tierLabel)} · ${shortDate(b.startDate)} to ${shortDate(b.endDate)}</small></div>${badge(b.status, 'package')}</div>
       ${b.status === 'pending_payment' ? progress('package', 3) : ['paid', 'in_progress', 'payment_review'].includes(b.status) ? progress('package', 4) : ''}
       ${b.status === 'pending_payment' ? `<div class="alert alert-warn">Payment of ${money(b.total, b.currency)} is required to place this order. Payment confirms the order only; every arrangement is then reviewed and confirmed by our team.</div>` : ''}
       ${b.status === 'payment_review' ? '<div class="alert alert-info">Your payment is being verified. You will be notified once it has been received.</div>' : ''}
       ${['paid', 'in_progress'].includes(b.status) ? `<div class="alert alert-info">Payment received. Our team is reviewing and confirming the ${p.flight ? 'flights, ' : ''}hotel${p.visa ? ', visa' : ''} and tours. You will be notified once the package is confirmed.</div>` : ''}
-      ${['confirmed', 'completed'].includes(b.status) ? '<div class="alert alert-ok">Your tour package has been confirmed. Travel documents issued by our team are available below.</div>' : ''}
+      ${['confirmed', 'completed'].includes(b.status) ? '<div class="alert alert-ok">Your tour has been confirmed. Travel documents issued by our team are available below.</div>' : ''}
       ${b.status === 'cancelled' ? '<div class="alert alert-info">This order has been cancelled.</div>' : ''}
       ${open && outstanding.length ? `<div class="alert alert-warn">Visa documents are outstanding for ${plural(outstanding.length, 'traveller')}. Please upload them using the links in the Visa Documents section below.</div>` : ''}
       <div class="card">${tracker(b)}</div>
@@ -432,7 +432,7 @@ export async function booking(view, { ref }) {
       await busy(e.submitter, async () => { try { const { booking: nb } = await api(`/api/packages/bookings/${b.ref}/messages`, { method: 'POST', body: { body } }); draw(nb, notes); toast('Your query has been submitted.', 'success'); } catch (err) { toast(err.message, 'error'); } });
     });
     $('#pcancel', view)?.addEventListener('click', async () => {
-      if (!(await confirmSheet('Are you sure you wish to cancel this tour package order? The related visa applications will also be withdrawn.', { ok: 'Cancel Order', danger: true }))) return;
+      if (!(await confirmSheet('Are you sure you wish to cancel this tour order? The related visa applications will also be withdrawn.', { ok: 'Cancel Order', danger: true }))) return;
       try { const { booking: nb } = await api(`/api/packages/bookings/${b.ref}/cancel`, { method: 'POST' }); draw(nb, notes); toast('The order has been cancelled.'); } catch (e) { toast(e.message, 'error'); }
     });
   };
@@ -443,7 +443,7 @@ export async function booking(view, { ref }) {
 // Card for My Bookings
 export function tripCard(b) {
   const p = b.package;
-  return `<a class="card trip" href="#/package-booking/${b.ref}"><div class="trip-top"><span><span class="kind-tag">${icon('suitcase', 'sm')}Tour Package</span><strong>${esc(p.destination.name)} · ${esc(p.tierLabel)}</strong></span>${badge(b.status, 'package')}</div>
+  return `<a class="card trip" href="#/package-booking/${b.ref}"><div class="trip-top"><span><span class="kind-tag">${icon('suitcase', 'sm')}Tour</span><strong>${esc(p.destination.name)} · ${esc(p.tierLabel)}</strong></span>${badge(b.status, 'package')}</div>
     <small>${shortDate(b.startDate)} – ${shortDate(b.endDate)} · ${p.nights} nights · ${paxText(p.travellers.adults, p.travellers.children)}</small>
     <div class="trip-bottom"><small class="muted">${esc(b.ref)}${b.flightPnr ? ` · PNR ${esc(b.flightPnr)}` : ''}</small><strong>${money(b.total, b.currency)}</strong></div></a>`;
 }

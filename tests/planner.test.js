@@ -114,7 +114,6 @@ test('insurance plan suits the destination; vaccinations follow the destination'
   assert.match(pick('FR'), /Schengen/);
   assert.match(pick('US'), /including USA/);
   assert.match(pick('TH'), /Asia/);
-  assert.ok(core.pkVaccines({ key: 'umrah', region: 'international', countryCode: 'SA' }).some((v) => /Meningococcal/.test(v)));
   assert.ok(core.pkVaccines({ key: 'country-ng', region: 'international', countryCode: 'NG' }).some((v) => /Yellow fever/.test(v)));
   assert.deepStrictEqual(core.pkVaccines({ key: 'hunza', region: 'domestic', countryCode: 'PK' }), []);
 });

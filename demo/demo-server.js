@@ -251,7 +251,7 @@ on('GET', '/api/bookings/:ref', (c) => {
 });
 
 on('GET', '/api/visa/products', () => ({ products: db.products.filter((p) => p.active).sort((a, b) => a.sort - b.sort) }));
-on('GET', '/api/visa/products/:id', (c) => ({ product: db.products.find((p) => p.id === Number(c.params.id) && p.active) || fail(404, 'The requested visa service was not found.'), generalNotes: VISA_GENERAL_NOTES }));
+on('GET', '/api/visa/products/:id', (c) => ({ product: db.products.find((p) => p.id === Number(c.params.id) && p.active) || fail(404, 'The requested visa was not found.'), generalNotes: VISA_GENERAL_NOTES }));
 on('POST', '/api/visa/applications', (c) => {
   const u = me(c); const p = product(c.body.productId) || fail(404, 'This visa service is currently unavailable.');
   const a = c.body.applicant || {}; const t = c.body.travel || {};
@@ -271,7 +271,7 @@ on('POST', '/api/visa/applications/:ref/documents', (c) => {
 });
 on('DELETE', '/api/visa/applications/:ref/documents/:id', (c) => { const a = myApp(c); db.docs = db.docs.filter((d) => !(d.id === Number(c.params.id) && d.application_id === a.id && d.uploaded_by === 'customer')); return { application: appView(a) }; });
 on('POST', '/api/visa/applications/:ref/messages', (c) => { const a = myApp(c); db.messages.push({ id: id(), item_id: a.id, author_id: me(c).id, author_role: 'customer', body: req(c.body.body, 'Message'), created_at: now() }); return { application: appView(a) }; });
-on('POST', '/api/visa/applications/:ref/cancel', (c) => { const a = myApp(c); if (a.package_id) fail(400, 'This application forms part of a tour package and cannot be withdrawn separately. Please contact our office.'); if (a.status !== 'awaiting_payment') fail(400, 'Only applications pending payment may be withdrawn online. Please contact the Visa Desk for assistance.'); a.status = 'cancelled'; return { application: appView(a) }; });
+on('POST', '/api/visa/applications/:ref/cancel', (c) => { const a = myApp(c); if (a.package_id) fail(400, 'This application forms part of a tour and cannot be withdrawn separately. Please contact our office.'); if (a.status !== 'awaiting_payment') fail(400, 'Only applications pending payment may be withdrawn online. Please contact the Visa Desk for assistance.'); a.status = 'cancelled'; return { application: appView(a) }; });
 
 on('GET', '/api/payments/methods', () => ({ methods: routes('GET', '/api/config').paymentMethods }));
 on('POST', '/api/payments', (c) => {
@@ -588,7 +588,7 @@ function pkBuildFor(d, q) {
   let visa = null;
   if (d.visaProductId) {
     const p = db.products.find((x) => x.id === d.visaProductId && x.active);
-    if (!p) return { packages: [], reason: `${d.name}: the visa service is currently unavailable.` };
+    if (!p) return { packages: [], reason: `${d.name}: the visa is currently unavailable.` };
     visa = { id: p.id, country: p.country, visaType: p.visaType, processingDays: p.processingDays, fee: p.fee };
   }
   let insurance = null;
@@ -617,8 +617,8 @@ const pkView = (k, detail = true, staffView = false) => {
   }
   return v;
 };
-const myPkg = (c) => db.packages.find((k) => k.ref === c.params.ref && k.user_id === me(c).id) || fail(404, 'No tour package was found with this reference.');
-const getPkg = (r) => db.packages.find((k) => k.ref === r) || fail(404, 'No tour package was found with this reference.');
+const myPkg = (c) => db.packages.find((k) => k.ref === c.params.ref && k.user_id === me(c).id) || fail(404, 'No tour was found with this reference.');
+const getPkg = (r) => db.packages.find((k) => k.ref === r) || fail(404, 'No tour was found with this reference.');
 const pkAdmin = (k) => ({ ...pkView(k, true, true), customer: customer(k.user_id), adminNotes: k.notes || '' });
 const pkMsg = (k, u, role, body) => db.messages.push({ id: id(), item_type: 'package', item_id: k.id, author_id: u.id, author_role: role, body, created_at: now() });
 
@@ -687,7 +687,7 @@ on('POST', '/api/packages/bookings', (c) => {
   db.packages.push(k);
   if (p.visa) travellers.forEach((t) => db.apps.push({ id: id(), ref: ref('TPV'), user_id: u.id, product_id: p.visa.productId, status: 'package_pending', package_id: k.id,
     applicant: { fullName: `${t.firstName} ${t.lastName}`, gender: t.gender, birthDate: t.birthDate, nationality: t.nationality, passportNumber: t.passportNumber, passportExpiry: t.passportExpiry, occupation: '', email: contact.email, phone: contact.phone, city: '' },
-    travel: { travelDate: p.startDate, returnDate: p.endDate, purpose: p.destKey === 'umrah' ? 'Umrah' : 'Tourism', notes: `Part of tour package ${k.ref}.`, packageRef: k.ref }, amount: p.visa.feePerPerson, currency: 'PKR', created_at: now(), updated_at: now() }));
+    travel: { travelDate: p.startDate, returnDate: p.endDate, purpose: 'Tourism', notes: `Part of tour ${k.ref}.`, packageRef: k.ref }, amount: p.visa.feePerPerson, currency: 'PKR', created_at: now(), updated_at: now() }));
   return { booking: pkView(k) };
 });
 on('GET', '/api/packages/bookings', (c) => ({ bookings: db.packages.filter((k) => k.user_id === me(c).id).reverse().map((k) => pkView(k, false)) }));

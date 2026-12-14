@@ -33,7 +33,7 @@ export async function page(view) {
     <div class="alert alert-info"><strong>Important Notice.</strong> The information provided by the IATA Travel Centre is for guidance purposes. Travellers are responsible for holding valid travel documents for their entire journey. The final decision on boarding rests with the airline, and the final decision on entry rests with the immigration authorities of the country concerned.</div>
 
     <section class="section features">
-      <div><span class="fi">${icon('passport')}</span><h4>Visa Required?</h4><p>Applications for a range of destinations may be submitted through our Visa Services.</p><a class="link-arrow" href="#/visa">Visa Services →</a></div>
+      <div><span class="fi">${icon('passport')}</span><h4>Visa Required?</h4><p>Applications for a range of destinations may be submitted through our Visa section.</p><a class="link-arrow" href="#/visa">Visa →</a></div>
       <div><span class="fi">${icon('shield')}</span><h4>Travel Insurance Required?</h4><p>Travel insurance, including cover that meets Schengen visa requirements, is available online.</p><a class="link-arrow" href="#/insurance">Travel Insurance →</a></div>
       <div><span class="fi">${icon('chat')}</span><h4>Customer Assistance</h4><p>Our travel desk can assist with any questions regarding the documents required for your journey.</p><a class="link-arrow" href="#/account">Contact Details →</a></div>
     </section>

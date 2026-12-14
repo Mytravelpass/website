@@ -26,7 +26,7 @@ export async function checkout(view, { type, ref }, _q, alive) {
     if (k.status !== 'pending_payment') return go(backTo(type, ref), { replace: true });
     ({ total: amount, currency } = k);
     title = `${k.package.destination.name} · ${k.package.tierLabel} Package`;
-    sub = `Tour package ${k.ref} · ${k.package.nights} nights · ${k.travellers.length} traveller${k.travellers.length > 1 ? 's' : ''}`;
+    sub = `Tour ${k.ref} · ${k.package.nights} nights · ${k.travellers.length} traveller${k.travellers.length > 1 ? 's' : ''}`;
   } else if (type === 'insurance') {
     const { policy: t } = await api(`/api/insurance/policies/${encodeURIComponent(ref)}`);
     if (t.status !== 'pending_payment') return go(backTo(type, ref), { replace: true });
@@ -43,7 +43,7 @@ export async function checkout(view, { type, ref }, _q, alive) {
   if (!alive()) return;
   const { methods } = await api('/api/payments/methods');
   view.innerHTML = `<div class="page narrow">
-    ${crumbs(type === 'visa' ? [['Visa Services', '#/visa'], ['Application Status', '#/visa?tab=mine'], ['Payment']] : [['My Bookings', '#/trips'], [{ booking: 'Flight Booking', hotel: 'Hotel Booking', insurance: 'Travel Insurance', package: 'Tour Package' }[type] || 'Booking', `#${backTo(type, ref)}`], ['Payment']])}
+    ${crumbs(type === 'visa' ? [['Visa', '#/visa'], ['Application Status', '#/visa?tab=mine'], ['Payment']] : [['My Bookings', '#/trips'], [{ booking: 'Flight Booking', hotel: 'Hotel Booking', insurance: 'Travel Insurance', package: 'Tour Package' }[type] || 'Booking', `#${backTo(type, ref)}`], ['Payment']])}
     <div class="results-head"><a href="#${backTo(type, ref)}" class="back" aria-label="Back">‹</a><div><h2>Payment</h2><small>${esc(sub)}</small></div></div>
     ${progress(type === 'booking' ? 'flight' : type, { booking: 3, hotel: 4, insurance: 3, visa: 4, package: 3 }[type])}
     <div class="card pay-summary"><div><strong>${esc(title)}</strong><small>${esc(sub)}</small></div><div class="price">${money(amount, currency)}</div></div>

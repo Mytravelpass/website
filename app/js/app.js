@@ -66,8 +66,8 @@ async function render() {
   if (path.startsWith('/pay/visa/')) m.tab = 'visa';
   $$('.tabbar a, .topnav a').forEach((a) => a.classList.toggle('active', a.dataset.tab === m.tab));
   const here = raw === '/' || raw.startsWith('/?') ? '/' : raw;
-  const section = { flights: '/', hotels: '/hotels', insurance: '/insurance', requirements: '/requirements', trips: '/trips' }[m.tab];
-  $$('.subnav a').forEach((a) => a.classList.toggle('active', a.dataset.sub === here || a.dataset.sub === section || (a.dataset.sub === '/visa' && /^\/visa(\/|$)/.test(path) && !raw.includes('tab=mine'))));
+  const section = { flights: '/', hotels: '/hotels', packages: '/packages', insurance: '/insurance', requirements: '/requirements', trips: '/trips' }[m.tab];
+  $$('.subnav a').forEach((a) => a.classList.toggle('active', !!a.dataset.sub && (a.dataset.sub === here || a.dataset.sub === section || (a.dataset.sub === '/visa' && /^\/visa(\/|$)/.test(path) && !raw.includes('tab=mine')))));
   const view = $('#view');
   view.dataset.route = path;
   try {

@@ -5,7 +5,7 @@ import { needLogin } from '../nav.js';
 import { offerCard } from './flights.js';
 import { tripCard as packageCard } from './packages.js';
 
-const KIND_LABEL = { flight: 'Flight', hotel: 'Hotel', insurance: 'Travel Insurance', package: 'Tour Package' };
+const KIND_LABEL = { flight: 'Flight', hotel: 'Hotel', insurance: 'Travel Insurance', package: 'Tour' };
 const shortDate = (x) => date(x, { day: 'numeric', month: 'short', year: 'numeric' });
 
 function card(item) {
@@ -35,7 +35,7 @@ export async function list(view, _p, q) {
   }
   const filter = ['flight', 'hotel', 'package', 'insurance'].includes(q?.get('type')) ? q.get('type') : 'all';
   view.innerHTML = `<div class="page"><h1 class="page-title">My Bookings</h1>
-    <div class="chips">${[['all', 'All'], ['flight', 'Flights'], ['hotel', 'Hotels'], ['package', 'Tour Packages'], ['insurance', 'Travel Insurance']].map(([k, l]) => `<a class="chip ${filter === k ? 'active' : ''}" href="#/trips${k === 'all' ? '' : '?type=' + k}">${l}</a>`).join('')}</div>
+    <div class="chips">${[['all', 'All'], ['flight', 'Flights'], ['hotel', 'Hotels'], ['package', 'Tours'], ['insurance', 'Travel Insurance']].map(([k, l]) => `<a class="chip ${filter === k ? 'active' : ''}" href="#/trips${k === 'all' ? '' : '?type=' + k}">${l}</a>`).join('')}</div>
     <div id="tlist">${loading()}</div></div>`;
   const el = $('#tlist', view);
   const [f, h, i, k] = await Promise.all([api('/api/bookings'), api('/api/hotels/bookings'), api('/api/insurance/policies'), api('/api/packages/bookings')]);
@@ -45,9 +45,9 @@ export async function list(view, _p, q) {
     ...i.policies.map((data) => ({ kind: 'insurance', data, at: data.createdAt })),
     ...k.bookings.map((data) => ({ kind: 'package', data, at: data.createdAt })),
   ].filter((x) => filter === 'all' || x.kind === filter).sort((a, b) => b.at.localeCompare(a.at));
-  const action = { all: ['Search Flights', '#/'], flight: ['Search Flights', '#/'], hotel: ['Search Hotels', '#/hotels'], package: ['Find Tour Packages', '#/packages'], insurance: ['View Insurance Plans', '#/insurance'] }[filter];
+  const action = { all: ['Search Flights', '#/'], flight: ['Search Flights', '#/'], hotel: ['Search Hotels', '#/hotels'], package: ['Make Your Tour', '#/packages'], insurance: ['View Insurance Plans', '#/insurance'] }[filter];
   el.innerHTML = items.length ? items.map(card).join('')
-    : empty('No Bookings on Record', filter === 'all' ? 'Flight, hotel, tour package and travel insurance bookings made through this service will be listed here.' : `No ${KIND_LABEL[filter].toLowerCase()} bookings have been made from this account.`, `<a class="btn btn-primary" href="${action[1]}">${action[0]}</a>`, 'suitcase');
+    : empty('No Bookings on Record', filter === 'all' ? 'Flight, hotel, tour and travel insurance bookings made through this service will be listed here.' : `No ${KIND_LABEL[filter].toLowerCase()} bookings have been made from this account.`, `<a class="btn btn-primary" href="${action[1]}">${action[0]}</a>`, 'suitcase');
 }
 
 export async function booking(view, { ref }) {

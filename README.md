@@ -124,7 +124,7 @@ You need a Mac with **Xcode** for iOS and **Android Studio** for Android, plus a
    npm run ios              # opens Xcode → set Team & icons → Product › Archive → upload
    npm run android          # opens Android Studio → Build › Generate Signed App Bundle → upload .aab
    ```
-5. App icons and splash screens: make a 1024×1024 PNG from `app/img/icon.svg`, then run `npx @capacitor/assets generate`.
+5. App icons and splash screens: the sources are `assets/icon-only.png` (the wordmark on white; the logo has no icon) and `assets/logo-full.png`; run `npx @capacitor/assets generate`.
 
 ### Store checklist
 - [ ] Privacy policy URL. A template is at `/privacy.html`. Fill in your company details and get it reviewed.

@@ -8,7 +8,7 @@ const isStaff = () => ['staff', 'admin'].includes(state.user?.role);
 const isAdmin = () => state.user?.role === 'admin';
 function guard() { if (!state.user) { const e = new Error('Sign in'); e.status = 401; throw e; } if (!isStaff()) throw new Error('Staff access only'); }
 
-const NAV = [['', 'Dashboard'], ['bookings', 'Flights'], ['hotels', 'Hotels'], ['packages', 'Tour packages'], ['visa', 'Visa files'], ['insurance', 'Insurance'], ['payments', 'Payments'], ['products', 'Visa services'], ['plans', 'Insurance plans'], ['package-setup', 'Package setup'], ['integrations', 'Integrations'], ['settings', 'Pricing'], ['users', 'Users'], ['system', 'System']];
+const NAV = [['', 'Dashboard'], ['bookings', 'Flights'], ['hotels', 'Hotels'], ['packages', 'Tours'], ['visa', 'Visa files'], ['insurance', 'Insurance'], ['payments', 'Payments'], ['products', 'Visa services'], ['plans', 'Insurance plans'], ['package-setup', 'Package setup'], ['integrations', 'Integrations'], ['settings', 'Pricing'], ['users', 'Users'], ['system', 'System']];
 const ADMIN_ONLY = ['users', 'integrations', 'system'];
 function shell(active, inner) {
   return `<div class="page admin"><div class="admin-nav">${NAV.filter(([k]) => isAdmin() || !ADMIN_ONLY.includes(k)).map(([k, l]) => `<a href="#/admin${k ? '/' + k : ''}" class="${active === k ? 'active' : ''}">${l}</a>`).join('')}</div>${inner}</div>`;
@@ -25,7 +25,7 @@ export async function dashboard(view) {
       <a class="stat" href="#/admin/payments?status=review"><strong>${s.paymentsToReview}</strong><span>Payments to verify</span></a>
       <a class="stat" href="#/admin/hotels?status=quote_requested"><strong>${s.hotels.toQuote}</strong><span>Hotel requests · need quotation</span></a>
       <a class="stat" href="#/admin/hotels?status=paid"><strong>${s.hotels.toConfirm}</strong><span>Paid hotels · need confirmation</span></a>
-      <a class="stat" href="#/admin/packages?status=paid"><strong>${s.packages?.toConfirm ?? 0}</strong><span>Tour packages · need confirmation</span></a>
+      <a class="stat" href="#/admin/packages?status=paid"><strong>${s.packages?.toConfirm ?? 0}</strong><span>Tours · need confirmation</span></a>
       <a class="stat" href="#/admin/insurance?status=paid"><strong>${s.insurance.toIssue}</strong><span>Paid insurance · need policy</span></a>
       <a class="stat" href="#/admin/visa"><strong>${s.visa.open}</strong><span>Open visa files</span></a>
       <a class="stat" href="#/admin/visa"><strong>${s.visa.newToday}</strong><span>New visa files today</span></a>
@@ -139,7 +139,7 @@ async function visaItem(view, ref) {
   const { application: a } = await api(`/api/admin/visa/${encodeURIComponent(ref)}`);
   const ap = a.applicant;
   view.innerHTML = shell('visa', `<div class="results-head"><a class="back" href="#/admin/visa">‹</a><div><h2>${esc(a.ref)} · ${esc(a.product?.country || '')}</h2><small>${esc(a.product?.visaType || '')}</small></div>${badge(a.status)}</div>
-    ${a.packageRef ? `<div class="alert alert-info">Part of tour package <a href="#/admin/packages/${esc(a.packageRef)}">${esc(a.packageRef)}</a>. The visa fee is paid with the package.</div>` : ''}
+    ${a.packageRef ? `<div class="alert alert-info">Part of tour <a href="#/admin/packages/${esc(a.packageRef)}">${esc(a.packageRef)}</a>. The visa fee is paid with the package.</div>` : ''}
     <div class="grid-2 admin-grid">
       <div>
         <div class="card"><h4>Applicant</h4>
@@ -201,7 +201,7 @@ async function payments(view, q) {
 async function products(view) {
   view.innerHTML = shell('products', loading());
   const { products: rows } = await api('/api/admin/visa-products');
-  view.innerHTML = shell('products', `<div class="row between"><h1 class="page-title">Visa services</h1>${isAdmin() ? '<a class="btn btn-primary btn-sm" href="#/admin/products/new">+ Add visa</a>' : ''}</div>
+  view.innerHTML = shell('products', `<div class="row between"><h1 class="page-title">Visa</h1>${isAdmin() ? '<a class="btn btn-primary btn-sm" href="#/admin/products/new">+ Add visa</a>' : ''}</div>
     <div class="table-wrap"><table class="table"><thead><tr><th>Country</th><th>Visa</th><th>Processing</th><th>Fee</th><th>Docs</th><th>Shown</th></tr></thead><tbody>
     ${rows.map((p) => `<tr data-href="#/admin/products/${p.id}"><td><span class="cc">${esc(p.countryCode)}</span>${esc(p.country)}</td><td>${esc(p.visaType)}</td><td>${esc(p.processingDays || '')}</td><td>${money(p.fee, p.currency)}</td><td>${p.requirements.length}</td><td>${p.active ? '✓' : '—'}</td></tr>`).join('')}</tbody></table></div>`);
   $$('tr[data-href]', view).forEach((tr) => { tr.onclick = () => { location.hash = tr.dataset.href; }; });
@@ -251,7 +251,7 @@ async function productItem(view, id) {
       <label class="field"><small>Important information (one point per line)</small><textarea name="notes" rows="5">${esc((p.notes || []).join('\n'))}</textarea></label>
       <label class="field"><small>Description shown to customers</small><textarea name="description" rows="3">${esc(p.description || '')}</textarea></label>
       <label class="check"><input type="checkbox" name="active" ${p.active ? 'checked' : ''}> Show in app</label>
-      ${isAdmin() ? '<button class="btn btn-primary block mt">Save</button>' : '<p class="muted small">Only admins can edit visa services.</p>'}
+      ${isAdmin() ? '<button class="btn btn-primary block mt">Save</button>' : '<p class="muted small">Only admins can edit visa entries.</p>'}
     </form>`);
   $('#pform', view).addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -644,7 +644,7 @@ async function packageOrders(view, q) {
   view.innerHTML = shell('packages', loading());
   const p = new URLSearchParams(); if (q.get('status')) p.set('status', q.get('status')); if (q.get('q')) p.set('q', q.get('q'));
   const { bookings: rows } = await api(`/api/admin/packages?${p}`);
-  view.innerHTML = shell('packages', `<h1 class="page-title">Tour package orders</h1>
+  view.innerHTML = shell('packages', `<h1 class="page-title">Tour orders</h1>
     <p class="muted small">Paid orders must be confirmed by staff: book the flights and hotel, arrange the tours, process the visa files, then record the references and set the status to Confirmed.</p>
     <form class="filters" id="filters"><input class="input" name="q" placeholder="Search ref, destination, PNR, name, email" value="${esc(q.get('q') || '')}">
     <select class="input" name="status"><option value="">All statuses</option>${pkgOpts(q.get('status'))}</select><button class="btn btn-ghost">Filter</button></form>
@@ -652,7 +652,7 @@ async function packageOrders(view, q) {
     ${rows.map((b) => `<tr data-href="#/admin/packages/${b.ref}"><td><strong>${esc(b.ref)}</strong>${b.flightPnr ? `<br><small>PNR ${esc(b.flightPnr)}</small>` : ''}</td>
       <td>${esc(b.destination)}<br><small>${esc(b.package.tierLabel)} · ${b.travellers.length} traveller(s)</small></td><td>${pkgDates(b)}<br><small>${b.package.nights} nights</small></td>
       <td>${esc(b.customer?.name || '')}<br><small>${esc(b.customer?.email || '')}</small></td><td>${money(b.total, b.currency)}</td><td>${badge(b.status, 'package')}</td></tr>`).join('')}
-    </tbody></table>${rows.length ? '' : empty('No tour package orders', 'Nothing matches this filter.', '', 'suitcase')}</div>`);
+    </tbody></table>${rows.length ? '' : empty('No tour orders', 'Nothing matches this filter.', '', 'suitcase')}</div>`);
   bindFilters(view, 'packages');
   $$('tr[data-href]', view).forEach((tr) => { tr.onclick = () => { location.hash = tr.dataset.href; }; });
 }
@@ -724,7 +724,7 @@ async function packageSetup(view) {
   const d = await api('/api/admin/package-setup');
   const visaLabel = (id) => d.visaProducts.find((v) => v.id === id)?.label || '';
   view.innerHTML = shell('package-setup', `<h1 class="page-title">Package setup</h1>
-    <p class="muted">Destinations and local tours used by the Tour Packages planner. Flights and hotels are priced live from your flight and hotel sources (with their markups); visa fees come from Visa services; tours and transfers are priced here. All sample prices are placeholders.</p>
+    <p class="muted">Destinations and local tours used by the Make Your Tour planner. Flights and hotels are priced live from your flight and hotel sources (with their markups); visa fees come from Visa services; tours and transfers are priced here. All sample prices are placeholders.</p>
     <form class="card" id="charge"><h4>Package service charge</h4><p class="muted small">Added to every package on top of the component prices.</p>
       <div class="grid-2"><label class="field"><small>Percentage of the package price (%)</small><input type="number" name="percent" min="0" max="50" step="0.1" value="${d.charge.percent}"></label>
       <label class="field"><small>Fixed amount per traveller (PKR)</small><input type="number" name="fixed" min="0" step="100" value="${d.charge.fixed}"></label></div>
@@ -766,18 +766,18 @@ async function destinationItem(view, id) {
     <label class="field"><small>Description</small><input name="description" value="${esc(t.description || '')}"></label>
     ${isAdmin() ? `<div class="row gap"><button class="btn btn-primary btn-sm">${t.id ? 'Save tour' : 'Add tour'}</button>${t.id ? '<button type="button" class="btn btn-ghost btn-sm danger" data-del>Delete</button>' : ''}</div>` : ''}
   </form>`;
-  view.innerHTML = shell('package-setup', `<div class="results-head"><a class="back" href="#/admin/package-setup">‹</a><div><h2>${isNew ? 'New destination' : esc(x.name)}</h2><small>${isNew ? 'Tour Packages planner' : `${x.region === 'domestic' ? 'Pakistan' : esc(x.country)} · ${x.tours.length} tours and transfers`}</small></div></div>
+  view.innerHTML = shell('package-setup', `<div class="results-head"><a class="back" href="#/admin/package-setup">‹</a><div><h2>${isNew ? 'New destination' : esc(x.name)}</h2><small>${isNew ? 'Make Your Tour planner' : `${x.region === 'domestic' ? 'Pakistan' : esc(x.country)} · ${x.tours.length} tours and transfers`}</small></div></div>
     <form class="card" id="dest"><h4>Destination</h4>
       <div class="grid-3"><label class="field"><small>Name shown to customers</small><input name="name" value="${esc(x.name)}" required></label>
       <label class="field"><small>Country</small><input name="country" value="${esc(x.country)}" required></label>
       <label class="field"><small>Country code (2 letters)</small><input name="countryCode" value="${esc(x.countryCode)}" maxlength="2" required></label></div>
       <div class="grid-3"><label class="field"><small>Region</small><select name="region"><option value="international" ${x.region === 'international' ? 'selected' : ''}>International</option><option value="domestic" ${x.region === 'domestic' ? 'selected' : ''}>Within Pakistan</option></select></label>
       <label class="field"><small>Gateway airport code</small><input name="airport" value="${esc(x.airport)}" maxlength="3" placeholder="e.g. DXB" required></label>
-      <label class="field"><small>Visa service included</small><select name="visaProductId"><option value="">None (no visa required)</option>${d.visaProducts.map((v) => `<option value="${v.id}" ${v.id === x.visaProductId ? 'selected' : ''}>${esc(v.label)}${v.active ? '' : ' (inactive)'}</option>`).join('')}</select></label></div>
+      <label class="field"><small>Visa included</small><select name="visaProductId"><option value="">None (no visa required)</option>${d.visaProducts.map((v) => `<option value="${v.id}" ${v.id === x.visaProductId ? 'selected' : ''}>${esc(v.label)}${v.active ? '' : ' (inactive)'}</option>`).join('')}</select></label></div>
       <fieldset class="sub-fs"><legend>Travel by road (no flight) from</legend><div class="check-row">${d.departures.map((c) => `<label class="check"><input type="checkbox" name="roadFrom" value="${c.code}" ${x.roadFrom.includes(c.code) ? 'checked' : ''}> ${esc(c.city)}</label>`).join('')}</div></fieldset>
       <fieldset class="sub-fs"><legend>Hotel cities and share of nights</legend>${stays.map((s, i) => `<div class="grid-2"><label class="field"><small>City ${i + 1}</small><select name="stayCity">${cityOpts(s.city)}</select></label>
         <label class="field"><small>Share of nights (e.g. 0.6)</small><input type="number" name="stayShare" min="0.1" max="1" step="0.1" value="${s.share}"></label></div>`).join('')}</fieldset>
-      <label class="field"><small>Visa note (shown when no visa service is included)</small><textarea name="visaNote" rows="2">${esc(x.visaNote || '')}</textarea></label>
+      <label class="field"><small>Visa note (shown when no visa is included)</small><textarea name="visaNote" rows="2">${esc(x.visaNote || '')}</textarea></label>
       <label class="check"><input type="checkbox" name="insuranceRequired" ${x.insuranceRequired ? 'checked' : ''}> Travel insurance is required (e.g. Schengen); the cheapest suitable plan is added</label>
       <div class="grid-3 mt"><label class="field"><small>Minimum nights</small><input type="number" name="minNights" min="1" max="30" value="${x.minNights}"></label>
       <label class="field"><small>Maximum nights</small><input type="number" name="maxNights" min="1" max="30" value="${x.maxNights}"></label>

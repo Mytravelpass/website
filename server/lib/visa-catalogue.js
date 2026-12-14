@@ -2,7 +2,7 @@
 /*
  * Visa services offered, with the detailed document checklist for each (for Pakistani passport holders).
  * Compiled December 2026 from official sources where available (GOV.UK, Turkish missions in Pakistan,
- * VFS Global Schengen checklists for Pakistan, Qatar MOI/Hayya, Saudi MOH/Nusuk, Thai e-Visa portal,
+ * VFS Global Schengen checklists for Pakistan, Qatar MOI/Hayya, Saudi MOFA, Thai e-Visa portal,
  * Malaysia eVISA portal, IRCC) and current practice of visa centres in Pakistan.
  * Requirements change: review each listing in Admin › Visa services before going live.
  * Fees are placeholders: set your own service fees in Admin.
@@ -129,38 +129,8 @@ const VISA_CATALOGUE = [
     ],
   },
   {
-    country: 'Saudi Arabia', code: 'SA', type: 'Umrah Visa', processing: '2–4 working days', validity: '90 days', stay: 'Up to 90 days', fee: 55000,
-    description: 'Umrah visa issued through a licensed Umrah operator, with hotel and transport registered on the Nusuk platform.',
-    requirements: [
-      passport('six (6) months from the date of arrival in Saudi Arabia'),
-      photo('Passport-size photograph, digital copy (white background).'),
-      cnic(),
-      D('meningitis', 'Meningitis (ACWY) Vaccination Certificate', [
-        'Quadrivalent meningococcal (ACWY) vaccination, mandatory for every pilgrim.',
-        'Must be administered at least ten (10) days before arrival in Saudi Arabia.',
-        'Polysaccharide vaccine: valid for 3 years. Conjugate vaccine: valid for 5 years.',
-        'Certificate must be NADRA-linked and verifiable, as required for pilgrims departing Pakistan.',
-      ]),
-      D('polio', 'Polio Vaccination Certificate', [
-        'Mandatory for all Pakistani pilgrims, regardless of age.',
-        'Issued through NADRA\'s National Immunisation Management System (NIMS) after a polio dose.',
-      ]),
-      D('mahram', 'Proof of Relationship (Women and Minors)', [
-        'Children under 18 years of age must travel with a parent or guardian: B-Form and FRC showing the relationship.',
-        'Women travelling with a mahram: FRC or Marriage Registration Certificate (MRC) showing the relationship.',
-      ], false),
-    ],
-    notes: [
-      'Umrah visas for Pakistani passport holders are processed through a licensed Umrah operator. Hotel and transport bookings are registered on Nusuk and are arranged by our Visa Desk as part of the package.',
-      'Return flight booking is required and is arranged with the package.',
-      'Umrah visas may be suspended or restricted during the Hajj season.',
-      'A permit to visit Al-Rawdah Al-Sharif must be booked separately through the Nusuk app.',
-      'Original vaccination certificates must be carried during travel.',
-    ],
-  },
-  {
     country: 'Saudi Arabia', code: 'SA', type: 'Tourist E-Visa', processing: '1–3 working days', validity: 'As issued', stay: 'As issued', fee: 60000,
-    description: 'Electronic tourist visa, available to Pakistani passport holders who hold a valid, previously used US, UK or Schengen visa, or permanent residence in the US, UK or EU. Umrah may be performed outside the Hajj season.',
+    description: 'Electronic tourist visa, available to Pakistani passport holders who hold a valid, previously used US, UK or Schengen visa, or permanent residence in the US, UK or EU.',
     requirements: [
       D('qualifying_visa', 'Valid US, UK or Schengen Visa (Previously Used)', [
         'Mandatory eligibility condition for Pakistani passport holders.',
@@ -175,7 +145,6 @@ const VISA_CATALOGUE = [
     notes: [
       'Pakistani passport holders are not eligible for the Saudi tourist e-Visa by nationality alone; the qualifying visa or residence above is mandatory.',
       'Validity, number of entries and permitted stay are determined by the Saudi authorities at the time of issue.',
-      'To perform Umrah on a tourist visa, an Umrah permit must be booked through the Nusuk app. Umrah is not permitted on a tourist visa during the Hajj season.',
     ],
   },
   {

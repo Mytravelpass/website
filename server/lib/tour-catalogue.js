@@ -8,7 +8,7 @@
 //   region        international | domestic
 //   airport       gateway airport (flights are searched to it)
 //   roadFrom      departure airports from which travel is by road instead (no flight)
-//   stays         hotel cities and the share of nights in each, e.g. Umrah: Makkah 60 %, Madinah 40 %
+//   stays         hotel cities and the share of nights in each, e.g. Bangkok 60 %, Pattaya 40 %
 //   visa          visa product to include (matched on country code + visa type); null = no visa needed
 //   months        months the destination is offered (1–12); empty = all year
 //   leadDays      minimum days between booking and departure (time needed for the visa)
@@ -23,7 +23,7 @@ const TOUR_TIERS = [
 ];
 
 const TOUR_THEMES = [
-  ['leisure', 'Leisure and Sightseeing'], ['religious', 'Umrah and Ziyarat'], ['nature', 'Nature and Mountains'], ['family', 'Family Holidays'],
+  ['leisure', 'Leisure and Sightseeing'], ['nature', 'Nature and Mountains'], ['family', 'Family Holidays'],
   ['honeymoon', 'Honeymoon'], ['shopping', 'Shopping'], ['history', 'History and Culture'],
 ];
 
@@ -92,20 +92,6 @@ const TOUR_DESTINATIONS = [
       ['Floating market tour', 'tour', 'Half day', 'superior', 10000, 8000, 'Damnoen Saduak floating market.'],
       ['Safari World and Marine Park', 'tour', 'Full day', 'superior', 15000, 12000, 'Safari World with lunch and the Marine Park shows.'],
       ['Chao Phraya dinner cruise', 'tour', 'Evening', 'premium', 14000, 10000, 'International buffet dinner cruise on the Chao Phraya river.'],
-    ],
-  },
-  {
-    key: 'umrah', name: 'Umrah: Makkah and Madinah', country: 'Saudi Arabia', countryCode: 'SA', region: 'international', airport: 'JED', roadFrom: [],
-    stays: [['MKK', 0.6], ['MED', 0.4]], visa: { code: 'SA', type: 'Umrah Visa' }, visaNote: '', insuranceRequired: false,
-    themes: ['religious'], months: [], minNights: 7, maxNights: 21, leadDays: 7, priority: 10,
-    summary: 'Umrah with accommodation in Makkah and Madinah, ground transport and Ziyarat.',
-    notes: ['Meningitis ACWY and polio vaccination requirements apply; please refer to the Umrah visa document checklist.', 'A Nusuk Umrah permit (a timed slot to enter Masjid al-Haram) is required for every pilgrim; our team arranges it with the package.', 'Accommodation in Makkah precedes Madinah unless otherwise arranged by our team.'],
-    tours: [
-      ['Ground transport: Jeddah Airport – Makkah – Madinah – Airport', 'transfer', 'Throughout', 'economy', 16000, 16000, 'Shared air-conditioned coach for all intercity and airport transfers.'],
-      ['Makkah Ziyarat', 'tour', 'Half day', 'standard', 5000, 5000, 'Jabal al-Nour, Jabal Thawr, Mina, Muzdalifah and Arafat.'],
-      ['Madinah Ziyarat', 'tour', 'Half day', 'standard', 5000, 5000, 'Masjid Quba, Masjid al-Qiblatayn, Uhud and the Seven Mosques.'],
-      ['Taif day trip', 'tour', 'Full day', 'superior', 15000, 12000, 'Excursion to Taif with Al Hada mountain road and the rose farms.'],
-      ['Haramain High-Speed Railway: Makkah to Madinah', 'tour', '2.5 hours', 'premium', 14000, 10000, 'Business-class train journey between Makkah and Madinah in place of the coach.'],
     ],
   },
   {
@@ -218,7 +204,7 @@ const TOUR_DESTINATIONS = [
   const cost = { 1: 0.6, 2: 0.85, 3: 1.15, 4: 1.6 };
   WORLD.forEach(([iso, country, city, airport, , , band]) => {
     if (covered.has(iso)) return;
-    const hotelCity = CITIES.find((c) => c.countryCode === iso);
+    const hotelCity = CITIES.find((c) => c.countryCode === iso && c.city.startsWith(city)) || CITIES.find((c) => c.countryCode === iso);
     if (!hotelCity) return;
     const name = hotelCity.city.replace(/ \(.*\)$/, '');
     const k = cost[band] || 1, p = (n) => Math.round((n * k) / 500) * 500;
