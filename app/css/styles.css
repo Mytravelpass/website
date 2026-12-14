@@ -2279,3 +2279,56 @@ a { color: var(--coral-ink); }
 .hero.hero-travel::after { height: 70%;
   background: radial-gradient(40% 70% at 4% 100%, rgba(229, 71, 42, .30) 0%, rgba(229, 71, 42, 0) 70%),
               radial-gradient(38% 65% at 98% 100%, rgba(242, 169, 59, .20) 0%, rgba(242, 169, 59, 0) 70%); }
+
+/* ===== EDGES: what makes it feel like Apple =====
+   1. Continuous (squircle) corners where the browser supports them, round corners elsewhere.
+   2. Edges drawn by light, not lines: a whisper of outline plus a soft shadow, no hard 1px borders.
+   3. Concentric radii: a shape inside a card is rounded less, by the space between them.
+   4. Pieces don't touch: cards sit apart with even gaps, lists use inset separators. */
+:root {
+  --r-card: 24px; --r-inner: 14px; --r-tile: 12px;
+  --edge: 0 0 0 1px rgba(10, 35, 66, .055), 0 1px 2px rgba(10, 35, 66, .04), 0 10px 30px -14px rgba(10, 35, 66, .16);
+  --edge-hover: 0 0 0 1px rgba(10, 35, 66, .07), 0 2px 4px rgba(10, 35, 66, .05), 0 18px 40px -16px rgba(10, 35, 66, .24);
+}
+.card, .offer, .tb-hotel, .pay-mc-grid > div, .how-steps li, .dest-item, .features > div, .routes, .footer-notice, .tb-steps, .tb-opt, .visa-group, .hotel-card {
+  border: 0 !important; border-radius: var(--r-card) !important; box-shadow: var(--edge) !important; background: #FFFFFF;
+}
+.card.offer:hover, .tb-hotel:hover, .route-card:hover, .visa-group:hover, .hotel-card:hover, .dest-item:hover { box-shadow: var(--edge-hover) !important; }
+.card, .offer, .tb-hotel, .visa-group, .hotel-card { transition: box-shadow .25s var(--ease), transform .25s var(--ease); }
+
+/* selected items keep their ring, drawn the same way */
+.tb-opt.sel, .tb-hotel.sel, .tb-flight.sel .card.offer { box-shadow: 0 0 0 2px var(--sky), 0 10px 30px -14px rgba(43, 108, 184, .35) !important; }
+
+/* cards sit apart instead of sharing borders */
+.features { gap: 16px !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; box-shadow: none !important; }
+.features > div { padding: 24px !important; }
+.pay-mc-grid { gap: 16px; }
+
+/* the routes list: one rounded panel, inset hairlines, no vertical rule */
+.routes { overflow: hidden; padding: 6px; }
+.routes .route { border: 0 !important; border-radius: 16px !important; position: relative; }
+.routes .route::after { content: ''; position: absolute; left: 20px; right: 20px; bottom: 0; height: 1px; background: rgba(10, 35, 66, .07); }
+.routes .route:hover::after, .routes .route:hover + .route::after { opacity: 0; }
+@media (min-width: 760px) { .routes { column-gap: 6px; } .routes .route:nth-last-child(-n+2)::after { display: none; } }
+@media (max-width: 759px) { .routes .route:last-child::after { display: none; } }
+
+/* inner shapes: rounded less than the card around them */
+.search-card .field input, .search-card .field select, .search-card .field-btn, .search-card .leg, .tb-form .field select, .tb-form .field input, .field input, .field select, .field textarea { border-radius: var(--r-inner); }
+.fi, .features .fi, .pay-mc-grid .fi, .air-mark:not(.air-logo) { border-radius: var(--r-tile) !important; }
+.hotel-img, .tb-hotel img, .visa-pic, .tour-pic, .card img:not(.air-logo img) { border-radius: calc(var(--r-card) - 8px); }
+.page-overlap > .search-card, .page-overlap > form.card:first-child { border: 0 !important; box-shadow: 0 0 0 1px rgba(255, 255, 255, .6), 0 40px 80px -30px rgba(8, 28, 54, .45), 0 2px 8px rgba(8, 28, 54, .08) !important; }
+.seg, .segmented, .trip-type { border-radius: 980px; }
+
+/* quieter edges on the frame of the page */
+.topbar { border-bottom: 0 !important; box-shadow: 0 1px 0 rgba(10, 35, 66, .06) !important; }
+.site-footer { border-top: 0 !important; box-shadow: inset 0 1px 0 rgba(10, 35, 66, .06); }
+.site-footer h5 { border-bottom: 0 !important; }
+.site-footer .footer-col h5 + a { margin-top: 4px; }
+
+/* continuous corners: the squircle shape Apple uses, needs a larger radius to look the same size */
+@supports (corner-shape: squircle) {
+  .card, .offer, .tb-hotel, .pay-mc-grid > div, .how-steps li, .dest-item, .features > div, .routes, .footer-notice, .tb-steps, .tb-opt, .visa-group, .hotel-card,
+  .page-overlap > .search-card, .page-overlap > form.card:first-child { corner-shape: squircle; border-radius: 40px !important; }
+  .search-card .field input, .search-card .field select, .search-card .field-btn, .search-card .leg, .field input, .field select, .field textarea, .routes .route { corner-shape: squircle; border-radius: 24px !important; }
+  .fi, .features .fi, .pay-mc-grid .fi, .air-mark:not(.air-logo) { corner-shape: squircle; border-radius: 20px !important; }
+}
