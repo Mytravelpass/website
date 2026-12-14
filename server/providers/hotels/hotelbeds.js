@@ -8,6 +8,7 @@
  *   price     POST /hotel-api/1.0/checkrates   confirms the latest price before the customer pays
  *   book      POST /hotel-api/1.0/bookings     run by staff after payment ("Confirm with supplier")
  *   cancel    DELETE /hotel-api/1.0/bookings/{reference}
+ *   photos    GET  /hotel-content-api/1.0/hotels   hotel photos (Content API), cached for a day
  */
 const crypto = require('crypto');
 const I = require('../../lib/integrations');
@@ -73,6 +74,27 @@ function rateOf(rt, currency, nights) {
   };
 }
 
+// Hotel photos from the Content API, cached for a day. A slow or failed photo lookup never holds up the search.
+const PHOTO_BASE = 'https://photos.hotelbeds.com/giata/bigger/';
+const photoCache = new Map();
+async function photosFor(codes) {
+  const now = Date.now();
+  const need = codes.filter((c) => !(photoCache.get(c)?.exp > now));
+  for (let i = 0; i < need.length; i += 100) {
+    const batch = need.slice(i, i + 100);
+    try {
+      const data = await call('GET', `/hotel-content-api/1.0/hotels?codes=${batch.join(',')}&fields=code,images&language=ENG&from=1&to=${batch.length}&useSecondaryLanguage=false`, null, 8000);
+      (data.hotels || []).forEach((h) => {
+        const imgs = (h.images || []).slice().sort((a, b) => (a.order || 99) - (b.order || 99) || (a.visualOrder || 99) - (b.visualOrder || 99))
+          .map((x) => x.path).filter(Boolean).slice(0, 8).map((p) => PHOTO_BASE + p);
+        photoCache.set(String(h.code), { imgs, exp: now + 24 * 3600 * 1000 });
+      });
+      batch.forEach((c) => { if (!photoCache.has(c)) photoCache.set(c, { imgs: [], exp: now + 3600 * 1000 }); });
+    } catch (e) { console.error('[hotelbeds] photos:', e.message); }
+  }
+  return (code) => photoCache.get(code)?.imgs || [];
+}
+
 function parseAvailability(data, q) {
   const hotels = data?.hotels?.hotels || [];
   const c = q.cityInfo || {};
@@ -113,7 +135,10 @@ module.exports = {
       geolocation: { latitude: q.cityInfo.lat, longitude: q.cityInfo.lng, radius: Number(S().radius) || 20, unit: 'km' },
       filter: { maxHotels: 80, maxRatesPerRoom: 3 },
     };
-    return parseAvailability(await call('POST', '/hotel-api/1.0/hotels', body, 40000), q);
+    const hotels = parseAvailability(await call('POST', '/hotel-api/1.0/hotels', body, 40000), q);
+    const photos = await photosFor(hotels.map((h) => h.code));
+    hotels.forEach((h) => { h.images = photos(h.code); });
+    return hotels;
   },
 
   // Confirms the current price for one rate (required for RECHECK rates, harmless for the rest)

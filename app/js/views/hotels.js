@@ -1,4 +1,5 @@
 import { icon } from '../icons.js';
+import { hotelImage, hotelGallery } from '../art.js';
 import { api, state, openFile } from '../api.js';
 import { $, $$, esc, money, date, dateTime, todayISO, addDays, nightsBetween, toast, sheet, busy, loading, empty, errorBox, badge, payBadge, stars, confirmSheet, crumbs, progress, countdown } from '../ui.js';
 import { go, needLogin } from '../nav.js';
@@ -145,6 +146,7 @@ const skeletons = (n) => Array.from({ length: n }, () => `<div class="card hotel
 
 export function hotelCard(h, nights) {
   return `<a class="card hotel-card" href="#/hotel/${h.id}">
+    ${hotelImage(h, { cls: 'hc-img' })}
     <div class="hc-main">
       <div class="hc-head"><h3>${esc(h.name)}</h3>${stars(h.stars)}</div>
       <p class="hc-loc">${icon('pin', 'sm')}<span>${esc(h.area ? `${h.area}, ${h.city}` : h.city)}${h.distance ? ` · ${esc(h.distance)}` : ''}</span></p>
@@ -232,6 +234,7 @@ export async function detail(view, { id }) {
     ${crumbs([['Hotels', '#/hotels'], ['Search Results', 'javascript:history.back()'], ['Hotel Details']])}
     <div class="results-head"><a href="javascript:history.back()" class="back" aria-label="Back">‹</a><div><h2>${esc(h.name)}</h2><small>${stars(h.stars)} ${esc(h.address || h.city)}</small></div></div>
     ${progress('hotel', 2)}
+    ${hotelGallery(h)}
     <div class="card"><div class="facts">
       <div><small>Check-in Date</small><strong>${date(q.checkIn)}</strong></div>
       <div><small>Check-out Date</small><strong>${date(q.checkOut)}</strong></div>
@@ -275,7 +278,6 @@ export async function review(view, { id }, _q, alive) {
     ${crumbs([['Hotels', '#/hotels'], ['Hotel Details', 'javascript:history.back()'], ['Reservation Review']])}
     <div class="results-head"><a href="javascript:history.back()" class="back" aria-label="Back">‹</a><div><h2>Reservation Review</h2><small>${esc(h.name)}</small></div></div>
     ${progress('hotel', 3)}
-    ${d.heldUntil ? `<div class="hold" id="hold">${icon('clock')}<p>Your room price is held for <time class="clock" id="hold-clock"></time>. Complete your details and payment before the timer ends.</p></div>` : ''}
     ${priceChanged ? '<div class="alert alert-warn">Please note: the hotel has revised this rate. The updated amount is shown below.</div>' : ''}
     <div class="card"><h4>${esc(h.name)} ${stars(h.stars)}</h4><p class="hc-loc">${icon('pin', 'sm')}<span>${esc(h.address || h.city)}${h.distance ? ` · ${esc(h.distance)}` : ''}</span></p>
       <div class="kv"><span>Room Type</span><span>${esc(rate.room)}</span></div>
@@ -310,12 +312,6 @@ export async function review(view, { id }, _q, alive) {
         <button class="btn btn-primary btn-lg" type="submit">${state.user ? 'Proceed to Payment' : 'Log In to Continue'}</button></div>
     </form></div>`;
 
-  if (d.heldUntil) {
-  countdown($('#hold-clock', view), d.heldUntil, () => {
-      const h = $('#hold', view); if (h) { h.classList.add('hold-out'); h.querySelector('p').innerHTML = 'This price is no longer held. <a href="#/hotels">Search again</a> to see the current prices.'; }
-      $$('button[type=submit]', view).forEach((b) => { b.disabled = true; });
-    });
-  }
   const form = $('#guest-form', view);
   const collect = () => ({
     guests: $$('.guest', form).map((fs) => ({ title: $('[name=title]', fs).value, firstName: $('[name=firstName]', fs).value.trim(), lastName: $('[name=lastName]', fs).value.trim() })),
@@ -426,7 +422,7 @@ export async function booking(view, { ref }) {
     ${crumbs([['My Bookings', '#/trips'], [`${b.kind === 'request' ? 'Hotel Request' : 'Hotel Booking'} ${b.ref}`]])}
     <div class="results-head"><a href="#/trips" class="back" aria-label="Back">‹</a><div><h2>${b.kind === 'request' ? 'Hotel Request' : 'Hotel Booking'} ${esc(b.ref)}</h2><small>Submitted on ${dateTime(b.createdAt)}</small></div>${badge(b.status, 'hotel')}</div>
     <div class="card pnr-card"><div><small>Hotel Confirmation Number</small><strong class="pnr${b.supplierRef ? '' : ' pnr-pending'}">${esc(b.supplierRef || 'Issued upon confirmation')}</strong></div></div>
-    ${alerts[b.status] ? `<div class="alert ${['pending_payment', 'quote_requested'].includes(b.status) ? 'alert-warn' : 'alert-info'}">${esc(alerts[b.status])}</div>` : ''}
+    ${b.payBy ? `<div class="hold" id="payby">${icon('clock')}<p>Prices held for <time class="clock" id="payby-clock"></time>. Pay before the timer ends to keep this booking at these prices.</p></div>` : alerts[b.status] ? `<div class="alert ${['pending_payment', 'quote_requested'].includes(b.status) ? 'alert-warn' : 'alert-info'}">${esc(alerts[b.status])}</div>` : ''}
     <div class="card"><h4>${esc(h.name)} ${stars(h.stars)}</h4>
       ${h.address || h.distance ? `<p class="hc-loc">${icon('pin', 'sm')}<span>${esc(h.address || st.city)}${h.distance ? ` · ${esc(h.distance)}` : ''}</span></p>` : ''}
       ${h.requestedHotel && h.requestedHotel !== h.name ? `<div class="kv"><span>Requested Hotel</span><span>${esc(h.requestedHotel)}</span></div>` : ''}
@@ -448,6 +444,10 @@ export async function booking(view, { ref }) {
     ${b.status === 'pending_payment' ? `<div class="paybar"><div><small>Amount Payable</small><strong>${money(b.total, b.currency)}</strong></div><a class="btn btn-primary btn-lg" href="#/pay/hotel/${b.ref}">Make Payment</a></div>` : ''}
   </div>`;
   $$('[data-att]', view).forEach((x) => { x.onclick = () => openFile(`/api/attachments/${x.dataset.att}`).catch((e) => toast(e.message, 'error')); });
+  if (b.payBy) countdown($('#payby-clock', view), b.payBy, () => {
+    const h = $('#payby', view); if (h) { h.classList.add('hold-out'); h.querySelector('p').textContent = 'The 30 minutes to pay have passed and the prices have been released. Please book again to see the current prices.'; }
+    $$('.paybar a.btn', view).forEach((a) => { a.classList.add('disabled'); a.setAttribute('aria-disabled', 'true'); a.removeAttribute('href'); });
+  });
   $('#cancel-h', view)?.addEventListener('click', async (e) => {
     if (!(await confirmSheet(b.kind === 'request' ? 'Are you sure you wish to withdraw this hotel reservation request?' : 'Are you sure you wish to cancel this hotel booking?', { ok: b.kind === 'request' ? 'Withdraw Request' : 'Cancel Booking', danger: true }))) return;
     await busy(e.target, async () => {

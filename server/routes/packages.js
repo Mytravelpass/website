@@ -220,7 +220,7 @@ function packageView(b, { withDetail = false, staff = false } = {}) {
     ref: b.ref, status: b.status, statusLabel: STATUS_LABEL[b.status] || b.status, destination: b.destination, tier: b.tier, startDate: b.start_date, endDate: b.end_date,
     package: staff ? pkg : customerPackage(pkg), travellers: parse(b.travellers, []), contact: parse(b.contact, {}), requests: b.requests,
     budgetPerPerson: b.budget_per_person, total: b.total_amount, currency: b.currency, flightPnr: b.flight_pnr, hotelConfirmation: b.hotel_confirmation,
-    createdAt: b.created_at, updatedAt: b.updated_at,
+    createdAt: b.created_at, updatedAt: b.updated_at, payBy: core.payByOf(b.created_at, b.status),
   };
   if (withDetail) {
     v.visaApplications = all('SELECT * FROM visa_applications WHERE package_id = ? ORDER BY id', b.id).map(visaSummary);

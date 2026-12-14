@@ -2115,3 +2115,86 @@ body { background: var(--paper); color: var(--graphite); font-feature-settings: 
 
 .next-day { font-size: 11px; color: var(--signal); margin-left: 2px; font-weight: 700; }
 @media (max-width: 699px) { .tb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tb-dest, .tb-grid > label:nth-child(2) { grid-column: span 2; } }
+
+/* ===== Airline badges and hotel pictures ===== */
+.air-mark { position: relative; flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--air, #0B2545); color: #FFFFFF; overflow: hidden; vertical-align: middle; margin-right: 10px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+.air-mark svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.air-mark b { position: relative; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; }
+.air-mark.air-logo { background: #FFFFFF; box-shadow: inset 0 0 0 1px var(--hair-2); }
+.air-mark.air-logo img { width: 80%; height: 80%; object-fit: contain; }
+.offer-head .airline { display: inline-flex; align-items: center; }
+.offer-head .logo { display: none; }
+.seg-air { display: inline-flex; align-items: center; gap: 0; }
+.seg-air .air-mark { width: 22px; height: 22px; border-radius: 6px; margin-right: 8px; }
+.seg-air .air-mark b { font-size: 8.5px; }
+
+figure.hc-img, figure.tb-hotel-img, figure.pkg-stay-img, figure.hotel-img { position: relative; margin: 0; overflow: hidden; background: var(--mist); }
+figure.hc-img img, figure.tb-hotel-img img, figure.pkg-stay-img img, figure.hotel-img img, .hotel-gallery img { display: block; width: 100%; height: 100%; object-fit: cover; }
+figure figcaption { position: absolute; left: 8px; bottom: 8px; padding: 2px 8px; border-radius: 980px; background: rgba(11, 37, 69, .55); color: #FFFFFF; font-size: 11px; font-weight: 600; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+
+/* hotel results: picture on the left */
+.hotel-card { grid-template-columns: minmax(0, 1fr) !important; padding: 0 !important; overflow: hidden; gap: 0 !important; }
+.hotel-card .hc-img { aspect-ratio: 16 / 9; }
+.hotel-card .hc-main { padding: 16px 18px 6px; }
+.hotel-card .hc-price { padding: 0 18px 16px; }
+@media (min-width: 760px) {
+  .hotel-card { grid-template-columns: 260px minmax(0, 1fr) 200px !important; align-items: stretch; }
+  .hotel-card .hc-img { aspect-ratio: auto; min-height: 190px; }
+  .hotel-card .hc-main { padding: 18px 20px; }
+  .hotel-card .hc-price { padding: 18px 20px; border-left: 1px solid var(--hair-2); }
+}
+
+/* hotel page gallery: one large, three small */
+.hotel-gallery { position: relative; display: grid; gap: 8px; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr 1fr; height: 360px; margin: 0 0 16px; border-radius: 22px; overflow: hidden; }
+.hotel-gallery figure { margin: 0; overflow: hidden; background: var(--mist); }
+.hotel-gallery figure.main { grid-row: 1 / 4; }
+.gallery-note { position: absolute; left: 12px; bottom: 12px; padding: 4px 10px; border-radius: 980px; background: rgba(11, 37, 69, .6); color: #FFFFFF; font-size: 12px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+@media (max-width: 560px) { .hotel-gallery { height: 240px; grid-template-columns: 1fr; grid-template-rows: 1fr; } .hotel-gallery figure:not(.main) { display: none; } }
+
+/* builder hotel list and the tour page */
+.tb-hotel { padding: 0 !important; overflow: hidden; }
+.tb-hotel .tb-hotel-top { display: grid; grid-template-columns: 200px minmax(0, 1fr) auto; gap: 0 16px; align-items: stretch; }
+.tb-hotel .tb-hotel-img { min-height: 140px; }
+.tb-hotel .tb-hotel-info { padding: 16px 0; min-width: 0; }
+.tb-hotel .tb-price { padding: 16px 18px 16px 0; }
+.tb-hotel .tb-roomlist { margin: 0 18px 14px; }
+@media (max-width: 560px) {
+  .tb-hotel .tb-hotel-top { grid-template-columns: minmax(0, 1fr); }
+  .tb-hotel .tb-hotel-img { aspect-ratio: 16 / 9; min-height: 0; }
+  .tb-hotel .tb-hotel-info { padding: 14px 16px 4px; }
+  .tb-hotel .tb-price { padding: 0 16px 14px; }
+}
+.pkg-stay-img { aspect-ratio: 16 / 7; border-radius: 16px; margin: 0 0 12px !important; }
+.btn.disabled { opacity: .5; pointer-events: none; box-shadow: none; }
+
+.trip-clock { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; color: var(--label-2); }
+.trip-clock .ic { width: 15px; height: 15px; }
+
+/* country, destination and excursion pictures */
+figure.visa-img, figure.visa-banner, figure.tb-dest-img, figure.tb-tour-img, figure.tl-img, figure.country-img, figure.tour-img { margin: 0; overflow: hidden; background: var(--mist); }
+figure.visa-img img, figure.visa-banner img, figure.tb-dest-img img, figure.tb-tour-img img, figure.tl-img img, figure.country-img img, figure.tour-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.visa-group { padding-top: 0 !important; overflow: hidden; }
+.visa-group .visa-img { height: 140px; margin: 0 -18px 14px; }
+.visa-banner { height: 200px; border-radius: 22px; margin: 0 0 16px !important; }
+@media (max-width: 560px) { .visa-banner { height: 150px; } .visa-group .visa-img { height: 110px; } }
+.tb-dest-img { flex: none; width: 56px; height: 56px; border-radius: 16px; margin-right: 14px !important; }
+.tb-check .tb-tour-img { flex: none; width: 92px; height: 64px; border-radius: 12px; }
+@media (max-width: 560px) { .tb-check .tb-tour-img { grid-column: 2; width: 100%; height: 110px; } }
+.tb-conv-ic { flex: none; display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: #EAF0F8; color: var(--ink-navy); }
+.tb-conv-ic .ic { width: 22px; height: 22px; }
+@media (max-width: 560px) { .tb-conv-ic { display: none; } }
+.tour-list li { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.tour-list li > div { flex: 1; min-width: 0; }
+.tour-list li > small { flex-basis: 100%; }
+.tl-img { flex: none; width: 72px; height: 54px; border-radius: 10px; }
+
+/* visa list: country picture on the left, framed on the landmark */
+.visa-group { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0 !important; }
+.visa-group .visa-img { height: 150px; margin: 0; }
+.visa-group .visa-img img, .visa-banner img, .tb-dest-img img { object-position: 50% 78%; }
+.visa-group .visa-body { padding: 16px 18px 8px; min-width: 0; }
+@media (min-width: 760px) { .visa-group { grid-template-columns: 240px minmax(0, 1fr); } .visa-group .visa-img { height: auto; min-height: 150px; } }
+.visa-banner img { object-position: 50% 70%; }
+
+.tb-opt > .tb-conv-ic { flex: none !important; display: inline-grid !important; flex-direction: row; width: 42px; height: 42px; }
+@media (max-width: 560px) { .tb-check .tb-tour-img { grid-column: 2; width: 100%; height: 96px; } }

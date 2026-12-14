@@ -7,6 +7,10 @@ const { saveUpload } = require('../lib/files');
 const P = require('../providers/payments');
 const { notify, emit } = require('../lib/notify');
 const config = require('../config');
+const { payByOf } = require('../lib/planner-core');
+// a booked tour or hotel can be paid only while its prices are still held
+const released = (row) => { const by = payByOf(row.created_at, row.status); return by && Date.parse(by) < Date.now(); };
+const RELEASED = 'The prices for this booking were held for 30 minutes and have now been released. Please book again to see the current prices.';
 
 // Everything a customer can pay for: the table, the status that means "payment due",
 // and the status it moves to once paid.
@@ -36,6 +40,7 @@ function payable(itemType, ref, userId) {
     const h = one('SELECT * FROM hotel_bookings WHERE ref = ? AND user_id = ?', ref, userId);
     if (!h) fail(404, 'No hotel booking was found with this reference.');
     if (h.status !== 'pending_payment' || !(h.total_amount > 0)) fail(400, 'No payment is due for this hotel booking.');
+    if (h.kind === 'online' && released(h)) fail(410, RELEASED);
     return { item: h, amount: h.total_amount, currency: h.currency, title: `Hotel booking ${h.ref}` };
   }
   if (itemType === 'insurance') {
@@ -52,6 +57,7 @@ function payable(itemType, ref, userId) {
     if (k.status === 'visa_payment_pending') return { item: k, amount: plan.first, currency: k.currency, title: `Visa and travel insurance for tour ${k.ref} (${k.destination})` };
     if (k.status === 'visa_approved') return { item: k, amount: plan.balance, currency: k.currency, title: `Balance for tour ${k.ref} (${k.destination})` };
     if (k.status !== 'pending_payment') fail(400, 'No payment is due for this tour.');
+    if (released(k)) fail(410, RELEASED);
     return { item: k, amount: k.total_amount, currency: k.currency, title: `Tour ${k.ref} (${k.destination})` };
   }
   fail(400, 'The item to be paid is not recognised.');

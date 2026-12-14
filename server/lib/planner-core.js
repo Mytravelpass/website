@@ -185,6 +185,15 @@ function pkItinerary(p) {
   return days;
 }
 
+// A booked but unpaid tour or hotel keeps its prices for 30 minutes from the moment it is booked. After that the
+// prices are released and the booking can no longer be paid (it has to be made again at current prices).
+const PAY_WINDOW_MIN = 30;
+function payByOf(createdAt, status) {
+  if (status !== 'pending_payment' || !createdAt) return null;
+  const t = Date.parse(String(createdAt).includes('T') ? createdAt : `${String(createdAt).replace(' ', 'T')}Z`);
+  return Number.isFinite(t) ? new Date(t + PAY_WINDOW_MIN * 60000).toISOString() : null;
+}
+
 // Every flight offered has connections of under 8 hours (no long layovers anywhere in the app or on the website)
 const PK_MAX_LAYOVER_MIN = 8 * 60;
 function pkLayoverOk(offer, maxMin = PK_MAX_LAYOVER_MIN) {
@@ -223,7 +232,7 @@ function pkCompose({ dest, q, flight = null, stays, tours = [], conveyance = nul
     const base = { city: s.city, cityName: s.cityName, checkIn: s.checkIn, checkOut: s.checkOut, nights: s.nights, rooms: s.rooms, landmark: s.landmark || null, areas: s.areas || [] };
     if (!s.hotel || !s.rate) return { ...base, own: true, hotel: { name: 'Your own accommodation', stars: 0, address: '', area: '', distance: '', amenities: [] }, room: '', board: '', refundable: true, cancellation: '', price: 0, rateKey: null };
     const h = s.hotel;
-    return { ...base, hotel: { name: h.name, stars: h.stars, address: h.address, area: h.area, distance: h.distance, amenities: h.amenities || [], provider: h.provider, code: h.code },
+    return { ...base, hotel: { name: h.name, stars: h.stars, address: h.address, area: h.area, distance: h.distance, amenities: h.amenities || [], images: (h.images || []).slice(0, 8), provider: h.provider, code: h.code },
       room: s.rate.room || s.room || '', board: s.rate.board, refundable: !!s.rate.refundable, cancellation: s.rate.cancellation, price: pkMoney(s.rate.price.total), rateKey: s.rate.key || null };
   });
   const chosenTours = tours.map((t) => ({ id: t.id, name: t.name, kind: t.kind, duration: t.duration, description: t.description, minTier: t.minTier, price: pkMoney(t.priceAdult * q.adults + t.priceChild * q.children) }));
@@ -336,7 +345,7 @@ function pkBuild({ tier, dest, q, flights, stays, tours, visa, insurance, charge
     pickedStays.push({
       city: s.city, cityName: s.cityName, checkIn: s.checkIn, checkOut: s.checkOut, nights: s.nights, rooms: s.rooms,
       landmark: s.landmark || null, areas: s.areas || [],
-      hotel: { name: h.name, stars: h.stars, address: h.address, area: h.area, distance: h.distance, amenities: h.amenities || [], provider: h.provider, code: h.code },
+      hotel: { name: h.name, stars: h.stars, address: h.address, area: h.area, distance: h.distance, amenities: h.amenities || [], images: (h.images || []).slice(0, 8), provider: h.provider, code: h.code },
       room: pick.room, board: pick.rate.board, refundable: !!pick.rate.refundable, cancellation: pick.rate.cancellation,
       price: pkMoney(pick.rate.price.total), rateKey: pick.rate.key || null,
     });
@@ -394,4 +403,4 @@ function pkSort(list) {
   return list.slice().sort((a, b) => a.tierRank - b.tierRank || a.price.perPerson - b.price.perPerson);
 }
 
-module.exports = { pkPayPlan, PK_MAX_LAYOVER_MIN, pkLayoverOk, pkConveyance, pkCompose, PK_RULES, PK_LABEL, PK_SCOPES, pkInsuranceFits, pkVaccines, pkGuide, pkAddDays, pkSplitNights, pkRooms, pkStops, pkPickFlight, pkRateFor, pkPickHotel, pkTours, pkMoney, pkItinerary, pkBuild, pkSort };
+module.exports = { PAY_WINDOW_MIN, payByOf, pkPayPlan, PK_MAX_LAYOVER_MIN, pkLayoverOk, pkConveyance, pkCompose, PK_RULES, PK_LABEL, PK_SCOPES, pkInsuranceFits, pkVaccines, pkGuide, pkAddDays, pkSplitNights, pkRooms, pkStops, pkPickFlight, pkRateFor, pkPickHotel, pkTours, pkMoney, pkItinerary, pkBuild, pkSort };

@@ -1,8 +1,9 @@
 import { icon } from '../icons.js';
 import { api } from '../api.js';
-import { $, $$, esc, money, date, todayISO, toast, busy, loading, empty, errorBox, stars, crumbs, countdown } from '../ui.js';
+import { $, $$, esc, money, date, todayISO, toast, busy, loading, empty, errorBox, stars, crumbs } from '../ui.js';
 import { go } from '../nav.js';
 import { offerCard } from './flights.js';
+import { hotelImage, countryPicture, tourPicture } from '../art.js';
 
 // Make Your Tour: no ready-made tours. The customer puts the tour together step by step:
 // 1 Destination → 2 Visa (required unless they already hold one) → 3 Flights → 4 Hotels (every hotel, for each city) →
@@ -122,7 +123,7 @@ export async function build(view, _p, params, alive) {
   view.innerHTML = `<div class="page tb-page">
     ${crumbs([['Make Your Tour', '#/packages'], [plan.destination.name]])}
     <div class="results-head"><a href="#/packages" class="back" aria-label="Change trip">‹</a>
-      <div><h2>${esc(plan.destination.name)}</h2><small>${shortDate(q.startDate)} to ${shortDate(q.endDate)} · ${q.nights} nights · ${paxText(q.adults, q.children)} · from ${esc(q.originCity)}</small></div>
+      ${countryPicture(plan.destination.region === 'domestic' ? 'PK' : plan.destination.countryCode, plan.destination.name, { cls: 'tb-dest-img' })}<div><h2>${esc(plan.destination.name)}</h2><small>${shortDate(q.startDate)} to ${shortDate(q.endDate)} · ${q.nights} nights · ${paxText(q.adults, q.children)} · from ${esc(q.originCity)}</small></div>
       <a href="#/packages" class="btn btn-ghost btn-sm">Change Trip</a></div>
     <nav class="tb-steps" aria-label="Steps"><a class="tb-step done" href="#/packages"><span class="tb-num">${icon('check', 'sm')}</span><span class="tb-label">Destination</span></a>${STEPS.map(([k, label, ic], i) => {
     const reachable = i <= idx || STEPS.slice(0, i).every(([s2]) => done[s2] ?? true);
@@ -151,16 +152,9 @@ export async function build(view, _p, params, alive) {
   function renderBar() {
     const t = totals();
     const ready = step === 'flights' ? done.flights || pick.flight !== undefined : step === 'hotels' ? pick.rates.every((r) => r !== null) : true;
-    const holds = [pick.flight?.heldUntil && ['Ticket price held', pick.flight.heldUntil, 'flight'], ...pick.rates.map((r, i) => r?.heldUntil && [`${plan.stays.length > 1 ? `${plan.stays[i].cityName} room` : 'Room price'} held`, r.heldUntil, `rate-${i}`])].filter(Boolean);
-    $('#tb-bar', view).innerHTML = `<div><small>Your tour so far · ${paxText(q.adults, q.children)}</small><strong>${money(t.total)}</strong>${holds.length ? `<span class="tb-holds">${holds.map(([l, , k]) => `<span>${l} <time class="clock" data-hold="${k}"></time></span>`).join('')}</span>` : ''}</div>
+    $('#tb-bar', view).innerHTML = `<div><small>Your tour so far · ${paxText(q.adults, q.children)}</small><strong>${money(t.total)}</strong></div>
       ${next ? `<button class="btn btn-primary btn-lg" id="tb-next" ${ready ? '' : 'disabled'}>${step === 'transport' ? 'Review My Tour' : `<span class="tb-long">Next: </span>${next[1]}`}</button>`
     : '<button class="btn btn-primary btn-lg" id="tb-make"><span class="tb-long">See My Tour and Itinerary</span><span class="tb-short">See My Tour</span></button>'}`;
-    holds.forEach(([, until, k]) => countdown($(`[data-hold="${k}"]`, view), until, () => {
-      // a hold ran out: the choice has to be made again
-      if (k === 'flight') { delete pick.flight; flightLists.delete(key); toast('The ticket price is no longer held. Please choose your flight again.', 'error'); }
-      else { const i = Number(k.split('-')[1]); pick.rates[i] = null; hotelLists.delete(`${key}|${i}`); toast(`The room price in ${plan.stays[i].cityName} is no longer held. Please choose your room again.`, 'error'); }
-      save();
-    }));
     const nx = $('#tb-next', view);
     if (nx) nx.onclick = () => {
       if (step === 'flights' && pick.flight === undefined && !plan.roadTrip) return toast('Please choose a flight, or select "I will arrange my own flights".', 'error');
@@ -296,7 +290,7 @@ export async function build(view, _p, params, alive) {
         $('.tb-hotels', sec).innerHTML = list.length ? `<p class="muted small">${plural(list.length, 'hotel')} available in ${esc(s.cityName)}.</p>${list.map((h) => {
           const chosen = pick.rates[i]?.hotelId === h.id;
           return `<div class="card tb-hotel ${chosen ? 'sel' : ''}" data-h="${esc(h.id)}">
-            <div class="tb-hotel-top"><div><h4>${esc(h.name)} ${stars(h.stars)}</h4><p class="hc-loc">${icon('pin', 'sm')}<span>${esc([h.area, h.distance].filter(Boolean).join(' · ') || h.address || s.cityName)}</span></p>
+            <div class="tb-hotel-top">${hotelImage(h, { cls: 'tb-hotel-img' })}<div class="tb-hotel-info"><h4>${esc(h.name)} ${stars(h.stars)}</h4><p class="hc-loc">${icon('pin', 'sm')}<span>${esc([h.area, h.distance].filter(Boolean).join(' · ') || h.address || s.cityName)}</span></p>
               ${chosen ? `<p class="tb-picked">${icon('check', 'sm')} ${esc(pick.rates[i].room)} · ${esc(pick.rates[i].board)}</p>` : ''}</div>
               <div class="tb-price"><small>From</small><strong>${money(h.minPrice)}</strong><small>${plural(s.nights, 'night')}</small>
                 <button type="button" class="btn ${chosen ? 'btn-primary' : 'btn-ghost'} btn-sm tb-rooms" data-h="${esc(h.id)}">${chosen ? 'Change Room' : open.has(h.id) ? 'Hide Rooms' : 'Choose Room'}</button></div></div>
@@ -342,7 +336,7 @@ export async function build(view, _p, params, alive) {
       const any = pick.tourIds.length > 0;
       body.innerHTML = `<div class="tb-intro"><h3>Add Excursions</h3><p class="muted">Tick the excursions you want; each is placed on its own day in your itinerary. Prices are for all ${plural(n, 'traveller')}.</p></div>
         ${plan.tours.length ? `<div class="tb-list">${plan.tours.map((t) => `<label class="card tb-opt tb-check ${pick.tourIds.includes(t.id) ? 'sel' : ''}">
-          <input type="checkbox" data-tour="${t.id}" ${pick.tourIds.includes(t.id) ? 'checked' : ''}><span class="tb-box"></span>
+          <input type="checkbox" data-tour="${t.id}" ${pick.tourIds.includes(t.id) ? 'checked' : ''}><span class="tb-box"></span>${tourPicture(t, plan.destination.region === 'domestic' ? 'PK' : plan.destination.countryCode, { cls: 'tb-tour-img' })}
           <span class="tb-opt-text"><strong>${esc(t.name)}</strong><small>${esc(t.duration)}${t.description ? ` · ${esc(t.description)}` : ''}</small></span><span class="tb-opt-price">${money(t.price)}</span></label>`).join('')}</div>`
     : '<div class="card"><p class="muted">No excursions are listed for this destination yet. You can still add tours later through our team.</p></div>'}
         <div class="tb-sub"><h4>Tour Guide</h4></div>
@@ -365,7 +359,7 @@ export async function build(view, _p, params, alive) {
     const draw = () => {
       body.innerHTML = `<div class="tb-intro"><h3>Choose How to Get Around</h3><p class="muted">${plan.roadTrip ? 'This tour travels by road, so a car with driver is included.' : 'Choose one option. Prices are for the whole group.'}</p></div>
         <div class="tb-list">${plan.conveyance.map((c) => `<label class="card tb-opt ${pick.conveyance === c.key ? 'sel' : ''}"><input type="radio" name="conv" value="${c.key}" ${pick.conveyance === c.key ? 'checked' : ''}>
-          <span class="tb-radio"></span><span class="tb-opt-text"><strong>${esc(c.label)}</strong><small>${esc(c.detail)}</small></span><span class="tb-opt-price">${c.price ? money(c.price) : 'Free'}</span></label>`).join('')}</div>`;
+          <span class="tb-radio"></span><span class="tb-conv-ic">${icon({ transfers: 'plane', car: 'car', none: 'pin' }[c.key] || 'car')}</span><span class="tb-opt-text"><strong>${esc(c.label)}</strong><small>${esc(c.detail)}</small></span><span class="tb-opt-price">${c.price ? money(c.price) : 'Free'}</span></label>`).join('')}</div>`;
       $$('input[name=conv]', body).forEach((r) => { r.onchange = () => { pick.conveyance = r.value; save(); draw(); }; });
     };
     draw();

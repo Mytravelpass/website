@@ -1,6 +1,6 @@
 import { icon } from '../icons.js';
 import { api, state } from '../api.js';
-import { routeText, $, esc, money, date, dateTime, loading, empty, badge, payBadge, toast, crumbs, countdown } from '../ui.js';
+import { routeText, $, $$, esc, money, date, dateTime, loading, empty, badge, payBadge, toast, crumbs, countdown } from '../ui.js';
 import { needLogin } from '../nav.js';
 import { offerCard } from './flights.js';
 import { tripCard as packageCard } from './packages.js';
@@ -11,15 +11,15 @@ const shortDate = (x) => date(x, { day: 'numeric', month: 'short', year: 'numeri
 function card(item) {
   if (item.kind === 'package') return packageCard(item.data);
   if (item.kind === 'flight') {
-    const b = item.data, s0 = b.offer.slices[0];
+    const b = item.data, s0 = b.offer.slices[0], by = b.status === 'pending_payment' && b.timeLimit ? b.timeLimit : null;
     return `<a class="card trip" href="#/booking/${b.ref}"><div class="trip-top"><span><span class="kind-tag">${icon('plane', 'sm')}Flight</span><strong>${esc(routeText(b.offer.slices))}</strong></span>${badge(b.status)}</div>
-      <small>${date(s0.departAt)} · ${b.passengers.length} passenger${b.passengers.length > 1 ? 's' : ''} · PNR ${esc(b.pnr || '—')}</small>
+      <small>${date(s0.departAt)} · ${b.passengers.length} passenger${b.passengers.length > 1 ? 's' : ''} · PNR ${esc(b.pnr || '—')}</small>${by ? `<small class="trip-clock">${icon('clock', 'sm')} Pay within <time class="clock" data-payby="${esc(by)}"></time></small>` : ''}
       <div class="trip-bottom"><small class="muted">${esc(b.ref)}</small><strong>${money(b.total, b.currency)}</strong></div></a>`;
   }
   if (item.kind === 'hotel') {
-    const h = item.data, st = h.stay;
+    const h = item.data, st = h.stay, by = h.payBy;
     return `<a class="card trip" href="#/hotel-booking/${h.ref}"><div class="trip-top"><span><span class="kind-tag">${icon('hotel', 'sm')}${h.kind === 'request' ? 'Hotel Request' : 'Hotel'}</span><strong>${esc(h.hotel.name)}</strong></span>${badge(h.status, 'hotel')}</div>
-      <small>${esc(st.city)} · ${shortDate(st.checkIn)} – ${shortDate(st.checkOut)} · ${st.nights} night${st.nights > 1 ? 's' : ''} · ${st.rooms} room${st.rooms > 1 ? 's' : ''}</small>
+      <small>${esc(st.city)} · ${shortDate(st.checkIn)} – ${shortDate(st.checkOut)} · ${st.nights} night${st.nights > 1 ? 's' : ''} · ${st.rooms} room${st.rooms > 1 ? 's' : ''}</small>${by ? `<small class="trip-clock">${icon('clock', 'sm')} Pay within <time class="clock" data-payby="${esc(by)}"></time></small>` : ''}
       <div class="trip-bottom"><small class="muted">${esc(h.ref)}${h.supplierRef ? ` · Confirmation ${esc(h.supplierRef)}` : ''}</small><strong>${h.total > 0 ? money(h.total, h.currency) : 'Quotation pending'}</strong></div></a>`;
   }
   const t = item.data;
@@ -46,6 +46,7 @@ export async function list(view, _p, q) {
     ...k.bookings.map((data) => ({ kind: 'package', data, at: data.createdAt })),
   ].filter((x) => filter === 'all' || x.kind === filter).sort((a, b) => b.at.localeCompare(a.at));
   const action = { all: ['Search Flights', '#/'], flight: ['Search Flights', '#/'], hotel: ['Search Hotels', '#/hotels'], package: ['Make Your Tour', '#/packages'], insurance: ['View Insurance Plans', '#/insurance'] }[filter];
+  queueMicrotask(() => $$('[data-payby]', el).forEach((t) => countdown(t, t.dataset.payby, () => { t.closest('.trip-clock').textContent = 'Payment time has passed'; })));
   el.innerHTML = items.length ? items.map(card).join('')
     : empty('No Bookings on Record', filter === 'all' ? 'Flight, hotel, tour and travel insurance bookings made through this service will be listed here.' : `No ${KIND_LABEL[filter].toLowerCase()} bookings have been made from this account.`, `<a class="btn btn-primary" href="${action[1]}">${action[0]}</a>`, 'suitcase');
 }

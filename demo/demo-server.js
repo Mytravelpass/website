@@ -1,7 +1,7 @@
 // In-browser stand-in for the Travel Pass server, used only by the online demo.
 // It answers the same API calls with sample data and keeps it in this browser.
 import { AIRPORTS, CARRIERS, VISAS, INTEGRATIONS, VISA_GENERAL_NOTES, COORDS } from './demo-data.js';
-import { pkConveyance, pkCompose, pkVaccines, pkLayoverOk, pkPayPlan, HOTEL_CITIES, mockHotelsFor, insDays, insAge, insPremium, insQuote, SAMPLE_PLANS, pkAddDays, pkSplitNights, pkRooms, pkBuild, pkSort, pkInsuranceFits, PK_SCOPES, TOUR_TIERS, TOUR_THEMES, TOUR_DESTINATIONS } from './demo-services.js';
+import { pkConveyance, pkCompose, pkVaccines, pkLayoverOk, pkPayPlan, payByOf, HOTEL_CITIES, mockHotelsFor, insDays, insAge, insPremium, insQuote, SAMPLE_PLANS, pkAddDays, pkSplitNights, pkRooms, pkBuild, pkSort, pkInsuranceFits, PK_SCOPES, TOUR_TIERS, TOUR_THEMES, TOUR_DESTINATIONS } from './demo-services.js';
 
 const KEY = 'tp_demo_db_v2';
 // Contact and company details shown in the footer. The public website build (npm run site) fills these from demo/site.json.
@@ -334,6 +334,8 @@ on('POST', '/api/payments', (c) => {
   const def = ITEMS[type] || fail(400, 'The item to be paid is not recognised.');
   const it = def.list().find((x) => x.ref === c.body.itemRef && x.user_id === u.id) || fail(404, 'No booking was found with this reference.');
   if (!(type === 'package' ? PK_DUE.includes(it.status) : it.status === def.due) || !(def.amount(it) > 0)) fail(400, 'No payment is due for this item.');
+  { const by = (type === 'package' || (type === 'hotel' && it.kind === 'online')) ? payByOf(it.created_at, it.status) : null;
+    if (by && Date.parse(by) < Date.now()) fail(410, 'The prices for this booking were held for 30 minutes and have now been released. Please book again to see the current prices.'); }
   if (!enabledMethods().some((m) => m.id === c.body.method)) fail(400, 'The selected payment method is not available.');
   const p = { id: id(), ref: ref('PAY', 8), user_id: u.id, item_type: type, item_id: it.id, method: c.body.method, amount: def.amount(it), currency: it.currency, status: 'pending', created_at: now() };
   db.payments.push(p);
@@ -461,7 +463,7 @@ const contactOf = (ct = {}) => { const c = { name: req(ct.name, 'Contact name'),
 const attachmentsOf = (type, itemId) => db.attachments.filter((a) => a.item_type === type && a.item_id === itemId).map(({ id: aid, label, filename, mime, size, created_at }) => ({ id: aid, label, filename, mime, size, created_at }));
 const paysOf = (type, itemId) => db.payments.filter((p) => p.item_type === type && p.item_id === itemId).reverse().map(payView);
 const hotelView = (h, detail = true) => {
-  const v = { ref: h.ref, kind: h.kind, status: h.status, provider: h.provider, hotel: h.hotel, stay: h.stay, guests: h.guests, contact: h.contact, requests: h.requests, total: h.total, currency: h.currency, supplierRef: h.supplierRef || null, createdAt: h.created_at, updatedAt: h.updated_at };
+  const v = { ref: h.ref, kind: h.kind, status: h.status, provider: h.provider, hotel: h.hotel, stay: h.stay, guests: h.guests, contact: h.contact, requests: h.requests, total: h.total, currency: h.currency, supplierRef: h.supplierRef || null, payBy: h.kind === 'online' ? payByOf(h.created_at, h.status) : null, createdAt: h.created_at, updatedAt: h.updated_at };
   if (detail) { v.attachments = attachmentsOf('hotel', h.id); v.payments = paysOf('hotel', h.id); }
   return v;
 };
@@ -659,7 +661,7 @@ function pkBuildFor(d, q) {
 }
 const pkView = (k, detail = true, staffView = false) => {
   const v = { ref: k.ref, status: k.status, statusLabel: PK_STATUS_LABEL[k.status], destination: k.destination, tier: k.tier, startDate: k.startDate, endDate: k.endDate, package: staffView ? k.package : pkCustomer(k.package),
-    travellers: k.travellers, contact: k.contact, requests: k.requests, budgetPerPerson: k.budgetPerPerson, total: k.total, currency: k.currency, flightPnr: k.flightPnr || null, hotelConfirmation: k.hotelConfirmation || null, createdAt: k.created_at, updatedAt: k.updated_at };
+    travellers: k.travellers, contact: k.contact, requests: k.requests, budgetPerPerson: k.budgetPerPerson, total: k.total, currency: k.currency, flightPnr: k.flightPnr || null, hotelConfirmation: k.hotelConfirmation || null, payBy: payByOf(k.created_at, k.status), createdAt: k.created_at, updatedAt: k.updated_at };
   if (detail) {
     v.visaApplications = db.apps.filter((a) => a.package_id === k.id).map((a) => {
       const reqs = (product(a.product_id)?.requirements || []).filter((r) => r.required);

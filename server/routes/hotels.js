@@ -1,4 +1,5 @@
 'use strict';
+const { payByOf } = require('../lib/planner-core');
 const { one, all, run, json, parse, getSetting } = require('../db');
 const { fail } = require('../lib/http');
 const { requireUser, rateLimit } = require('../lib/auth');
@@ -70,6 +71,7 @@ function hotelView(h, { withDetail = false } = {}) {
     ref: h.ref, kind: h.kind, status: h.status, provider: h.provider,
     hotel: parse(h.hotel, {}), stay: parse(h.stay, {}), guests: parse(h.guests, []), contact: parse(h.contact, {}), requests: h.requests,
     total: h.total_amount, currency: h.currency, supplierRef: h.supplier_ref, createdAt: h.created_at, updatedAt: h.updated_at,
+    payBy: h.kind === 'online' ? payByOf(h.created_at, h.status) : null,
   };
   if (withDetail) {
     v.attachments = all(`SELECT id, label, filename, mime, size, created_at FROM attachments WHERE item_type = 'hotel' AND item_id = ? ORDER BY id`, h.id);

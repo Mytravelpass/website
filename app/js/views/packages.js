@@ -1,4 +1,5 @@
 import { icon } from '../icons.js';
+import { hotelImage, airlineMark, countryPicture, tourPicture } from '../art.js';
 import { api, state, openFile } from '../api.js';
 import { $, $$, esc, money, time, date, dateTime, duration, todayISO, toast, busy, loading, empty, errorBox, badge, payBadge, stars, crumbs, progress, countryOptions, confirmSheet, countdown } from '../ui.js';
 import { go, needLogin } from '../nav.js';
@@ -226,7 +227,7 @@ function sliceHtml(sl, label) {
   return `<div class="pkg-slice"><h5>${esc(label)} · ${longDate(sl.departAt)}</h5>
     ${sl.segments.map((g, j) => `${j > 0 ? `<div class="layover">Connection at ${esc(g.origin)} · ${duration(Math.round((Date.parse(g.departAt) - Date.parse(sl.segments[j - 1].arriveAt)) / 60000))} layover</div>` : ''}
     <div class="seg-row"><div class="seg-times"><strong>${time(g.departAt)}</strong><span class="dot"></span><strong>${time(g.arriveAt)}${g.arriveAt.slice(0, 10) > sl.departAt.slice(0, 10) ? '<sup class="next-day" title="Arrives the next day">+1</sup>' : ''}</strong></div>
-    <div class="seg-info"><strong>${esc(g.origin)}</strong><small>${esc(g.carrierName || g.carrier)} · ${esc(g.flightNumber)} · ${duration(g.durationMin)}</small><strong>${esc(g.destination)}</strong></div></div>`).join('')}</div>`;
+    <div class="seg-info"><strong>${esc(g.origin)}</strong><small class="seg-air">${airlineMark(g.carrier, { logoUrl: g.logoUrl, name: g.carrierName })}${esc(g.carrierName || g.carrier)} · ${esc(g.flightNumber)} · ${duration(g.durationMin)}</small><strong>${esc(g.destination)}</strong></div></div>`).join('')}</div>`;
 }
 function itineraryHtml(days) {
   return `<ol class="itin">${days.map((d) => `<li><div class="itin-day"><strong>Day ${d.day}</strong><small>${date(d.date, { weekday: 'short', day: 'numeric', month: 'short' })}</small></div>
@@ -254,14 +255,14 @@ function componentsHtml(p) {
       <div class="kv"><span>Processing time</span><span>${esc(p.visa.processingDays || '')}</span></div><div class="kv"><span>Fee per person</span><span>${money(p.visa.feePerPerson)}</span></div>
       <p class="small mt">After booking, the documents required for the visa are uploaded for each traveller. <a href="#/visa/${p.visa.productId}">View the document checklist</a>.</p>`
       : `<p>${esc(p.visaNote || 'No visa is required for this package.')}</p>`}</div>
-    <div class="card"><h4>Hotel Accommodation</h4>${p.stays.map((s) => s.own ? `<div class="pkg-stay"><h5>${esc(s.cityName)}: your own accommodation</h5><p class="muted small">${longDate(s.checkIn)} to ${longDate(s.checkOut)} · ${plural(s.nights, 'night')}. Arranged by you.</p></div>` : `<div class="pkg-stay"><h5>${esc(s.hotel.name)} ${stars(s.hotel.stars)}</h5>
+    <div class="card"><h4>Hotel Accommodation</h4>${p.stays.map((s) => s.own ? `<div class="pkg-stay"><h5>${esc(s.cityName)}: your own accommodation</h5><p class="muted small">${longDate(s.checkIn)} to ${longDate(s.checkOut)} · ${plural(s.nights, 'night')}. Arranged by you.</p></div>` : `<div class="pkg-stay">${hotelImage(s.hotel, { cls: 'pkg-stay-img' })}<h5>${esc(s.hotel.name)} ${stars(s.hotel.stars)}</h5>
       <p class="muted small">${esc(s.hotel.address || s.cityName)}${s.hotel.distance ? ` · ${esc(s.hotel.distance)}` : ''}</p>
       <div class="kv"><span>Check-in</span><span>${longDate(s.checkIn)}</span></div><div class="kv"><span>Check-out</span><span>${longDate(s.checkOut)}</span></div>
       <div class="kv"><span>Nights</span><span>${s.nights}</span></div><div class="kv"><span>Rooms</span><span>${s.rooms} × ${esc(s.room)}</span></div>
       <div class="kv"><span>Meals</span><span>${s.board === 'Room Only' ? 'Not included (room only)' : esc(s.board)}</span></div><div class="kv"><span>Cancellation</span><span>${esc(s.cancellation || '')}</span></div></div>`).join('')}</div>
     ${p.custom && p.selfArranged?.length ? `<div class="card self-card"><h4>Arranged by You</h4><p>You chose to arrange these yourself: ${esc(p.selfArranged.join(', ').toLowerCase())}.</p></div>` : ''}
     ${p.scope === 'essentials' ? `<div class="card self-card"><h4>Arranged by You</h4><p>This is a Flight + Visa + Hotel package. The following are not included and are arranged by you: ${esc((p.selfArranged || []).join(', ').toLowerCase())}.</p>
-      <p class="small muted">Prefer everything taken care of? Search again and choose Complete Package.</p></div>` : `<div class="card"><h4>Excursions, Tours and Transfers</h4><ul class="tour-list">${p.tours.map((t) => `<li><div><strong>${esc(t.name)}</strong><span class="req-tag ${t.kind === 'transfer' ? '' : 'req-tag-must'}">${t.kind === 'transfer' ? 'Transfer' : 'Excursion'}</span></div>
+      <p class="small muted">Prefer everything taken care of? Search again and choose Complete Package.</p></div>` : `<div class="card"><h4>Excursions, Tours and Transfers</h4><ul class="tour-list">${p.tours.map((t) => `<li>${t.kind === 'transfer' ? '' : tourPicture(t, p.destination.region === 'domestic' ? 'PK' : p.destination.countryCode, { cls: 'tl-img' })}<div><strong>${esc(t.name)}</strong><span class="req-tag ${t.kind === 'transfer' ? '' : 'req-tag-must'}">${t.kind === 'transfer' ? 'Transfer' : 'Excursion'}</span></div>
       <small>${esc(t.duration || '')}${t.description ? ` · ${esc(t.description)}` : ''}</small></li>`).join('') || (p.custom ? '<li><small>No excursions or transport chosen.</small></li>' : '<li><small>No tours are included at this package level.</small></li>')}</ul></div>
     <div class="card"><h4>Tour Guide</h4>${p.guide ? `<div class="kv"><span>Guide</span><span>${esc(p.guide.label)}</span></div><p class="small muted">${esc(p.guide.detail || p.guide.description || '')}</p>` : (p.custom ? '<p>No private guide chosen. Excursions include their own local guide where stated.</p>' : '<p>Self-guided: no guide is included at the Economy level. A guide can be added on request.</p>')}</div>`}
     ${p.insurance ? `<div class="card"><h4>Travel Insurance</h4><div class="kv"><span>Plan</span><span>${esc(p.insurance.name)}</span></div>${p.insurance.coverage ? `<div class="kv"><span>Cover</span><span>${esc(p.insurance.coverage)}</span></div>` : ''}</div>` : ''}
@@ -315,7 +316,7 @@ export async function detail(view, { id }, _q, alive) {
     ${crumbs([['Make Your Tour', '#/packages'], [p.custom ? 'Your Choices' : 'Tour Options', 'javascript:history.back()'], [`${p.destination.name} · ${p.tierLabel}`]])}
     <div class="results-head"><a href="javascript:history.back()" class="back" aria-label="Back">‹</a><div><h2>${esc(p.destination.name)}</h2><small>${esc(p.tierLabel)} · ${esc(p.scopeLabel || 'Complete Package')} · ${p.nights} nights · ${shortDate(p.startDate)} to ${shortDate(p.endDate)}</small></div><span class="tier-tag tier-${p.tier}">${esc(p.tierLabel)}</span></div>
     ${progress('package', 2)}
-    ${d.heldUntil ? `<div class="hold" id="hold">${icon('clock')}<p>Your ticket and hotel prices are held for <time class="clock" id="hold-clock"></time>. Complete your details and payment before the timer ends.</p></div>` : ''}
+    ${countryPicture(p.destination.region === 'domestic' ? 'PK' : p.destination.countryCode, p.destination.name, { cls: 'visa-banner' })}
     <div class="card"><div class="facts">
       <div><small>${p.custom ? 'Tour' : 'Package Level'}</small><strong>${esc(p.custom ? 'Made by you' : p.tierLabel)}</strong></div><div><small>Duration</small><strong>${p.nights} Nights / ${p.nights + 1} Days</strong></div>
       <div><small>Travel Dates</small><strong>${shortDate(p.startDate)} to ${shortDate(p.endDate)}</strong></div><div><small>Travellers</small><strong>${paxText(p.travellers.adults, p.travellers.children)}</strong></div>
@@ -355,12 +356,6 @@ export async function detail(view, { id }, _q, alive) {
     try { if (navigator.share) { await navigator.share({ title: `${p.destination.name} package`, text }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(`${text} ${location.href}`); toast('Tour details copied. Paste them anywhere to share.'); } catch { toast('Sharing is not available in this browser.', 'error'); }
   };
-  if (d.heldUntil) {
-    countdown($('#hold-clock', view), d.heldUntil, () => {
-      const h = $('#hold', view); if (h) { h.classList.add('hold-out'); h.querySelector('p').innerHTML = 'These prices are no longer held. <a href="#/packages">Make your tour again</a> to see the current prices.'; }
-      $$('button[type=submit]', view).forEach((b) => { b.disabled = true; });
-    });
-  }
   const form = $('#pkg-book', view);
   if (!form) return;
   const collect = () => ({
@@ -429,7 +424,7 @@ export async function booking(view, { ref }) {
       ${b.status === 'visa_payment_pending' ? `<div class="alert alert-warn"><strong>Step 1 of 2: visa and travel insurance.</strong> Pay ${money(plan.first, b.currency)} now. An application number is assigned as soon as it is paid and your visa is applied for. The balance of ${money(plan.balance, b.currency)} is paid only after your visa is approved.</div>` : ''}
       ${b.status === 'visa_processing' ? `<div class="alert alert-info"><strong>Visa application number: ${esc(p.applicationNo || b.ref)}</strong><br>Your visa and travel insurance are paid and the visa application is in process. Once your visa is approved, we email you with a link to pay the balance of ${money(plan.balance, b.currency)}.</div>` : ''}
       ${b.status === 'visa_approved' ? `<div class="alert alert-ok"><strong>Congratulations! Your visa has been approved.</strong> Pay the balance of ${money(plan.balance, b.currency)} to proceed with your flights, hotel and the rest of your tour.</div>` : ''}
-      ${b.status === 'pending_payment' ? `<div class="alert alert-warn">Pay ${money(b.total, b.currency)} to place this order. As soon as your payment is received, we book your flights, hotel and the rest of your tour at the prices shown.</div>` : ''}
+      ${b.status === 'pending_payment' ? (b.payBy ? `<div class="hold" id="payby">${icon('clock')}<p>Prices held for <time class="clock" id="payby-clock"></time>. Pay before the timer ends to keep this booking at these prices.</p></div>` : '') + `<div class="alert alert-warn">Pay ${money(b.total, b.currency)} to place this order. As soon as your payment is received, we book your flights, hotel and the rest of your tour at the prices shown.</div>` : ''}
       ${b.status === 'payment_review' ? '<div class="alert alert-info">Your payment is being verified. You will be notified once it has been received.</div>' : ''}
       ${['paid', 'in_progress'].includes(b.status) ? `<div class="alert alert-info">Payment received. We are booking your ${p.flight ? 'flights, ' : ''}hotel and tours at the prices shown${p.visa ? ', and your visa is being applied for' : ''}. Your confirmations and travel documents appear here.</div>` : ''}
       ${['confirmed', 'completed'].includes(b.status) ? '<div class="alert alert-ok">Your tour has been confirmed. Travel documents issued by our team are available below.</div>' : ''}
@@ -458,6 +453,10 @@ export async function booking(view, { ref }) {
         <button class="link danger block-center" id="pcancel">Cancel Order</button>` : ''}
       ${b.status === 'visa_approved' ? `<div class="paybar"><div><small>Balance to proceed</small><strong>${money(plan.balance, b.currency)}</strong></div><a class="btn btn-primary btn-lg" href="#/pay/package/${b.ref}">Pay Balance</a></div>` : ''}
     </div>`;
+    if (b.payBy) countdown($('#payby-clock', view), b.payBy, () => {
+      const h = $('#payby', view); if (h) { h.classList.add('hold-out'); h.querySelector('p').textContent = 'The 30 minutes to pay have passed and the prices have been released. Please book again to see the current prices.'; }
+      $$('.paybar a.btn', view).forEach((a) => { a.classList.add('disabled'); a.setAttribute('aria-disabled', 'true'); a.removeAttribute('href'); });
+    });
     $$('[data-att]', view).forEach((x) => { x.onclick = () => openFile(`/api/attachments/${x.dataset.att}`).catch((e) => toast(e.message, 'error')); });
     $('#pmsg', view)?.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -475,8 +474,8 @@ export async function booking(view, { ref }) {
 
 // Card for My Bookings
 export function tripCard(b) {
-  const p = b.package;
+  const p = b.package, by = b.payBy;
   return `<a class="card trip" href="#/package-booking/${b.ref}"><div class="trip-top"><span><span class="kind-tag">${icon('suitcase', 'sm')}Tour</span><strong>${esc(p.destination.name)} · ${esc(p.tierLabel)}</strong></span>${badge(b.status, 'package')}</div>
-    <small>${shortDate(b.startDate)} – ${shortDate(b.endDate)} · ${p.nights} nights · ${paxText(p.travellers.adults, p.travellers.children)}</small>
+    <small>${shortDate(b.startDate)} – ${shortDate(b.endDate)} · ${p.nights} nights · ${paxText(p.travellers.adults, p.travellers.children)}</small>${by ? `<small class="trip-clock">${icon('clock', 'sm')} Pay within <time class="clock" data-payby="${esc(by)}"></time></small>` : ''}
     <div class="trip-bottom"><small class="muted">${esc(b.ref)}${b.flightPnr ? ` · PNR ${esc(b.flightPnr)}` : ''}</small><strong>${money(b.total, b.currency)}</strong></div></a>`;
 }

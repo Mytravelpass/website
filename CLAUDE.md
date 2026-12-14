@@ -25,8 +25,12 @@
   payment is received the team books flights, hotel, excursions and transport at the prices shown, so prices cannot
   rise while the visa is processed. The visa is applied for straight away.
 - No email, WhatsApp, SMS, phone, contact links or message threads with customers anywhere in the app or on the website.
-- Price holds: fares, rooms and composed tours are held for 30 minutes. Search and review responses include
-  `heldUntil`; the screens show a reverse clock (`countdown()` in ui.js) and block booking when it reaches zero.
-  The builder clears an expired flight or room choice. Flight bookings awaiting payment count down to the airline time limit.
+- Price holds: the clock starts only once a tour or hotel is booked and unpaid. `payByOf()` (planner-core) gives
+  30 minutes from booking (`payBy` in the booking views); the booking pages and My Bookings count down, and payment
+  is refused after it (prices released). Flight bookings count down to the airline time limit. Search results and
+  composed tours are still held for 30 minutes on the server (`heldUntil`), but no clock is shown while browsing.
+- Pictures (`app/js/art.js`): airline badges (or the supplier's logo URL), hotel photos from the supplier
+  (Hotelbeds Content API, `hotel.images`) or original illustrations marked "Illustration", country and excursion
+  scenes for visas, Make Your Tour and the tour page. Never draw real airline or company logos.
 - Design: the final layer of `app/css/styles.css` ("SLEEK FINISH") sets the look. Add new styles there
   rather than in the older layers above it.

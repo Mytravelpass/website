@@ -1,4 +1,5 @@
 import { icon } from '../icons.js';
+import { countryPicture } from '../art.js';
 import { api, state, openFile } from '../api.js';
 import { $, $$, esc, money, date, dateTime, todayISO, toast, busy, loading, empty, errorBox, formData, prepareUpload, badge, countryOptions, confirmSheet, crumbs, progress } from '../ui.js';
 import { go, needLogin } from '../nav.js';
@@ -34,8 +35,8 @@ export async function list(view, _p, q) {
     const groups = {};
     items.forEach((p) => { (groups[p.country] = groups[p.country] || []).push(p); });
     $('#vlist', view).innerHTML = Object.keys(groups).length ? Object.entries(groups).map(([country, ps]) => `
-      <div class="card visa-group"><h3><span class="cc">${esc(ps[0].countryCode)}</span>${esc(country)}</h3>
-      ${ps.map((p) => `<a class="visa-row" href="#/visa/${p.id}"><div><strong>${esc(p.visaType)}</strong><small>${esc(p.processingDays || '')}${p.stay ? ' · ' + esc(p.stay) : ''}</small></div><div class="price">${money(p.fee, p.currency)}<span class="chev">›</span></div></a>`).join('')}</div>`).join('')
+      <div class="card visa-group">${countryPicture(ps[0].countryCode, country, { cls: 'visa-img' })}<div class="visa-body"><h3><span class="cc">${esc(ps[0].countryCode)}</span>${esc(country)}</h3>
+      ${ps.map((p) => `<a class="visa-row" href="#/visa/${p.id}"><div><strong>${esc(p.visaType)}</strong><small>${esc(p.processingDays || '')}${p.stay ? ' · ' + esc(p.stay) : ''}</small></div><div class="price">${money(p.fee, p.currency)}<span class="chev">›</span></div></a>`).join('')}</div></div>`).join('')
       : empty('No Matching Visa', 'Visas for other destinations will be added soon. You can still make a tour to any country under Make Your Tour.');
   };
   draw();
@@ -57,6 +58,7 @@ export async function detail(view, { id }) {
   view.innerHTML = `<div class="page narrow visa-detail">
     ${crumbs([['Visa', '#/visa'], [`${p.country} · ${p.visaType}`]])}
     <div class="results-head"><a href="#/visa" class="back" aria-label="Back">‹</a><div><h2>${esc(p.country)}</h2><small>${esc(p.visaType)}</small></div></div>
+    ${countryPicture(p.countryCode, p.country, { cls: 'visa-banner' })}
     ${progress('visa', 1)}
     <div class="card"><div class="facts">
       <div><small>Processing Time</small><strong>${esc(p.processingDays || '—')}</strong></div>
