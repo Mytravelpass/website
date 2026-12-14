@@ -100,7 +100,7 @@ export async function api(path, { method = 'GET', body } = {}) {
   for (const [f, a, b] of words) patch(js(f), a, b, false);
 
   const logoHost = (() => { try { const u = JSON.parse(fs.readFileSync(path.join(DEMO, 'site.json'), 'utf8')).airlineLogoUrl; return u ? new URL(u.replace('{code}', 'EK')).origin : ''; } catch { return ''; } })();
-  const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://upload.wikimedia.org https://thumb.wikimedia.org" + (logoHost ? ` ${logoHost}` : '') + "; connect-src 'self' https://en.wikipedia.org; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests";
+  const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://images.unsplash.com" + (logoHost ? ` ${logoHost}` : '') + "; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests";
   const hide = 'a[href^="#/trips"],a[href^="#/account"],a[href^="#/login"],a[href^="#/admin"],a[href*="tab=mine"],a[href$="privacy.html"],#demo-banner .link{display:none!important}' +
     '.topbar .req-btn{margin-left:auto}';
   page = page.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="${csp}">\n  <meta name="referrer" content="strict-origin-when-cross-origin">`);
@@ -140,9 +140,12 @@ if (PUBLIC) {
     ['travel-requirements/', '/requirements', `Travel Requirements | ${NAME}`, 'Check passport, visa and health requirements for your journey with the official IATA Travel Centre.'],
     ['help/', '/help', `Help Centre | ${NAME}`, 'Answers about booking, payment, price holds, visas, tours, cancellations and safety.'],
   ];
+  const PHOTOS = Object.fromEntries([...fs.readFileSync(path.join(ROOT, 'app/js/landmarks.js'), 'utf8').matchAll(/\b([A-Z]{2}): '([0-9a-f-]+)'/g)].map((m) => [m[1], `https://images.unsplash.com/photo-${m[2]}?w=1200&h=630&q=75&fit=crop&auto=format`]));
+  const shareImage = {};
   const seenCountry = new Set();
   VISA_CATALOGUE.forEach((v, i) => {
     if (seenCountry.has(v.country)) return; seenCountry.add(v.country);
+    if (PHOTOS[v.code]) shareImage[`visa/${slug(v.country)}/`] = PHOTOS[v.code];
     pages.push([`visa/${slug(v.country)}/`, `/visa/${i + 1}`, `${v.country} Visa: Documents, Fees and Processing | ${NAME}`,
       `${v.country} ${v.type}: document checklist, processing time (${v.processing}) and fee. Apply online with ${NAME}.`]);
   });
@@ -151,7 +154,7 @@ if (PUBLIC) {
     description: pages[0][3], makesOffer: ['Flights', 'Hotels', 'Make Your Tour', 'Visa applications', 'Travel insurance'].map((n) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: n } })) };
   const head = (dir, route, title, desc) => {
     const url = domain + '/' + dir;
-    return `<base href="/">\n  <link rel="canonical" href="${url}">\n  <meta property="og:type" content="website">\n  <meta property="og:site_name" content="${NAME}">\n  <meta property="og:title" content="${escA(title)}">\n  <meta property="og:description" content="${escA(desc)}">\n  <meta property="og:url" content="${url}">\n  <meta property="og:image" content="${domain}/img/icon-512.png">\n  <meta name="twitter:card" content="summary">\n  <script type="application/ld+json">${JSON.stringify(dir ? { '@context': 'https://schema.org', '@type': 'WebPage', name: title, description: desc, url, isPartOf: { '@type': 'WebSite', name: NAME, url: domain + '/' } } : org).replace(/</g, '\\u003c')}</script>`;
+    return `<base href="/">\n  <link rel="canonical" href="${url}">\n  <meta property="og:type" content="website">\n  <meta property="og:site_name" content="${NAME}">\n  <meta property="og:title" content="${escA(title)}">\n  <meta property="og:description" content="${escA(desc)}">\n  <meta property="og:url" content="${url}">\n  <meta property="og:image" content="${shareImage[dir] || domain + '/img/icon-512.png'}">\n  <meta name="twitter:card" content="${shareImage[dir] ? 'summary_large_image' : 'summary'}">\n  <script type="application/ld+json">${JSON.stringify(dir ? { '@context': 'https://schema.org', '@type': 'WebPage', name: title, description: desc, url, isPartOf: { '@type': 'WebSite', name: NAME, url: domain + '/' } } : org).replace(/</g, '\\u003c')}</script>`;
   };
   for (const [dir, route, title, desc] of pages) {
     let t = base.replace(/<title>[^<]*<\/title>/, `<title>${escA(title)}</title>`).replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${escA(desc)}">`)

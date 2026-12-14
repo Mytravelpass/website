@@ -1,208 +1,90 @@
-// Real landmark photographs for country pictures (visa, Make Your Tour, tour page).
-// Each country is matched to the Wikipedia article of a well-known landmark; the article's lead photograph is used
-// only when Wikipedia marks it as freely licensed (pilicense=free), with the photographer and licence credited.
-// Countries not listed use their main city's article. Anything that fails keeps the original illustration.
-const LANDMARK = {
-  AE: 'Burj Khalifa', SA: 'Kingdom Centre', QA: 'Museum of Islamic Art, Doha', OM: 'Sultan Qaboos Grand Mosque', BH: 'Bahrain World Trade Center',
-  KW: 'Kuwait Towers', JO: 'Petra', LB: 'Baalbek', IQ: 'Ziggurat of Ur', IR: 'Naqsh-e Jahan Square', SY: 'Umayyad Mosque', YE: 'Shibam',
-  TR: 'Hagia Sophia', EG: 'Giza pyramid complex', AF: 'Band-e Amir National Park', IN: 'Taj Mahal', BD: 'Jatiya Sangsad Bhaban',
-  LK: 'Sigiriya', NP: 'Boudhanath', BT: 'Paro Taktsang', MV: 'Malé', KZ: 'Bayterek Tower', UZ: 'Registan', KG: 'Issyk-Kul',
-  TJ: 'Pamir Mountains', TM: 'Darvaza gas crater', AZ: 'Flame Towers', GE: 'Gergeti Trinity Church', AM: 'Khor Virap',
-  CN: 'Great Wall of China', HK: 'Victoria Peak', MO: 'Ruins of St. Paul\'s', TW: 'Chiang Kai-shek Memorial Hall', JP: 'Mount Fuji', KR: 'Gyeongbokgung',
-  MN: 'Genghis Khan Equestrian Statue', TH: 'Wat Arun', MY: 'Batu Caves', SG: 'Marina Bay Sands', ID: 'Pura Ulun Danu Bratan',
-  VN: 'Hạ Long Bay', KH: 'Angkor Wat', LA: 'Pha That Luang', MM: 'Shwedagon Pagoda', PH: 'Chocolate Hills', BN: 'Omar Ali Saifuddien Mosque',
-  TL: 'Cristo Rei of Dili', PK: 'Badshahi Mosque',
-  GB: 'Tower Bridge', IE: 'Cliffs of Moher', FR: 'Eiffel Tower', DE: 'Brandenburg Gate', IT: 'Colosseum', ES: 'Sagrada Família',
-  PT: 'Belém Tower', NL: 'Kinderdijk', BE: 'Atomium', LU: 'Vianden Castle', CH: 'Matterhorn', AT: 'Schönbrunn Palace', DK: 'Nyhavn',
-  NO: 'Geirangerfjord', SE: 'Gamla stan', FI: 'Helsinki Cathedral', IS: 'Skógafoss', GR: 'Parthenon', CY: 'Kourion', MT: 'Valletta',
-  PL: 'Wawel Castle', CZ: 'Charles Bridge', SK: 'Bratislava Castle', HU: 'Hungarian Parliament Building', SI: 'Lake Bled',
-  HR: 'Dubrovnik', RO: 'Bran Castle', BG: 'Rila Monastery', RS: 'Belgrade Fortress', BA: 'Stari Most', ME: 'Bay of Kotor',
-  MK: 'Lake Ohrid', AL: 'Berat', XK: 'Prizren Fortress', MD: 'Orheiul Vechi', UA: 'Saint Sophia Cathedral, Kyiv', BY: 'Mir Castle Complex',
-  RU: 'Saint Basil\'s Cathedral', EE: 'Tallinn Old Town', LV: 'Riga', LT: 'Trakai Island Castle', MC: 'Monte Carlo Casino',
-  AD: 'Andorra la Vella', SM: 'Three Towers of San Marino', LI: 'Vaduz Castle', VA: 'St. Peter\'s Basilica',
-  MA: 'Jemaa el-Fnaa', TN: 'Sidi Bou Said', DZ: 'Notre-Dame d\'Afrique', LY: 'Leptis Magna', SD: 'Pyramids of Meroë', ET: 'Lalibela',
-  KE: 'Maasai Mara', UG: 'Murchison Falls', TZ: 'Mount Kilimanjaro', RW: 'Volcanoes National Park', ZA: 'Table Mountain',
-  NA: 'Sossusvlei', BW: 'Okavango Delta', ZW: 'Victoria Falls', ZM: 'Victoria Falls', MW: 'Lake Malawi', MZ: 'Ilha de Moçambique',
-  MG: 'Avenue of the Baobabs', MU: 'Le Morne Brabant', SC: 'Anse Source d\'Argent', NG: 'Zuma Rock', GH: 'Cape Coast Castle',
-  SN: 'African Renaissance Monument', ML: 'Great Mosque of Djenné', CV: 'Fogo, Cape Verde',
-  US: 'Statue of Liberty', CA: 'Moraine Lake', MX: 'Chichen Itza', GT: 'Tikal', BZ: 'Great Blue Hole', CR: 'Arenal Volcano',
-  PA: 'Casco Viejo, Panama', CU: 'El Capitolio', JM: 'Dunn\'s River Falls', DO: 'Punta Cana', BS: 'Nassau, Bahamas', CO: 'Cartagena, Colombia',
-  EC: 'Galápagos Islands', PE: 'Machu Picchu', BO: 'Salar de Uyuni', BR: 'Christ the Redeemer (statue)', AR: 'Iguazu Falls',
-  CL: 'Torres del Paine National Park', UY: 'Colonia del Sacramento', VE: 'Angel Falls',
-  AU: 'Sydney Opera House', NZ: 'Milford Sound', FJ: 'Mamanuca Islands', EU: 'Eiffel Tower', PR: 'Castillo San Felipe del Morro', IL: 'Old City of Jerusalem',
-  PS: 'Church of the Nativity', AX: 'Kastelholm Castle', BQ: 'Kralendijk', DJ: 'Lake Assal (Djibouti)', KI: 'Kiritimati',
-  KM: 'Moroni, Comoros', MS: 'Soufrière Hills', VI: 'Charlotte Amalie, U.S. Virgin Islands', KP: 'Juche Tower', GL: 'Ilulissat Icefjord', GI: 'Europa Point Lighthouse', PF: 'Bora Bora',
+// Country pictures (visa, Make Your Tour, tour page): one professional travel photograph per country and territory,
+// from Unsplash, under the Unsplash License (free for commercial use, no permission and no credit required;
+// Unsplash+ photos are never used). Each id was chosen by hand for the country's best-known sight or scenery.
+// If a photo cannot load, the original illustration is shown instead (see art.js).
+export const COUNTRY_PHOTO = {
+  AI: '1602778574232-55bc4a03680f', AO: '1743172140481-5c7044dd23d6', AS: '1710634281255-ce7059a91ab4',
+  AW: '1633421332483-1aa89f0c6b9a', AX: '1743274461030-fb3c592c554b', BB: '1626023523650-f9fe5e85cacc',
+  BF: '1645792298509-7aadfa5b6f49', BI: '1672787076496-ccb18a869605', BJ: '1600241005059-71de13374958',
+  BL: '1723842161736-647233a1a8a1', BM: '1584558627374-247f6e3cba13', BQ: '1655753257542-afb503e1904f',
+  CC: '1764469612137-7ac4b5a63ba6', CD: '1623930180584-1b14bc584169', CF: '1459508583695-86e229e8855a',
+  CG: '1633960721714-48d0a9edb9cb', CK: '1672964424280-31698eba5eca', CM: '1659947234309-804b7fa01cf2',
+  CW: '1636517031771-46f4032c895f', CX: '1516420114325-97684b59e4da', DJ: '1552796220-db7b4c3824a2',
+  DM: '1649703196751-9019ead6b2f4', EH: '1559586616-361e18714958', ER: '1729860223123-5c83022d3751',
+  FK: '1493825402953-2eb41bfdbba2', FM: '1553602932-f93f674a9aaa', FO: '1539634936668-036d13a9cc3b',
+  GA: '1708081744604-995bcb2edc76', GF: '1704759928716-7657e3ad7615', GG: '1617387382064-ff300a829f7a',
+  GM: '1448099940878-e0c48ea3a165', GN: '1621862681383-11bfff7588e7', GP: '1614706580214-1f5412a118a2',
+  GQ: '1631601522517-eeeddf1a078d', GU: '1662863256389-3d897324bd7a', GW: '1598653060971-a83e7d35bf1a',
+  GY: '1595794038905-0b713525dead', HN: '1579390497555-d5842e45e622', HT: '1602027333786-373a1b858831',
+  IM: '1596489671805-d6679f7eb80c', JE: '1694695630220-9cfc8fde4412', KI: '1667270234764-2b36bae86d27',
+  KM: '1717551725335-5e1dcd57a491', KN: '1633107782766-bd7c8507ce41', KY: '1675829604010-509cca710300',
+  LC: '1617280325974-f9c5721a4862', LR: '1723593638266-7ad6c991b917', LS: '1655546628936-e1a25058e40c',
+  MF: '1636903756822-11b3176e28f3', MH: '1553709724-ccfb0930663f', MP: '1577951364190-2a0209839dfd',
+  MQ: '1632656837847-9ce6c4849bc0', MR: '1543318557-a11bce6e033a', MS: '1571037288111-a4d130100fd5',
+  NC: '1575469680795-19f3d6c61bfb', NE: '1669749713424-e7a0dbf605e6', NF: '1708386735418-d8419bc2710b',
+  NI: '1599147092320-9ce79b36caa4', NR: '1553947315-42cee3c8c771', NU: '1637595823309-62c331c4c4ec',
+  PG: '1615608178738-37d47d27c13d', PM: '1720802391187-56debfbeb11e', PW: '1714120726489-e774f8cb02e2',
+  PY: '1708007736300-89c16fa57b40', RE: '1585697386654-e025feaa654a', SB: '1627512729059-fb322f8436f7',
+  SH: '1710232154263-336085a264a0', SL: '1632638820111-e3d3eef487d4', SO: '1677516887423-d4b51efdefb5',
+  SR: '1773249815795-99431b00b1c7', SS: '1683028167917-723630cc1e14', ST: '1683037066602-3ab5c7befbd7',
+  SV: '1549948711-78d6b434d59b', SX: '1636903756822-11b3176e28f3', SZ: '1655207882298-bd11bb69ee43',
+  TC: '1514130667032-770bbfe7b7b2', TG: '1680200023508-5289ae3de157', TT: '1594005039392-53c38b667641',
+  TV: '1724158903527-816ce754a6d8', VC: '1579167149678-76415f24b197', VG: '1651697272884-8a7742ba4a38',
+  VI: '1571174215966-b271b37b6a97', VU: '1602587557684-11163fe60c87', WF: '1793395373594-a4834e1008ef',
+  WS: '1701156417506-b789655c7f3e', YT: '1593544383585-2c71af950ce3', AE: '1512453979798-5ea266f8880c',
+  SA: '1663900108404-a05e8bf82cda', QA: '1700901742651-6b353164caf3', OM: '1575443579199-cb1b77b2932e',
+  BH: '1547548731-e95343697eb4', KW: '1611837138577-d1eda6518d6f', JO: '1580834341580-8c17a3a630ca',
+  LB: '1496823407868-80f47c7453b5', IQ: '1608925086961-dbcd276a0e71', IR: '1583316852564-02be226c9782',
+  SY: '1580310219243-dbad8c44e576', YE: '1611907671216-7ec6ef949163', TR: '1683874350903-8151d987fef4',
+  EG: '1600520611035-84157ad4084d', AF: '1637443966109-8f1d88ea113b', IN: '1564507592333-c60657eea523',
+  BD: '1577624060070-ca1afe89ddad', LK: '1612862862126-865765df2ded', NP: '1544735716-392fe2489ffa',
+  BT: '1644495949450-9a0fe21b7376', MV: '1573843981267-be1999ff37cd', KZ: '1666975823342-3b755b3784d4',
+  UZ: '1728565721798-cf65c7bf1efe', KG: '1610720684893-619cd7a5cde5', TJ: '1690191985666-9e25f00763c0',
+  TM: '1764505879412-bc7e77ad1bde', AZ: '1621454450590-a9e1f60b7b6e', GE: '1568632102228-b7d3e77459c3',
+  AM: '1677864109159-34eb97228c65', CN: '1608037521277-154cd1b89191', HK: '1620015092538-e33c665fc181',
+  MO: '1708580175277-6c171e822f94', TW: '1598935898639-81586f7d2129', JP: '1578271887552-5ac3a72752bc',
+  KR: '1638964663550-e2123ac8900b', MN: '1575415868394-e3b78f3e9b3f', TH: '1613672803979-a6edfc5a179b',
+  MY: '1472017053394-b29fded587cd', SG: '1525625293386-3f8f99389edd', ID: '1604999333679-b86d54738315',
+  VN: '1643029891412-92f9a81a8c16', KH: '1599283787923-51b965a58b05', LA: '1707817643213-35009bae9814',
+  MM: '1583257242616-b4c5a5dee7d0', PH: '1518509562904-e7ef99cdcc86', BN: '1705583855040-3c25b4a9eab9',
+  TL: '1591325408953-ef9298125f96', PK: '1603491656337-3b491147917c', GB: '1599676603816-0f92b2d713d2',
+  IE: '1588952917149-7ac721bbc1e0', FR: '1431274172761-fca41d930114', DE: '1587330979470-3595ac045ab0',
+  IT: '1552832230-c0197dd311b5', ES: '1650964827770-421afa7960ac', PT: '1585208798174-6cedd86e019a',
+  NL: '1584003564911-a7a321c84e1c', BE: '1548092304-e0205cb0031b', LU: '1588336899284-950764f07147',
+  CH: '1596016691838-70260f1e21c6', AT: '1516550893923-42d28e5677af', DK: '1620573697791-4ec33259833e',
+  NO: '1663428520845-056989f8a664', SE: '1509356843151-3e7d96241e11', FI: '1538332576228-eb5b4c4de6f5',
+  IS: '1638292596909-5174a9f6ec11', GR: '1580502304784-8985b7eb7260', CY: '1677023484291-005b9840132f',
+  MT: '1669294841689-0ceb34ad40c1', PL: '1670166819528-aadfddc48070', CZ: '1564511287568-54483b52a35e',
+  SK: '1620283110809-3ff3adfe057b', HU: '1616432902940-b7a1acbc60b3', SI: '1588475879026-2eb2d03d591c',
+  HR: '1414862625453-d87604a607e4', RO: '1676719251183-609adb4776fa', BG: '1722447145262-3ff87e068c95',
+  RS: '1632343084107-353ad9e95e37', BA: '1544329095-a7c19df83018', ME: '1614122027743-50a9e6e8002f',
+  MK: '1653389167152-7dbd6d165631', AL: '1623167278440-fd212b72e1bd', XK: '1622151680932-c855a0a0b011',
+  MD: '1629045951640-fb182dba0a33', UA: '1639341267320-2d062b250c0d', BY: '1591509352193-c3e6676f71c2',
+  RU: '1596484552834-6a58f850e0a1', EE: '1709862366377-54b16f3e51f9', LV: '1567669721460-221b82865ee0',
+  LT: '1667072464942-14b7c14622e8', MC: '1595138320174-a64d168e9970', AD: '1614678096587-0ad50faf1603',
+  SM: '1633792006252-0247f57e94a9', LI: '1512424113276-fa9f6a112384', VA: '1531572753322-ad063cecc140',
+  MA: '1569383746724-6f1b882b8f46', TN: '1607869861980-da5f9b8b4969', DZ: '1652614706616-a49396a2ee29',
+  LY: '1639862819821-5350da089c43', SD: '1764685761993-4bbb0cf4ba49', ET: '1572888195250-3037a59d3578',
+  KE: '1519659528534-7fd733a832a0', UG: '1557849582-5875ac6dee83', TZ: '1575999502951-4ab25b5ca889',
+  RW: '1489640818597-89b1edc97db5', ZA: '1606799955515-85468ee78c26', NA: '1588788839689-132558996bea',
+  BW: '1531208853003-c1ec1b8a81d7', ZW: '1618811308896-d279d72fdf4d', ZM: '1627347456206-d3df7d8484b0',
+  MW: '1715948889156-8e7b1ee20231', MZ: '1544298903-35eee5a95b4d', MG: '1558694440-03ade9215d7b',
+  MU: '1513415277900-a62401e19be4', SC: '1553829176-61484f865ac3', NG: '1618828665011-0abd973f7bb8',
+  GH: '1630386226447-af0a955c1009', SN: '1721013244188-5c4f4593ee72', ML: '1736355089441-4d0684e762d7',
+  CV: '1678285327371-c387b149a206', US: '1496588152823-86ff7695e68f', CA: '1503614472-8c93d56e92ce',
+  MX: '1561577101-aa749bffbb70', GT: '1563442744-3e17a3bf4932', BZ: '1722761478075-720dc58e63d1',
+  CR: '1552727131-5fc6af16796d', PA: '1632505702897-cc41b0ba3b64', CU: '1570299437488-d430e1e677c7',
+  JM: '1606466123170-d39e5346aa76', DO: '1569700946659-fe1941c71fe4', BS: '1548574505-5e239809ee19',
+  CO: '1583531352515-8884af319dc1', EC: '1706957614198-8d2e5f0ed6ea', PE: '1587595431973-160d0d94add1',
+  BO: '1526029655228-b7ee496c7819', BR: '1483729558449-99ef09a8c325', AR: '1612294037637-ec328d0e075e',
+  CL: '1715356758153-6d58ae44e8fe', UY: '1616959313137-186688889054', VE: '1714594923299-e915b7d71701',
+  AU: '1624138784614-87fd1b6528f8', NZ: '1591640040362-f55d95a6b2bc', FJ: '1655719647300-5142977bfa79',
+  EU: '1431274172761-fca41d930114', PR: '1717263209162-ea0cda01ff70', IL: '1500990702037-7620ccb6a60a',
+  PS: '1642757003849-9f9ba1c324ee', KP: '1604359896927-0610b7a3a2be', GL: '1537267013710-d7b37fa331b3',
+  GI: '1545289825-f9d7f7562daf', PF: '1706461168280-da6986cd91ec',
 };
 
-// main city for every other country and territory (from server/lib/world.js)
-const CITY = {
-  AI: "The Valley, Anguilla",
-  AO: "Luanda",
-  AS: "Pago Pago",
-  AW: "Oranjestad, Aruba",
-  AX: "Mariehamn",
-  BB: "Bridgetown",
-  BF: "Ouagadougou",
-  BI: "Bujumbura",
-  BJ: "Cotonou",
-  BL: "Gustavia, Saint Barthélemy",
-  BM: "Hamilton, Bermuda",
-  BQ: "Bonaire",
-  CC: "West Island, Cocos (Keeling) Islands",
-  CD: "Kinshasa",
-  CF: "Bangui",
-  CG: "Brazzaville",
-  CK: "Avarua",
-  CM: "Douala",
-  CW: "Willemstad",
-  CX: "Flying Fish Cove",
-  DJ: "Djibouti",
-  DM: "Roseau",
-  EH: "Laayoune",
-  ER: "Asmara",
-  FK: "Stanley, Falkland Islands",
-  FM: "Pohnpei",
-  FO: "Tórshavn",
-  GA: "Libreville",
-  GF: "Cayenne",
-  GG: "St. Peter Port",
-  GM: "Banjul",
-  GN: "Conakry",
-  GP: "Pointe-à-Pitre",
-  GQ: "Malabo",
-  GU: "Hagåtña",
-  GW: "Bissau",
-  GY: "Georgetown, Guyana",
-  HN: "Tegucigalpa",
-  HT: "Port-au-Prince",
-  IM: "Douglas, Isle of Man",
-  JE: "St Helier",
-  KI: "Tarawa",
-  KM: "Moroni",
-  KN: "Basseterre",
-  KY: "George Town, Cayman Islands",
-  LC: "Castries",
-  LR: "Monrovia",
-  LS: "Maseru",
-  MF: "Marigot, Saint Martin",
-  MH: "Majuro",
-  MP: "Saipan",
-  MQ: "Fort-de-France",
-  MR: "Nouakchott",
-  MS: "Montserrat",
-  NC: "Nouméa",
-  NE: "Niamey",
-  NF: "Kingston, Norfolk Island",
-  NI: "Managua",
-  NR: "Yaren",
-  NU: "Alofi",
-  PG: "Port Moresby",
-  PM: "Saint-Pierre, Saint Pierre and Miquelon",
-  PW: "Koror",
-  PY: "Asuncion",
-  RE: "Saint-Denis, Réunion",
-  SB: "Honiara",
-  SH: "Jamestown, Saint Helena",
-  SL: "Freetown",
-  SO: "Mogadishu",
-  SR: "Paramaribo",
-  SS: "Juba",
-  ST: "Sao Tome",
-  SV: "San Salvador",
-  SX: "Philipsburg, Sint Maarten",
-  SZ: "Mbabane",
-  TC: "Providenciales",
-  TG: "Lomé",
-  TT: "Port of Spain",
-  TV: "Funafuti",
-  VC: "Kingstown",
-  VG: "Road Town",
-  VI: "Charlotte Amalie",
-  VU: "Port Vila",
-  WF: "Mata Utu",
-  WS: "Apia",
-  YT: "Mamoudzou",
-};
-const titleOf = (cc) => LANDMARK[cc] || CITY[cc];
-
-const KEY = 'mtp.landmarks.v1';
-const TTL = 30 * 864e5;
-let cache = {};
-try { cache = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { cache = {}; }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch { /* storage unavailable */ } };
-const API = 'https://en.wikipedia.org/w/api.php';
-const strip = (h) => { const d = document.createElement('div'); d.innerHTML = String(h || ''); return d.textContent.trim().replace(/\s+/g, ' ').slice(0, 60); };
-
-async function api(params) {
-  const u = new URL(API);
-  Object.entries({ format: 'json', formatversion: '2', origin: '*', redirects: '1', ...params }).forEach(([k, v]) => u.searchParams.set(k, v));
-  const r = await fetch(u, { credentials: 'omit' });
-  if (!r.ok) throw new Error('wikipedia ' + r.status);
-  return r.json();
+export function countryPhotoUrl(code, width = 1280) {
+  const id = COUNTRY_PHOTO[String(code || '').toUpperCase()];
+  return id ? `https://images.unsplash.com/photo-${id}?w=${width}&q=75&auto=format&fit=crop` : '';
 }
-
-// look up photos for several countries in two requests: free lead image of each article, then its URL and credit
-async function fetchPhotos(items) {
-  const titles = [...new Set(items.map((i) => i.title))];
-  const pi = await api({ action: 'query', prop: 'pageimages', piprop: 'name', pilicense: 'free', titles: titles.join('|') });
-  const norm = {};
-  (pi.query?.normalized || []).forEach((n) => { norm[n.from] = n.to; });
-  (pi.query?.redirects || []).forEach((n) => { norm[n.from] = n.to; });
-  const resolve = (t) => { let x = t; for (let i = 0; i < 3 && norm[x]; i++) x = norm[x]; return x; };
-  const fileOf = {};
-  (pi.query?.pages || []).forEach((p) => { if (p.pageimage) fileOf[p.title] = p.pageimage; });
-  const files = [...new Set(Object.values(fileOf))];
-  const info = {};
-  if (files.length) {
-    const ii = await api({ action: 'query', prop: 'imageinfo', iiprop: 'url|extmetadata', iiurlwidth: '960', iiextmetadatafilter: 'Artist|LicenseShortName', titles: files.map((f) => 'File:' + f).join('|') });
-    (ii.query?.pages || []).forEach((p) => {
-      const i = p.imageinfo?.[0];
-      if (i?.thumburl) info[p.title.replace(/^File:/, '').replace(/ /g, '_')] = { src: i.thumburl, page: i.descriptionurl, by: strip(i.extmetadata?.Artist?.value), lic: strip(i.extmetadata?.LicenseShortName?.value) };
-    });
-  }
-  const now = Date.now();
-  items.forEach(({ cc, title }) => {
-    const file = fileOf[resolve(title)];
-    const got = file && (info[file] || info[file.replace(/ /g, '_')]);
-    cache[cc] = got ? { ...got, t: now } : { none: true, t: now };
-  });
-  save();
-}
-
-function apply(fig) {
-  const cc = fig.dataset.cc, c = cache[cc];
-  if (!c || c.none || fig.dataset.photo) return;
-  const img = fig.querySelector('img');
-  if (!img) return;
-  const pic = new Image();
-  pic.alt = img.alt; pic.decoding = 'async'; pic.referrerPolicy = 'no-referrer';
-  pic.onload = () => {
-    img.replaceWith(pic); fig.dataset.photo = '1'; fig.classList.add('is-photo');
-    const cr = document.createElement('a');
-    cr.className = 'photo-credit'; cr.href = c.page; cr.target = '_blank'; cr.rel = 'noopener';
-    cr.textContent = `Photo: ${c.by || 'Wikimedia Commons'}${c.lic ? ' · ' + c.lic : ''}`;
-    fig.appendChild(cr);
-  };
-  pic.src = c.src;
-}
-
-let queue = new Set(), timer = null;
-function flush() {
-  timer = null;
-  const figs = [...queue]; queue = new Set();
-  const now = Date.now(), need = new Map();
-  figs.forEach((f) => { const cc = f.dataset.cc, c = cache[cc]; if (!c || now - c.t > TTL) need.set(cc, titleOf(cc)); });
-  const items = [...need].filter(([, t]) => t).map(([cc, title]) => ({ cc, title }));
-  const run = async () => { for (let i = 0; i < items.length; i += 40) { try { await fetchPhotos(items.slice(i, i + 40)); } catch { /* offline or blocked: keep illustrations */ } } };
-  run().then(() => figs.forEach(apply));
-}
-function watch(root) {
-  root.querySelectorAll?.('figure[data-cc]:not([data-photo])').forEach((f) => queue.add(f));
-  if (queue.size && !timer) timer = setTimeout(flush, 60);
-}
-export function startLandmarks() {
-  if (typeof MutationObserver === 'undefined' || typeof fetch === 'undefined') return;
-  watch(document);
-  new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && watch(n.matches?.('figure[data-cc]') ? n.parentNode || n : n)))).observe(document.body, { childList: true, subtree: true });
-}
-export const LANDMARK_TITLES = { ...CITY, ...LANDMARK };

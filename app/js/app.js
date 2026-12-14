@@ -1,7 +1,6 @@
 import { loadSession, state } from './api.js';
 import { $, $$, esc, errorBox, toast } from './ui.js';
 import { go } from './nav.js';
-import { startLandmarks } from './landmarks.js';
 import * as flights from './views/flights.js';
 import * as visa from './views/visa.js';
 import * as hotels from './views/hotels.js';
@@ -132,7 +131,7 @@ async function start() {
   connectivity();
   // Try a few times before giving up, so a brief network blip at launch doesn't strand the user
   for (let attempt = 1; ; attempt++) {
-    try { await loadSession(); try { startLandmarks(); } catch { /* pictures stay illustrated */ } break; } catch (e) {
+    try { await loadSession(); break; } catch (e) {
       if (attempt >= 3) {
         $('#view').innerHTML = `<div class="page narrow">${errorBox(e.message)}<button class="btn btn-primary" id="retry-start">Retry</button></div>`;
         $('#retry-start').onclick = () => location.reload();

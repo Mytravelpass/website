@@ -1,3 +1,4 @@
+import { countryPhotoUrl } from './landmarks.js';
 // Visuals for flights and hotels.
 // Airlines: a tail-fin badge with the airline code in a colour close to the airline's own. When the supplier sends
 // an official logo URL (offer.logoUrl or segment.logoUrl), that is shown instead.
@@ -150,8 +151,10 @@ export function countryPictureSrc(code) {
   return wrap((SCENE_BY_COUNTRY[c] || ((x) => genericCountry(c, x)))(r));
 }
 export function countryPicture(code, name, { cls = 'country-img' } = {}) {
-  // data-cc lets landmarks.js swap in a real landmark photograph once it has loaded
-  return `<figure class="${cls}" data-cc="${esc(String(code || '').toUpperCase())}" data-name="${esc(name || '')}"><img src="${esc(countryPictureSrc(code))}" alt="${esc(name || code)}" loading="lazy"></figure>`;
+  const photo = countryPhotoUrl(code);
+  if (!photo) return `<figure class="${cls}"><img src="${esc(countryPictureSrc(code))}" alt="${esc(name || code)}" loading="lazy"></figure>`;
+  // a real photograph; if it cannot load, the illustration takes its place
+  return `<figure class="${cls} is-photo"><img src="${esc(photo)}" srcset="${esc(countryPhotoUrl(code, 640))} 640w, ${esc(photo)} 1280w" sizes="(max-width: 700px) 100vw, 720px" alt="${esc(name || code)}" loading="lazy" decoding="async" data-fallback="${esc(countryPictureSrc(code))}"></figure>`;
 }
 
 // Excursions: a scene that matches what the excursion is (desert, water, mountains, culture, city)
@@ -173,8 +176,12 @@ export function tourPicture(t, countryCode, { cls = 'tour-img' } = {}) {
 if (typeof document !== 'undefined' && !window.__airLogoFallback) {
   window.__airLogoFallback = true;
   document.addEventListener('error', (e) => {
-    const img = e.target, box = img?.closest?.('.air-logo');
-    if (!box || img.tagName !== 'IMG') return;
+    const img = e.target;
+    if (img?.tagName !== 'IMG') return;
+    // a country photograph that cannot load is replaced by its illustration
+    if (img.dataset.fallback) { const f = img.dataset.fallback; img.removeAttribute('data-fallback'); img.removeAttribute('srcset'); img.src = f; img.closest('figure')?.classList.remove('is-photo'); return; }
+    const box = img.closest('.air-logo');
+    if (!box) return;
     box.outerHTML = airlineMarkBadge(box.dataset.code);
   }, true);
 }

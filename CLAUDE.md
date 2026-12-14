@@ -35,8 +35,9 @@
   for testing both use the public pics.avs.io service — replace with the supplier's logos or a signed-up service before launch),
   otherwise coloured airline badges (a logo that fails to load falls back to the badge), hotel photos from the supplier
   (Hotelbeds Content API, `hotel.images`) or original illustrations marked "Illustration", excursion scenes; country pictures
-  (visas, Make Your Tour, tour page) show a real landmark photograph from Wikipedia (`app/js/landmarks.js`: free-licensed lead
-  image only, photographer and licence credited, cached 30 days, the illustration stays if it fails). Never draw real airline or company logos.
+  (visas, Make Your Tour, tour page) show a hand-picked Unsplash photograph for every country and territory (`app/js/landmarks.js`,
+  `COUNTRY_PHOTO`; Unsplash License: free commercial use, no credit shown or required; never Unsplash+), with the illustration
+  as fallback if a photo fails. Before launch, consider hosting copies on our own server instead of linking to Unsplash. Never draw real airline or company logos.
 - Help Centre (`app/js/views/help.js`, `/help`): self-service answers only, no contact of any kind.
 - Ways to pay (home page): Visa, Mastercard, debit and credit cards, bank transfer. Brand is global: no Urdu, no local-wallet branding.
 - Currency selector (header): prices are charged in PKR; USD, GBP, EUR, AED and SAR are shown as approximations ("≈") at the
