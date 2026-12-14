@@ -6,7 +6,7 @@ import { icon } from '../icons.js';
 import { api } from '../api.js';
 import { $, esc, toast, crumbs } from '../ui.js';
 
-export const DESK = { whatsapp: '923335639369', phoneLabel: '+92 333 5639369', email: 'connect@mytravelpasss.com' };
+export const DESK = { whatsapp: '923335639369', email: 'connect@mytravelpasss.com' };
 
 const CABINS = { economy: 'Economy', premium_economy: 'Premium Economy', business: 'Business', first: 'First' };
 const LABELS = {
@@ -44,7 +44,7 @@ function render(view, { kind, back, backLabel, title, rows = [], intro }) {
       </div>
       <label class="field"><small>Anything else we should know? (optional)</small><textarea name="notes" rows="3" maxlength="600"></textarea></label>
       <button class="btn btn-primary btn-lg block" type="submit">${icon('chat', 'sm')} Send on WhatsApp</button>
-      <p class="muted small mt center">Prefer email? <a id="enq-mail" href="#">Send by email instead</a> · Or call ${esc(DESK.phoneLabel)}</p>
+      <p class="muted small mt center">Prefer email? <a id="enq-mail" href="#">Send by email instead</a></p>
     </form>
     <p class="muted small">Please do not send passport numbers or card details here. Our team will ask for documents securely when needed.</p>
   </div>`;

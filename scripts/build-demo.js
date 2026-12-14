@@ -105,7 +105,7 @@ function match(path) {`);
   page = page.replace('</head>', `  <style>${hide}</style>\n</head>`);
   page = page.replace(/(<div id="demo-banner"[^>]*>)[\s\S]*?(<\/div>)/, '$1Online booking is opening soon. Prices shown are indicative; our travel desk confirms availability and the final price on WhatsApp.$2');
   page = page.replace(/<a href="#\/account" class="account-btn"/, `${wa}\n    <a href="#/account" class="account-btn"`);
-  page = page.replace(/All payments are processed through secure channels;[^<]*/, 'Online booking and payment are opening soon.');
+  page = page.replace(/All payments are processed through secure channels;[^<]*/, 'Card payments by Mastercard open with online booking. Card details are never stored on our systems.');
   page = page.replace(/<title>[^<]*<\/title>/, '<title>My Travel Pass | Flights, Hotels, Tour Packages, Visa &amp; Insurance</title>');
   if (/<script(?![^>]*\bsrc=)[^>]*>/.test(page)) throw new Error('enquiry mode: inline <script> in index.html is blocked by the security policy; move it into a .js file');
   return page;

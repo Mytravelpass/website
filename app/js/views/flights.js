@@ -92,6 +92,17 @@ export async function home(view, _p, q) {
       <div><span class="fi">${icon('ticket')}</span><h4>Immediate Reservation</h4><p>Seats are reserved with the airline upon booking. The airline booking reference (PNR) is available under My Bookings.</p></div>
       <div><span class="fi">${icon('chat')}</span><h4>Customer Assistance</h4><p>Our travel desk provides assistance with changes, cancellations and refunds.</p></div>
     </section>
+
+    <section class="section pay-mc" aria-labelledby="pay-mc-title">
+      <div class="section-head"><h2 id="pay-mc-title">Pay With Mastercard</h2>${state.config?.enquiryMode ? '<span class="pill-soon">Opening with online booking</span>' : ''}</div>
+      <p class="muted pay-mc-lead">Pay for flights, hotels, tour packages, visas and insurance with your Mastercard credit or debit card, issued in Pakistan or abroad.</p>
+      <div class="pay-mc-grid">
+        <div><span class="fi">${icon('card')}</span><h4>Credit and Debit Cards</h4><p>Local and international Mastercard cards are accepted, with the total in Pakistani rupees shown before you pay.</p></div>
+        <div><span class="fi">${icon('lock')}</span><h4>Secure Payment Page</h4><p>Card details are entered on the bank's secure payment page and confirmed by your bank's one-time code. My Travel Pass never stores your card number.</p></div>
+        <div><span class="fi">${icon('calendar')}</span><h4>Instalment Plans</h4><p>Spread the cost of Umrah and holiday packages where your bank offers Mastercard instalments.</p></div>
+        <div><span class="fi">${icon('shield')}</span><h4>Protected Payments</h4><p>Payments are monitored for fraud, and any payment query is resolved quickly through your bank.</p></div>
+      </div>
+    </section>
   </div>`;
 
   const form = $('#search', view);

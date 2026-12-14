@@ -91,15 +91,16 @@ window.addEventListener('tp:auth', renderChrome);
 function renderFooter() {
   const sup = state.config?.support || {};
   $('#year').textContent = new Date().getFullYear();
-  const lines = [sup.phone && `<span>${esc(sup.phone)}</span>`, sup.whatsapp && `<a href="https://wa.me/${esc(sup.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">WhatsApp ${esc(sup.whatsapp)}</a>`, sup.email && `<span>${esc(sup.email)}</span>`].filter(Boolean);
-  const help = sup.whatsapp || sup.phone;
-  if (help) $('#subnav-help').textContent = `Helpline: ${help}`;
-  $('#footer-support').innerHTML = lines.join('') + (state.config?.agency?.hours ? `<span>${esc(state.config.agency.hours)}</span>` : '') || '<span>Assistance is available through your account page.</span>';
+  const wa = sup.whatsapp && `https://wa.me/${esc(sup.whatsapp.replace(/\D/g, ''))}`;
+  // Digital assistance only: no phone numbers or office address are shown
+  const lines = [wa && `<a href="${wa}" target="_blank" rel="noopener">Chat on WhatsApp</a>`, sup.email && `<a href="mailto:${esc(sup.email)}">${esc(sup.email)}</a>`].filter(Boolean);
+  $('#subnav-help').innerHTML = wa ? `Online assistance · <a href="${wa}" target="_blank" rel="noopener">Chat on WhatsApp</a>` : 'Online assistance';
+  $('#footer-support').innerHTML = lines.join('') || '<span>Assistance is available through your account page.</span>';
   // Registered business details (from the server settings) and the non-affiliation notice
   const ag = state.config?.agency || {};
   const name = state.config?.appName || 'My Travel Pass';
-  $('#footer-reg').innerHTML = [ag.name && `<strong>${esc(ag.name)}</strong>`, ag.address && `<span>${esc(ag.address)}</span>`, ag.licence && `<span>${esc(ag.licence)}</span>`].filter(Boolean).join('');
-  $('#footer-reg').hidden = !(ag.name || ag.address || ag.licence);
+  $('#footer-reg').innerHTML = [ag.name && `<strong>${esc(ag.name)}</strong>`, ag.licence && `<span>${esc(ag.licence)}</span>`].filter(Boolean).join('');
+  $('#footer-reg').hidden = !(ag.name || ag.licence);
   $('#footer-owner').textContent = ag.name || name;
   $('#footer-notice').innerHTML = `<strong>Important Notice:</strong> ${esc(name)} is a private travel agency. It is not a government website and is not affiliated with any embassy, consulate or government department. Visa decisions are made solely by the issuing authorities.`;
 }

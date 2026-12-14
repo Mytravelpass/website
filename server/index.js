@@ -30,8 +30,8 @@ require('./routes/admin-services')(router);
 router.get('/api/config', () => ({
   appName: config.appName,
   currency: config.currency,
-  support: config.support,
-  agency: config.agency,
+  support: { whatsapp: config.support.whatsapp, email: config.support.email }, // digital assistance only: no phone numbers
+  agency: { name: config.agency.name, licence: config.agency.licence }, // no office address on the app or website
   flightProvider: F.getProvider().name,
   demoMode: F.getProvider().demo,
   hotelProvider: H.info().name,

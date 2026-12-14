@@ -5,7 +5,7 @@ import { HOTEL_CITIES, mockHotelsFor, insDays, insAge, insPremium, insQuote, SAM
 
 const KEY = 'tp_demo_db_v2';
 // Contact and company details shown in the footer. The public website build (npm run site) fills these from demo/site.json.
-const SITE = { support: { phone: '+92 21 1234567', whatsapp: '+92 300 1234567', email: 'support@yourdomain.com' }, agency: { name: 'My Travel Pass', address: 'Office address appears here (set in .env)', hours: 'Monday to Saturday, 10:00 a.m. to 6:00 p.m. (PKT)', licence: 'Licence details appear here (set LICENCE_INFO in .env)' } };
+const SITE = { support: { whatsapp: '+92 300 1234567', email: 'support@yourdomain.com' }, agency: { name: 'My Travel Pass', licence: 'Licence details appear here (set LICENCE_INFO in .env)' } };
 // Tour Packages catalogue (same starting data as the server), visa services matched by country + type
 function tourSeed() {
   const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
