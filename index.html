@@ -7,6 +7,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QRwoT5+/um3h20nttmVFB2niPbB0AnDG4xfimvjY6bE='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>My Travel Pass | Flights, Visas, Hotels, Hajj &amp; Umrah | Karachi</title>
 <meta name="description" content="My Travel Pass (SMC-Private) Limited, a Karachi-based travel company offering air tickets, visas, hotels, tours, and Hajj and Umrah packages.">
@@ -181,7 +183,7 @@
       <a href="#about">About</a>
       <a href="#contact" class="btn btn-red">Get a Quote</a>
     </nav>
-    <button class="burger" aria-label="Open menu" onclick="document.getElementById('menu').classList.toggle('open')"><span></span><span></span><span></span></button>
+    <button class="burger" aria-label="Open menu" id="burger"><span></span><span></span><span></span></button>
   </div>
 </header>
 
@@ -311,7 +313,7 @@
         <li>Airport and intercity transport</li>
         <li>Ziyarat tours and group guidance</li>
       </ul>
-      <a href="#contact" class="btn btn-red" onclick="document.getElementById('service').value='Hajj / Umrah'">Ask for an Umrah Package</a>
+      <a href="#contact" class="btn btn-red" id="umrahBtn">Ask for an Umrah Package</a>
     </div>
   </div>
 </section>
@@ -466,6 +468,12 @@
     const v = id => document.getElementById(id).value;
     openWA(`Assalam o Alaikum, my name is ${v("name")} (${v("phone")}).\nService: ${v("service")}\n${v("msg")}`);
   });
+
+  // Mobile menu toggle
+  document.getElementById("burger").addEventListener("click", () => document.getElementById("menu").classList.toggle("open"));
+
+  // Umrah button preselects the service
+  document.getElementById("umrahBtn").addEventListener("click", () => { document.getElementById("service").value = "Hajj / Umrah"; });
 
   // Close mobile menu after clicking a link
   document.querySelectorAll("#menu a").forEach(a => a.addEventListener("click", () => document.getElementById("menu").classList.remove("open")));
