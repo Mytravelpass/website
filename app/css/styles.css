@@ -2360,3 +2360,4 @@ html, body, .page, main { background: #FFFFFF !important; }
 .hero.hero-travel .hero-inner { padding: 52px 0 52px; }
 .hero.hero-travel:has(+ .page-overlap) .hero-inner { padding-bottom: 118px; }
 @media (max-width: 640px) { .features > div, .pay-mc-grid > div { padding: 16px !important; } .page-overlap > .search-card { padding: 16px !important; } }
+.page.page-overlap, main.page, #app > .page { background: transparent !important; }
