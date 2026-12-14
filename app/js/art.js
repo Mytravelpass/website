@@ -4,6 +4,7 @@
 // Hotels: real photos from the supplier (hotel.images, e.g. the Hotelbeds Content API). Hotels without photos
 // (the sample hotels on the preview website) get an original illustration, marked as such.
 import { esc } from './ui.js';
+import { state } from './api.js';
 
 const AIRLINE_COLOURS = {
   EK: '#C8102E', QR: '#5C0632', EY: '#8C6D3F', TK: '#C70A0C', PK: '#00684A', FZ: '#1C4F8C', SV: '#00573F', G9: '#D7262F',
@@ -15,7 +16,9 @@ const svgUri = (svg) => `data:image/svg+xml,${encodeURIComponent(svg.replace(/\s
 
 export function airlineMark(code, { logoUrl = '', name = '' } = {}) {
   const c = String(code || '').toUpperCase().slice(0, 3);
-  if (logoUrl) return `<span class="air-mark air-logo"><img src="${esc(logoUrl)}" alt="${esc(name || c)}" loading="lazy"></span>`;
+  const pattern = state.config?.airlineLogoUrl;
+  if (!logoUrl && pattern && /^[A-Z0-9]{2,3}$/.test(c)) logoUrl = pattern.replace('{code}', c);
+  if (logoUrl) return `<span class="air-mark air-logo" data-code="${esc(c)}"><img src="${esc(logoUrl)}" alt="${esc(name || c)}" loading="lazy"></span>`;
   const col = AIRLINE_COLOURS[c] || `hsl(${hash(c) % 360} 55% 32%)`;
   return `<span class="air-mark" style="--air:${col}" aria-label="${esc(name || c)}"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M27 4 L36 4 L22 36 L9 36 Z" fill="rgba(255,255,255,.16)"/></svg><b>${esc(c)}</b></span>`;
 }
@@ -161,4 +164,18 @@ export function tourPictureSrc(t, countryCode) {
 }
 export function tourPicture(t, countryCode, { cls = 'tour-img' } = {}) {
   return `<figure class="${cls}"><img src="${esc(tourPictureSrc(t, countryCode))}" alt="${esc(t.name)}" loading="lazy"></figure>`;
+}
+
+// A logo that fails to load falls back to the airline badge
+if (typeof document !== 'undefined' && !window.__airLogoFallback) {
+  window.__airLogoFallback = true;
+  document.addEventListener('error', (e) => {
+    const img = e.target, box = img?.closest?.('.air-logo');
+    if (!box || img.tagName !== 'IMG') return;
+    box.outerHTML = airlineMarkBadge(box.dataset.code);
+  }, true);
+}
+function airlineMarkBadge(code) {
+  const c = String(code || '').toUpperCase().slice(0, 3), col = AIRLINE_COLOURS[c] || `hsl(${hash(c) % 360} 55% 32%)`;
+  return `<span class="air-mark" style="--air:${col}"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M27 4 L36 4 L22 36 L9 36 Z" fill="rgba(255,255,255,.16)"/></svg><b>${esc(c)}</b></span>`;
 }

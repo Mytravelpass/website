@@ -232,7 +232,7 @@ const METHOD_INFO = {
 };
 const iget = (id) => { const sec = INTEGRATIONS.find((x) => x.id === id); const saved = (db.integ || {})[id] || {}; return Object.fromEntries(sec.fields.map((f) => [f.key, saved[f.key] !== undefined && saved[f.key] !== '' ? saved[f.key] : f.def || ''])); };
 const enabledMethods = () => String(iget('payments').methods).split(',').filter((m) => METHOD_INFO[m]).map((m) => METHOD_INFO[m]);
-on('GET', '/api/config', () => ({ appName: 'My Travel Pass', currency: 'PKR', support: SITE.support, agency: SITE.agency, flightProvider: 'mock', demoMode: true, hotelProvider: 'mock', hotelDemo: true, paymentMethods: enabledMethods() }));
+on('GET', '/api/config', () => ({ appName: 'My Travel Pass', currency: 'PKR', support: SITE.support, agency: SITE.agency, airlineLogoUrl: SITE.airlineLogoUrl || '', flightProvider: 'mock', demoMode: true, hotelProvider: 'mock', hotelDemo: true, paymentMethods: enabledMethods() }));
 on('GET', '/api/me', (c) => ({ user: pub(c.user) }));
 on('POST', '/api/auth/register', (c) => {
   const b = c.body; const email = String(b.email || '').trim().toLowerCase();

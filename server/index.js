@@ -37,6 +37,7 @@ router.get('/api/config', () => ({
   hotelProvider: H.info().name,
   hotelDemo: H.info().demo,
   paymentMethods: P.enabled().map((m) => m.info()),
+  airlineLogoUrl: require('./lib/integrations').get('flights').airlineLogoUrl || '', // licensed airline-logo service, if set
 }));
 router.get('/api/health', () => ({ ok: true, time: new Date().toISOString() }));
 

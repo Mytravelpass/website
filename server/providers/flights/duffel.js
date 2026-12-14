@@ -84,6 +84,7 @@ function toOffer(o, q) {
       cabin: CABIN_BACK[g.passengers?.[0]?.cabin_class] || q.cabin,
       bookingClass: g.passengers?.[0]?.fare_basis_code,
       aircraft: g.aircraft?.name,
+      logoUrl: g.marketing_carrier?.logo_symbol_url || undefined, // the airline's official logo, as sent by Duffel
     }));
     const first = segs[0] || {}, last = segs[segs.length - 1] || {};
     return { origin: first.origin, destination: last.destination, departAt: first.departAt, arriveAt: last.arriveAt, durationMin: minutes(sl.duration) || segs.reduce((s, x) => s + x.durationMin, 0), stops: Math.max(0, segs.length - 1), segments: segs };
@@ -93,6 +94,7 @@ function toOffer(o, q) {
     id: crypto.randomUUID(),
     provider: 'duffel',
     validatingCarrier: o.owner?.iata_code,
+    logoUrl: o.owner?.logo_symbol_url || undefined,
     price: { base: num(o.base_amount) || total - tax, taxes: tax, total, currency: o.total_currency },
     slices,
     baggage: bagText(o.slices?.[0]?.segments?.[0]),

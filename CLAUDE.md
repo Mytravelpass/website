@@ -29,7 +29,9 @@
   30 minutes from booking (`payBy` in the booking views); the booking pages and My Bookings count down, and payment
   is refused after it (prices released). Flight bookings count down to the airline time limit. Search results and
   composed tours are still held for 30 minutes on the server (`heldUntil`), but no clock is shown while browsing.
-- Pictures (`app/js/art.js`): airline badges (or the supplier's logo URL), hotel photos from the supplier
+- Pictures (`app/js/art.js`): airline logos from the supplier (Duffel `logo_symbol_url` → `logoUrl`) or from a licensed
+  logo service set in Admin › Integrations › Flights (`airlineLogoUrl`, `{code}` pattern; website: `demo/site.json`),
+  otherwise coloured airline badges (a logo that fails to load falls back to the badge), hotel photos from the supplier
   (Hotelbeds Content API, `hotel.images`) or original illustrations marked "Illustration", country and excursion
   scenes for visas, Make Your Tour and the tour page. Never draw real airline or company logos.
 - Design: the final layer of `app/css/styles.css` ("SLEEK FINISH") sets the look. Add new styles there
