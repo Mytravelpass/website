@@ -150,7 +150,8 @@ export function countryPictureSrc(code) {
   return wrap((SCENE_BY_COUNTRY[c] || ((x) => genericCountry(c, x)))(r));
 }
 export function countryPicture(code, name, { cls = 'country-img' } = {}) {
-  return `<figure class="${cls}"><img src="${esc(countryPictureSrc(code))}" alt="${esc(name || code)}" loading="lazy"></figure>`;
+  // data-cc lets landmarks.js swap in a real landmark photograph once it has loaded
+  return `<figure class="${cls}" data-cc="${esc(String(code || '').toUpperCase())}" data-name="${esc(name || '')}"><img src="${esc(countryPictureSrc(code))}" alt="${esc(name || code)}" loading="lazy"></figure>`;
 }
 
 // Excursions: a scene that matches what the excursion is (desert, water, mountains, culture, city)
