@@ -23,7 +23,6 @@ const routes = [
   ['/hotels/results', hotels.results, 'hotels'],
   ['/hotel/:id', hotels.detail, 'hotels'],
   ['/hotel-rate/:id', hotels.review, 'hotels'],
-  ['/hotel-request', hotels.request, 'hotels'],
   ['/hotel-booking/:ref', hotels.booking, 'trips'],
   ['/packages', tourBuilder.home, 'packages'],
   ['/packages/build', tourBuilder.build, 'packages'],
@@ -90,13 +89,8 @@ function renderChrome() {
 window.addEventListener('tp:auth', renderChrome);
 
 function renderFooter() {
-  const sup = state.config?.support || {};
   $('#year').textContent = new Date().getFullYear();
-  const wa = sup.whatsapp && `https://wa.me/${esc(sup.whatsapp.replace(/\D/g, ''))}`;
-  // Digital assistance only: no phone numbers or office address are shown
-  const lines = [wa && `<a href="${wa}" target="_blank" rel="noopener">Chat on WhatsApp</a>`, sup.email && `<a href="mailto:${esc(sup.email)}">${esc(sup.email)}</a>`].filter(Boolean);
-  $('#subnav-help').innerHTML = wa ? `Online assistance · <a href="${wa}" target="_blank" rel="noopener">Chat on WhatsApp</a>` : sup.email ? `Online assistance · <a href="mailto:${esc(sup.email)}">${esc(sup.email)}</a>` : 'Online assistance';
-  $('#footer-support').innerHTML = lines.join('') || '<span>Assistance is available through your account page.</span>';
+  // No contact channels (email, WhatsApp, phone) or office address are shown anywhere in the app or on the website
   // Registered business details (from the server settings) and the non-affiliation notice
   const ag = state.config?.agency || {};
   const name = state.config?.appName || 'My Travel Pass';

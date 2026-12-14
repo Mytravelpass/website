@@ -5,7 +5,7 @@ import { pkConveyance, pkCompose, pkVaccines, pkLayoverOk, HOTEL_CITIES, mockHot
 
 const KEY = 'tp_demo_db_v2';
 // Contact and company details shown in the footer. The public website build (npm run site) fills these from demo/site.json.
-const SITE = { support: { whatsapp: '+92 300 1234567', email: 'support@yourdomain.com' }, agency: { name: 'My Travel Pass', licence: 'Licence details appear here (set LICENCE_INFO in .env)' } };
+const SITE = { support: {}, agency: { name: 'My Travel Pass', licence: 'Licence details appear here (set LICENCE_INFO in .env)' } };
 // Tour Packages catalogue (same starting data as the server), visa services matched by country + type
 function tourSeed() {
   const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -462,7 +462,7 @@ on('POST', '/api/hotels/search', (c) => {
   if (!b.checkIn || b.checkIn < today()) fail(400, 'Please select a check-in date from today onwards.');
   if (!b.checkOut || b.checkOut <= b.checkIn) fail(400, 'The check-out date must be after the check-in date.');
   const nights = nightsOf(b.checkIn, b.checkOut);
-  if (nights > 30) fail(400, 'A maximum stay of thirty (30) nights may be reserved online. Please submit a Hotel Reservation Request for longer stays.');
+  if (nights > 30) fail(400, 'A maximum stay of thirty (30) nights can be reserved at a time. For a longer stay, please make a second reservation.');
   const q = { city: cityInfo.code, cityInfo, checkIn: b.checkIn, checkOut: b.checkOut, nights, rooms: Math.min(4, Math.max(1, Number(b.rooms) || 1)), adults: Math.min(4, Math.max(1, Number(b.adults) || 2)), children: Math.min(3, Math.max(0, Number(b.children) || 0)) };
   q.childAges = (b.childAges || []).map(Number).slice(0, q.children);
   const list = mockHotelsFor(cityInfo, q, today()).map((h) => {

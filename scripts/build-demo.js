@@ -92,10 +92,7 @@ export async function api(path, { method = 'GET', body } = {}) {
     ['views/flights.js', /<h4>Immediate Reservation<\/h4><p>[^<]*<\/p>/, '<h4>All Major Airlines</h4><p>Domestic and international flights on all major airlines, with fare options to suit every budget.</p>'],
     ['views/hotels.js', /<h4>Secure Payment Processing<\/h4><p>[^<]*<\/p>/, '<h4>Clear Room Rates</h4><p>See room types, meal plans and cancellation terms with the full price before you choose.</p>'],
     ['views/hotels.js', /<p>Reservations are confirmed with the hotel upon receipt of payment\.[^<]*<\/p>/, '<p>Once you book, the reservation is confirmed with the hotel and the voucher is sent to you.</p>'],
-    // No request or quotation forms on the public website
-    ['views/hotels.js', /\s*<section class="section">\s*<div class="card request-card">[\s\S]*?<\/section>/, ''],
     ['views/insurance.js', /is issued after payment and is available under My Bookings/, 'is issued once the policy is confirmed'],
-    ['views/requirements.js', /href="#\/account">Contact Details →/, 'href="mailto:connect@mytravelpasss.com">Email Our Travel Desk →'],
     ['views/visa.js', /<a class="\$\{tab === 'mine' \? 'on' : ''\}" href="#\/visa\?tab=mine">Application Status<\/a>/, ''],
   ];
   for (const [f, a, b] of words) patch(js(f), a, b, false);

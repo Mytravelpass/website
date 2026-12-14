@@ -1994,3 +1994,5 @@ button.dest-item:hover { border-color: var(--navy); }
   .tb-opt .tb-radio, .tb-opt .tb-box { margin-top: 2px; }
   .tb-opt-price { grid-column: 2; text-align: left; }
 }
+/* footer: brand plus two link columns (no contact column) */
+@media (min-width: 760px) { .footer-inner { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); } }

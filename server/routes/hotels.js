@@ -39,7 +39,7 @@ function parseQuery(b) {
   if (!isDate(b.checkIn) || b.checkIn < todayISO()) fail(400, 'Please select a check-in date from today onwards.');
   if (!isDate(b.checkOut) || b.checkOut <= b.checkIn) fail(400, 'The check-out date must be after the check-in date.');
   const nights = nightsBetween(b.checkIn, b.checkOut);
-  if (nights > 30) fail(400, 'A maximum stay of thirty (30) nights may be reserved online. Please submit a Hotel Reservation Request for longer stays.');
+  if (nights > 30) fail(400, 'A maximum stay of thirty (30) nights can be reserved at a time. For a longer stay, please make a second reservation.');
   const q = {
     city: cityInfo.code, cityInfo, checkIn: b.checkIn, checkOut: b.checkOut, nights,
     rooms: int(b.rooms ?? 1, 'Rooms', { min: 1, max: 4 }),

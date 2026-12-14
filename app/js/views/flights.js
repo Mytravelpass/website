@@ -90,7 +90,7 @@ export async function home(view, _p, q) {
     <section class="section features">
       <div><span class="fi">${icon('lock')}</span><h4>Secure Payment Processing</h4><p>Payments may be made by card or bank transfer. Card details are entered on a secure payment page and are not stored by My Travel Pass.</p></div>
       <div><span class="fi">${icon('ticket')}</span><h4>Immediate Reservation</h4><p>Seats are reserved with the airline upon booking. The airline booking reference (PNR) is available under My Bookings.</p></div>
-      <div><span class="fi">${icon('chat')}</span><h4>Customer Assistance</h4><p>Our travel desk provides assistance with changes, cancellations and refunds.</p></div>
+      <div><span class="fi">${icon('doc')}</span><h4>Clear Fare Rules</h4><p>Baggage, change and refund conditions are shown with every fare before you book.</p></div>
     </section>
 
     <section class="section pay-mc" aria-labelledby="pay-mc-title">

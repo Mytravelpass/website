@@ -51,9 +51,6 @@ export async function page(view) {
       <button class="menu-item" id="edit"><span class="mi mi-gray">${icon('person')}</span>Personal Information<span class="chev">›</span></button>
       <button class="menu-item" id="pw"><span class="mi mi-orange">${icon('key')}</span>Change Password<span class="chev">›</span></button>
     </div>
-    ${(sup.whatsapp || sup.email) ? `<div class="card menu"><h4 class="menu-title">Assistance</h4>
-      ${sup.whatsapp ? `<a class="menu-item" href="https://wa.me/${esc(sup.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener"><span class="mi mi-green">${icon('chat')}</span>WhatsApp<span class="chev">›</span></a>` : ''}
-      ${sup.email ? `<a class="menu-item" href="mailto:${esc(sup.email)}"><span class="mi mi-blue">${icon('mail')}</span>${esc(sup.email)}<span class="chev">›</span></a>` : ''}</div>` : ''}
     <div class="card menu">
       <a class="menu-item" href="privacy.html" target="_blank"><span class="mi mi-gray">${icon('doc')}</span>Privacy Policy<span class="chev">›</span></a>
       <button class="menu-item" id="logout"><span class="mi mi-gray">${icon('logout')}</span>Log Out</button>

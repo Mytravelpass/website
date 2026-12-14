@@ -53,18 +53,11 @@ export async function home(view) {
         <span class="r-go">View Hotels<span aria-hidden="true">→</span></span></button>`).join('')}</div>
     </section>
 
-    <section class="section">
-      <div class="card request-card">
-        <span class="fi">${icon('chat')}</span>
-        <div><h3>Hotel Reservation Request</h3><p>Unable to find a specific hotel, or require a group or long-stay reservation? Submit a request and our Reservations Desk will issue a quotation, which may then be paid online.</p></div>
-        <a class="btn btn-ghost" href="#/hotel-request">Submit a Request</a>
-      </div>
-    </section>
 
     <section class="section features">
       <div><span class="fi">${icon('lock')}</span><h4>Secure Payment Processing</h4><p>Payments may be made by card or bank transfer. Card details are entered on a secure payment page and are not stored by My Travel Pass.</p></div>
       <div><span class="fi">${icon('check')}</span><h4>Confirmed Reservations</h4><p>Reservations are confirmed with the hotel upon receipt of payment. The hotel confirmation number and voucher are provided under My Bookings.</p></div>
-      <div><span class="fi">${icon('chat')}</span><h4>Customer Assistance</h4><p>Our Reservations Desk provides assistance with amendments, cancellations and special requests.</p></div>
+      <div><span class="fi">${icon('doc')}</span><h4>Cancellation Terms Up Front</h4><p>Every room shows whether it can be cancelled free of charge, and until when, before you choose.</p></div>
     </section>
   </div>`;
 
@@ -96,15 +89,14 @@ export async function home(view) {
     e.preventDefault();
     if (!s.checkIn || !s.checkOut) return toast('Please select the check-in and check-out dates.', 'error');
     if (s.checkOut <= s.checkIn) return toast('The check-out date must be after the check-in date.', 'error');
-    if (nightsBetween(s.checkIn, s.checkOut) > 30) return toast('A maximum stay of thirty (30) nights may be reserved online. Please submit a Hotel Reservation Request for longer stays.', 'error');
+    if (nightsBetween(s.checkIn, s.checkOut) > 30) return toast('A maximum stay of thirty (30) nights can be reserved at a time. For a longer stay, please make a second reservation.', 'error');
     save(s);
     go(`/hotels/results?${toQuery(s)}`);
   });
 }
 
 function pickCity(onPick) {
-  const s = sheet(`<h3>Select Destination</h3><input class="input" type="search" placeholder="Enter city or country" aria-label="Search destinations"><div class="airport-list"></div>
-    <p class="muted small mt">Destination not listed? <a href="#/hotel-request">Submit a Hotel Reservation Request</a>.</p>`);
+  const s = sheet(`<h3>Select Destination</h3><input class="input" type="search" placeholder="Enter city or country" aria-label="Search destinations"><div class="airport-list"></div>`);
   const input = $('input', s.el), list = $('.airport-list', s.el);
   let t, seq = 0;
   const search = async () => {
@@ -129,7 +121,7 @@ function occupancySheet(s, onDone) {
   const ages = () => Array.from({ length: s.children }, (_, i) => `<label class="field"><small>Age of Child ${i + 1}</small><select data-age="${i}">${Array.from({ length: 18 }, (_, a) => `<option value="${a}" ${Number(s.childAges[i] ?? 8) === a ? 'selected' : ''}>${a} year${a === 1 ? '' : 's'}</option>`).join('')}</select></label>`).join('');
   const sh = sheet(`<h3>Rooms & Guests</h3>${row('rooms', 'Rooms', 'Maximum 4 rooms')}${row('adults', 'Adults per room', '18+ years')}${row('children', 'Children per room', '0–17 years')}
     <div class="grid-2 mt" id="ages">${ages()}</div>
-    <p class="muted small">The same occupancy applies to each room. For different room combinations, please submit a Hotel Reservation Request.</p>
+    <p class="muted small">The same occupancy applies to each room. For different room combinations, please make a separate reservation for each.</p>
     <button class="btn btn-primary block mt" data-done>Confirm</button>`, { onClose: onDone });
   const limits = { rooms: [1, 4], adults: [1, 4], children: [0, 3] };
   sh.el.addEventListener('click', (e) => {
@@ -217,7 +209,7 @@ export async function results(view, _p, params, alive) {
     list = [...list].sort(sort === 'stars' ? (a, b) => b.stars - a.stars || a.minPrice - b.minPrice : sort === 'dist' ? (a, b) => (a.distanceMeters ?? 1e9) - (b.distanceMeters ?? 1e9) : (a, b) => a.minPrice - b.minPrice);
     $('#hlist', view).innerHTML = list.length
       ? `<p class="muted small">${list.length} propert${list.length > 1 ? 'ies' : 'y'} found. All rates are inclusive of applicable taxes and charges.</p>${list.map((h) => hotelCard(h, nights)).join('')}`
-      : empty('No Hotels Available', hotels.length ? 'No hotels match the selected filters. Please revise the filters.' : 'No availability was found for the selected dates. Please revise the dates or submit a Hotel Reservation Request.', '<a class="btn btn-primary" href="#/hotel-request">Submit a Request</a>', 'hotel');
+      : empty('No Hotels Available', hotels.length ? 'No hotels match the selected filters. Please revise the filters.' : 'No availability was found for the selected dates. Please revise the dates or submit a Hotel Reservation Request.', 'hotel');
   };
   draw();
   $('#hsort', view).addEventListener('click', (e) => {
