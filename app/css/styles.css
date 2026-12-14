@@ -2361,3 +2361,28 @@ html, body, .page, main { background: #FFFFFF !important; }
 .hero.hero-travel:has(+ .page-overlap) .hero-inner { padding-bottom: 118px; }
 @media (max-width: 640px) { .features > div, .pay-mc-grid > div { padding: 16px !important; } .page-overlap > .search-card { padding: 16px !important; } }
 .page.page-overlap, main.page, #app > .page { background: transparent !important; }
+
+/* ===== VISIBLE EDGES + NAVY =====
+   The title band is an inset panel with rounded corners; boxes have a crisp outline and generous corners.
+   All blues are the logo's dark navy family. */
+:root, :root[data-theme=dark], :root[data-theme=light] {
+  --sky: #1E3A66; --sky-soft: #EEF2F8; --horizon: #0E2B52;
+  --r-card: 28px; --r-inner: 16px;
+  --edge: 0 0 0 1px #DCE3ED, 0 1px 2px rgba(10, 35, 66, .05), 0 8px 24px -12px rgba(10, 35, 66, .16);
+  --edge-hover: 0 0 0 1px #C9D3E1, 0 2px 4px rgba(10, 35, 66, .06), 0 18px 40px -16px rgba(10, 35, 66, .26);
+}
+/* title band: dark navy, inset, rounded */
+.hero.hero-travel { background: linear-gradient(180deg, #071A33 0%, #0A2342 60%, #0E2B52 100%) !important;
+  margin: 12px 12px 0 !important; border-radius: 32px; }
+.hero.hero-travel::after { border-radius: inherit; }
+.hero.hero-travel::before { border-radius: inherit; }
+.demo-banner { background: #071A33 !important; }
+@media (max-width: 640px) { .hero.hero-travel { margin: 8px 8px 0 !important; border-radius: 24px; } }
+@supports (corner-shape: squircle) { .hero.hero-travel { corner-shape: squircle; border-radius: 56px; } }
+
+/* boxes: crisp outline, generous corners */
+.card, .offer, .tb-hotel, .pay-mc-grid > div, .how-steps li, .dest-item, .features > div, .routes, .footer-notice, .tb-steps, .tb-opt, .visa-group, .hotel-card { border-radius: var(--r-card) !important; box-shadow: var(--edge) !important; }
+.search-card .field input, .search-card .field select, .search-card .field-btn, .search-card .leg, .field input, .field select, .field textarea { border-radius: var(--r-inner) !important; box-shadow: inset 0 0 0 1px #E1E7F0; }
+.field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible, .field-btn:focus-visible { border-color: var(--night); box-shadow: 0 0 0 1px var(--night), 0 0 0 4px rgba(10, 35, 66, .12) !important; }
+.tb-opt.sel, .tb-hotel.sel, .tb-flight.sel .card.offer { box-shadow: 0 0 0 2px var(--night), 0 10px 30px -14px rgba(10, 35, 66, .35) !important; }
+.route .r-codes { color: #4A6081; }
