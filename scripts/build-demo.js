@@ -66,7 +66,7 @@ function enquiryMode(page) {
   patch(js('app.js'), 'function match(path) {', `// Public website: every search, result and booking page works as it will with live supplier APIs
 // (sample data). Only the final step (creating a booking or paying) is held until online booking opens.
 {
-  const keep = new Set(['/', '/flights', '/flight/:id', '/hotels', '/hotels/results', '/hotel/:id', '/hotel-rate/:id', '/hotel-request',
+  const keep = new Set(['/', '/flights', '/flight/:id', '/hotels', '/hotels/results', '/hotel/:id', '/hotel-rate/:id',
     '/packages', '/packages/results', '/package/:id', '/insurance', '/insurance/buy', '/requirements', '/visa', '/visa/:id', '/visa/:id/apply']);
   for (let i = routes.length - 1; i >= 0; i--) if (!keep.has(routes[i][0])) routes.splice(i, 1);
 }
@@ -91,7 +91,9 @@ export async function api(path, { method = 'GET', body } = {}) {
     ['views/flights.js', /<h4>Secure Payment Processing<\/h4><p>[^<]*<\/p>/, '<h4>Fares Side by Side</h4><p>Compare fares, timings, stops and baggage across airlines and choose the option that suits you.</p>'],
     ['views/flights.js', /<h4>Immediate Reservation<\/h4><p>[^<]*<\/p>/, '<h4>All Major Airlines</h4><p>Domestic and international flights on all major airlines, with fare options to suit every budget.</p>'],
     ['views/hotels.js', /<h4>Secure Payment Processing<\/h4><p>[^<]*<\/p>/, '<h4>Clear Room Rates</h4><p>See room types, meal plans and cancellation terms with the full price before you choose.</p>'],
-    ['views/hotels.js', /<p>Reservations are confirmed with the hotel upon receipt of payment\.[^<]*<\/p>/, '<p>Once you accept a quotation, the reservation is confirmed with the hotel and the voucher is sent to you.</p>'],
+    ['views/hotels.js', /<p>Reservations are confirmed with the hotel upon receipt of payment\.[^<]*<\/p>/, '<p>Once you book, the reservation is confirmed with the hotel and the voucher is sent to you.</p>'],
+    // No request or quotation forms on the public website
+    ['views/hotels.js', /\s*<section class="section">\s*<div class="card request-card">[\s\S]*?<\/section>/, ''],
     ['views/insurance.js', /is issued after payment and is available under My Bookings/, 'is issued once the policy is confirmed'],
     ['views/requirements.js', /href="#\/account">Contact Details →/, 'href="mailto:connect@mytravelpasss.com">Email Our Travel Desk →'],
     ['views/visa.js', /<a class="\$\{tab === 'mine' \? 'on' : ''\}" href="#\/visa\?tab=mine">Application Status<\/a>/, ''],

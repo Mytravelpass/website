@@ -1872,3 +1872,8 @@ a.offer:hover, a.trip:hover, .pkg-card:hover { border-color: var(--hair); box-sh
 /* Itinerary: overnight line under each day */
 .itin-night { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 13px; color: var(--label-2); }
 .itin-night .ic { width: 15px; height: 15px; flex: none; }
+
+/* Label and value rows: the label never runs into the value on small screens */
+.kv { gap: 16px; }
+.kv > span:first-child { flex: none; max-width: 45%; }
+.kv > span:last-child, .kv > strong:last-child { text-align: right; min-width: 0; }

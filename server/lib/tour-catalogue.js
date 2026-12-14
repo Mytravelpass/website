@@ -17,7 +17,7 @@
 
 const TOUR_TIERS = [
   { key: 'economy', label: 'Economy', rank: 1, hotel: 'Budget hotel (2 to 3 star)', note: 'Lowest available fares and budget accommodation with essential transfers.' },
-  { key: 'standard', label: 'Standard', rank: 2, hotel: '3-star hotel', note: '3-star accommodation with breakfast where available, plus principal sightseeing.' },
+  { key: 'standard', label: 'Standard', rank: 2, hotel: '3-star hotel', note: '3-star accommodation and the principal sightseeing.' },
   { key: 'superior', label: 'Superior', rank: 3, hotel: '4-star hotel', note: '4-star accommodation, preferred flight timings and additional excursions.' },
   { key: 'premium', label: 'Premium', rank: 4, hotel: '5-star hotel', note: '5-star accommodation, the most direct flights and the full excursion programme.' },
 ];
