@@ -1,0 +1,8 @@
+node_modules/
+.env
+data/
+ios/App/App/public/
+android/app/src/main/assets/public/
+*.log
+dist-demo/
+dist-site/

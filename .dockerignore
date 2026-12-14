@@ -1,0 +1,13 @@
+node_modules
+data
+.env
+ios
+android
+tests
+*.zip
+demo
+dist-demo
+scripts
+.github
+*.md
+dist-site

@@ -1,0 +1,28 @@
+# Start:   docker compose up -d
+# Update:  docker compose up -d --build
+# Logs:    docker compose logs -f
+services:
+  app:
+    build: .
+    restart: unless-stopped          # comes back automatically after crashes and reboots
+    env_file: .env
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data             # database + uploaded documents live here: back this folder up
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  # Optional: HTTPS for a physical/office server without opening ports (Cloudflare Tunnel).
+  # 1) Create a tunnel in Cloudflare Zero Trust, copy its token into .env as CLOUDFLARE_TUNNEL_TOKEN
+  # 2) Point the tunnel's public hostname to http://app:3000
+  # 3) Start with:  docker compose --profile tunnel up -d
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on: [app]

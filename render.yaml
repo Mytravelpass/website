@@ -1,0 +1,46 @@
+# The real website with its server, database and staff Admin panel, hosted on Render and updated
+# automatically from this GitHub repository. In Render: New › Blueprint › select this repository.
+# Fill in the values marked "sync: false" when Render asks. Cost: Starter plan plus a 1 GB disk.
+services:
+  - type: web
+    name: my-travel-pass
+    runtime: node
+    plan: starter
+    region: singapore
+    buildCommand: npm test
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    disk:
+      name: data
+      mountPath: /var/data        # database and uploaded documents: kept between deployments
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /var/data
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: APP_URL
+        sync: false               # e.g. https://app.mytravelpasss.com
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: COMPANY_NAME
+        value: My Travel Pass (SMC-Private) Limited
+      - key: COMPANY_ADDRESS
+        value: House No B-100, Street No 14, Block N, North Nazimabad, Karachi, Sindh, Pakistan
+      - key: LICENCE_INFO
+        value: SECP CUIN 0371040 · NTN K785743
+      - key: SUPPORT_PHONE
+        value: "+92 333 5639369"
+      - key: SUPPORT_WHATSAPP
+        value: "+92 333 5639369"
+      - key: SUPPORT_EMAIL
+        value: connect@mytravelpasss.com
+      - key: PAYMENT_METHODS
+        value: bank_transfer

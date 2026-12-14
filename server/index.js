@@ -1,0 +1,153 @@
+'use strict';
+// Travel Pass API + web app server. Start with: npm start
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+const crypto = require('crypto');
+const config = require('./config');
+const { Router, HttpError, readBody, parseCookies, sendJson } = require('./lib/http');
+const { readToken } = require('./lib/auth');
+const { seed } = require('./seed');
+const F = require('./providers/flights');
+const H = require('./providers/hotels');
+const P = require('./providers/payments');
+
+seed();
+
+const router = new Router();
+const HANDLED = Symbol('handled');
+require('./routes/auth')(router);
+require('./routes/flights')(router);
+require('./routes/visa')(router);
+require('./routes/hotels')(router);
+require('./routes/insurance')(router);
+require('./routes/packages')(router);
+require('./routes/payments')(router);
+require('./routes/admin')(router);
+require('./routes/admin-services')(router);
+
+router.get('/api/config', () => ({
+  appName: config.appName,
+  currency: config.currency,
+  support: config.support,
+  agency: config.agency,
+  flightProvider: F.getProvider().name,
+  demoMode: F.getProvider().demo,
+  hotelProvider: H.info().name,
+  hotelDemo: H.info().demo,
+  paymentMethods: P.enabled().map((m) => m.info()),
+}));
+router.get('/api/health', () => ({ ok: true, time: new Date().toISOString() }));
+
+// ---- static web app (the same files are packaged into the iOS/Android apps) ----
+const APP_DIR = path.join(config.root, 'app');
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
+
+// Files are read once, compressed once and kept in memory, so pages load fast even under load.
+const fileCache = new Map();
+function loadFile(file) {
+  const stat = fs.statSync(file);
+  const hit = fileCache.get(file);
+  if (hit && hit.mtime === stat.mtimeMs) return hit;
+  const body = fs.readFileSync(file);
+  const type = MIME[path.extname(file)] || 'application/octet-stream';
+  const compressible = /text|javascript|json|svg|manifest/.test(type);
+  const entry = { mtime: stat.mtimeMs, body, type, gz: compressible && body.length > 1024 ? zlib.gzipSync(body, { level: 9 }) : null, etag: '"' + crypto.createHash('sha1').update(body).digest('base64url').slice(0, 16) + '"' };
+  fileCache.set(file, entry);
+  return entry;
+}
+
+function serveStatic(req, res, pathname) {
+  let rel;
+  try { rel = decodeURIComponent(pathname); } catch { return false; }
+  if (rel === '/' || !path.extname(rel)) rel = '/index.html';
+  const file = path.normalize(path.join(APP_DIR, rel));
+  if (!file.startsWith(APP_DIR + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return false;
+  const f = loadFile(file);
+  const headers = { 'Content-Type': f.type, ETag: f.etag, 'Cache-Control': rel === '/index.html' ? 'no-cache' : 'public, max-age=600', Vary: 'Accept-Encoding' };
+  if (req.headers['if-none-match'] === f.etag) { res.writeHead(304, headers); res.end(); return true; }
+  const gzip = f.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+  if (gzip) headers['Content-Encoding'] = 'gzip';
+  res.writeHead(200, headers);
+  res.end(gzip ? f.gz : f.body);
+  return true;
+}
+
+function cors(req, res) {
+  const origin = req.headers.origin;
+  if (origin && (config.corsOrigins.includes(origin) || origin === new URL(config.appUrl).origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  }
+}
+
+const server = http.createServer(async (req, res) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  const url = new URL(req.url, 'http://local');
+  try {
+    if (!url.pathname.startsWith('/api/')) {
+      if (req.method === 'GET' && serveStatic(req, res, url.pathname)) return;
+      return sendJson(res, 404, { error: 'Not found' });
+    }
+    cors(req, res);
+    if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+    const match = router.match(req.method, url.pathname);
+    if (!match) return sendJson(res, 404, { error: 'Not found' });
+
+    const rawBody = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) ? await readBody(req, 12 * 1024 * 1024) : Buffer.alloc(0);
+    let body = {};
+    if (rawBody.length && (req.headers['content-type'] || '').includes('application/json')) {
+      try { body = JSON.parse(rawBody.toString('utf8')); } catch { throw new HttpError(400, 'Invalid JSON'); }
+    }
+    const auth = req.headers.authorization || '';
+    const token = auth.startsWith('Bearer ') ? auth.slice(7) : parseCookies(req.headers.cookie).tp_session;
+    const extraHeaders = {};
+    const ctx = {
+      req, res, url, query: url.searchParams, params: match.params, body: body || {}, rawBody,
+      ip: req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress,
+      user: readToken(token), HANDLED,
+      setHeader: (k, v) => { extraHeaders[k] = v; },
+    };
+    let result;
+    for (const h of match.handlers) result = await h(ctx);
+    if (result === HANDLED) return;
+    sendJson(res, 200, result ?? { ok: true }, extraHeaders);
+  } catch (err) {
+    const status = err.status || err.statusCode || 500;
+    if (status >= 500) console.error(`[${req.method} ${url.pathname}]`, err);
+    if (res.headersSent) return res.end();
+    sendJson(res, status, { error: status >= 500 && !err.status ? 'An unexpected error has occurred. Please try again.' : err.message });
+  }
+});
+
+// Connection limits: slow or stuck clients are cut off instead of tying up the server.
+server.requestTimeout = 90 * 1000;   // whole request, including a long airline search
+server.headersTimeout = 20 * 1000;
+server.keepAliveTimeout = 65 * 1000;
+server.maxHeadersCount = 100;
+
+// Unexpected errors are logged and the server keeps running for everyone else.
+process.on('unhandledRejection', (err) => console.error('[unhandledRejection]', err));
+process.on('uncaughtException', (err) => console.error('[uncaughtException]', err));
+
+// Graceful shutdown: finish in-flight requests before exiting (e.g. during a deploy).
+for (const sig of ['SIGTERM', 'SIGINT']) {
+  process.on(sig, () => {
+    console.log(`${sig} received, finishing open requests…`);
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 10000).unref();
+  });
+}
+
+server.listen(config.port, () => {
+  console.log(`${config.appName} running at http://localhost:${config.port}`);
+  console.log(`Flights: ${F.getProvider().label} | Hotels: ${H.info().label} | Payments: ${P.enabled().map((m) => m.id).join(', ') || 'none'}`);
+});
+
+module.exports = server;

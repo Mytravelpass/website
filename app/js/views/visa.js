@@ -1,0 +1,226 @@
+import { icon } from '../icons.js';
+import { api, state, openFile } from '../api.js';
+import { $, $$, esc, money, date, dateTime, todayISO, toast, busy, loading, empty, errorBox, formData, prepareUpload, badge, countryOptions, confirmSheet, crumbs, progress } from '../ui.js';
+import { go, needLogin } from '../nav.js';
+
+let productsCache = null;
+async function products() {
+  if (!productsCache || Date.now() - productsCache.at > 5 * 60000) productsCache = { at: Date.now(), list: (await api('/api/visa/products')).products };
+  return productsCache.list;
+}
+
+export async function list(view, _p, q) {
+  const tab = q?.get('tab') === 'mine' ? 'mine' : 'browse';
+  view.innerHTML = `<section class="hero hero-sm hero-travel"><div class="hero-inner"><span class="overline">Visa Facilitation Service</span><h1>Visa Services</h1><p>Review visa requirements, submit supporting documents and track the status of your application.</p>
+    <div class="seg seg-hero"><a class="${tab === 'browse' ? 'on' : ''}" href="#/visa">New Application</a><a class="${tab === 'mine' ? 'on' : ''}" href="#/visa?tab=mine">Application Status</a></div></div></section>
+    <div class="page page-overlap" id="vbody">${loading()}</div>`;
+  const body = $('#vbody', view);
+  if (tab === 'mine') {
+    if (!state.user) { body.innerHTML = empty('Application Status', 'Please log in to view the status of your visa applications.', '<a class="btn btn-primary" href="#/login?next=%2Fvisa%3Ftab%3Dmine">Log In</a>'); return; }
+    const { applications } = await api('/api/visa/applications');
+    body.innerHTML = applications.length ? applications.map((a) => `<a class="card trip" href="#/visa-app/${a.ref}"><div class="trip-top"><strong><span class="cc">${esc(a.product?.countryCode || '')}</span>${esc(a.product?.country || '')}</strong>${badge(a.status)}</div>
+        <small>${esc(a.product?.visaType || '')} · ${esc(a.applicant.fullName)}</small>
+        <div class="trip-bottom"><small class="muted">${esc(a.ref)} · ${dateTime(a.createdAt)}</small><strong>${money(a.amount, a.currency)}</strong></div></a>`).join('')
+      : empty('No Applications on Record', 'No visa applications have been submitted from this account.', '<a class="btn btn-primary" href="#/visa">View Visa Services</a>');
+    return;
+  }
+  body.innerHTML = `<div class="card search-card"><label class="field"><small>Destination Country</small><input type="search" id="vq" placeholder="Enter country name, e.g. United Arab Emirates, United Kingdom" aria-label="Search visa by country"></label></div><div id="vlist">${loading()}</div>
+    <p class="inset-note">${esc(state.config?.appName || 'My Travel Pass')} provides visa facilitation services only. Visa decisions, government fees and processing times are determined solely by the embassy or issuing authority concerned.</p>`;
+  let all;
+  try { all = await products(); } catch (e) { $('#vlist', view).innerHTML = errorBox(e.message); return; }
+  const draw = (term = '') => {
+    const s = term.toLowerCase();
+    const items = all.filter((p) => !s || p.country.toLowerCase().includes(s) || p.countryCode.toLowerCase() === s || p.visaType.toLowerCase().includes(s) || (s === 'dubai' && p.countryCode === 'AE'));
+    const groups = {};
+    items.forEach((p) => { (groups[p.country] = groups[p.country] || []).push(p); });
+    $('#vlist', view).innerHTML = Object.keys(groups).length ? Object.entries(groups).map(([country, ps]) => `
+      <div class="card visa-group"><h3><span class="cc">${esc(ps[0].countryCode)}</span>${esc(country)}</h3>
+      ${ps.map((p) => `<a class="visa-row" href="#/visa/${p.id}"><div><strong>${esc(p.visaType)}</strong><small>${esc(p.processingDays || '')}${p.stay ? ' · ' + esc(p.stay) : ''}</small></div><div class="price">${money(p.fee, p.currency)}<span class="chev">›</span></div></a>`).join('')}</div>`).join('')
+      : empty('No Matching Visa Service', 'Please contact our office for assistance with destinations not listed.');
+  };
+  draw();
+  $('#vq', view).addEventListener('input', (e) => draw(e.target.value.trim()));
+}
+
+function docItem(r, n) {
+  return `<li class="doc-item">
+    <div class="doc-title"><span class="doc-num">${n}</span><strong>${esc(r.label)}</strong><span class="req-tag ${r.required ? 'req-tag-must' : ''}">${r.required ? 'Mandatory' : 'If applicable'}</span></div>
+    ${r.details?.length ? `<ul class="doc-details">${r.details.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}
+  </li>`;
+}
+
+export async function detail(view, { id }) {
+  view.innerHTML = `<div class="page narrow">${loading()}</div>`;
+  const { product: p, generalNotes = [] } = await api(`/api/visa/products/${encodeURIComponent(id)}`);
+  const must = p.requirements.filter((r) => r.required);
+  const extra = p.requirements.filter((r) => !r.required);
+  view.innerHTML = `<div class="page narrow visa-detail">
+    ${crumbs([['Visa Services', '#/visa'], [`${p.country} · ${p.visaType}`]])}
+    <div class="results-head"><a href="#/visa" class="back" aria-label="Back">‹</a><div><h2>${esc(p.country)}</h2><small>${esc(p.visaType)}</small></div></div>
+    ${progress('visa', 1)}
+    <div class="card"><div class="facts">
+      <div><small>Processing Time</small><strong>${esc(p.processingDays || '—')}</strong></div>
+      <div><small>Permitted Stay</small><strong>${esc(p.stay || '—')}</strong></div>
+      <div><small>Validity</small><strong>${esc(p.validity || '—')}</strong></div>
+      <div><small>Service Fee</small><strong>${money(p.fee, p.currency)}</strong></div>
+    </div>${p.description ? `<p class="visa-desc">${esc(p.description)}</p>` : ''}</div>
+
+    <div class="card docs-card">
+      <div class="docs-head"><div><h3>Required Documents</h3><p class="muted small">Please arrange the following documents before beginning your application. Each item lists exactly what is required.</p></div>
+        <button class="btn btn-ghost btn-sm no-print" id="print-list" type="button">${icon('doc', 'sm')} Print Checklist</button></div>
+      <h4 class="doc-group">Mandatory Documents <small>(${must.length})</small></h4>
+      <ol class="doc-list">${must.map((r, i) => docItem(r, i + 1)).join('')}</ol>
+      ${extra.length ? `<h4 class="doc-group">Additional Documents, If Applicable <small>(${extra.length})</small></h4>
+      <p class="muted small">Required only in the circumstances described, or recommended to strengthen the application.</p>
+      <ol class="doc-list">${extra.map((r, i) => docItem(r, must.length + i + 1)).join('')}</ol>` : ''}
+    </div>
+
+    ${p.notes?.length ? `<div class="card"><h4>Important Information</h4><ul class="checklist compact">${p.notes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+    ${generalNotes.length ? `<div class="card"><h4>General Requirements for All Visas</h4><ul class="checklist compact">${generalNotes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      <p class="muted small">To verify passport, visa and health requirements for your journey, please also refer to <a href="#/requirements">Travel Requirements</a>.</p></div>` : ''}
+
+    <div class="paybar"><div><small>Service Fee</small><strong>${money(p.fee, p.currency)}</strong></div><a class="btn btn-primary btn-lg" href="#/visa/${p.id}/apply">Begin Application</a></div>
+  </div>`;
+  $('#print-list', view).onclick = () => window.print();
+}
+
+export async function apply(view, { id }) {
+  if (!state.user) return needLogin();
+  const { product: p } = await api(`/api/visa/products/${encodeURIComponent(id)}`);
+  const u = state.user;
+  view.innerHTML = `<div class="page narrow">
+    ${crumbs([['Visa Services', '#/visa'], [`${p.country} · ${p.visaType}`, `#/visa/${p.id}`], ['Application Form']])}
+    <div class="results-head"><a href="#/visa/${p.id}" class="back" aria-label="Back">‹</a><div><h2>Visa Application · ${esc(p.country)}</h2><small>${esc(p.visaType)}</small></div></div>
+    ${progress('visa', 2)}
+    <form id="vform" novalidate>
+      <fieldset class="card"><legend>Applicant Details (as per passport)</legend>
+        <label class="field"><small>Full Name</small><input name="fullName" value="${esc(u.name)}" required></label>
+        <div class="grid-2">
+          <label class="field"><small>Gender</small><select name="gender"><option value="M">Male</option><option value="F">Female</option></select></label>
+          <label class="field"><small>Date of Birth</small><input type="date" name="birthDate" max="${todayISO()}" required></label>
+          <label class="field"><small>Nationality</small><select name="nationality">${countryOptions('PK')}</select></label>
+          <label class="field"><small>Occupation</small><input name="occupation"></label>
+          <label class="field"><small>Passport Number</small><input name="passportNumber" autocapitalize="characters" required></label>
+          <label class="field"><small>Passport Expiry Date</small><input type="date" name="passportExpiry" min="${todayISO()}" required></label>
+        </div>
+      </fieldset>
+      <fieldset class="card"><legend>Contact Information</legend>
+        <div class="grid-2"><label class="field"><small>Email Address</small><input type="email" name="email" value="${esc(u.email)}" required></label>
+        <label class="field"><small>Mobile Number</small><input type="tel" name="phone" value="${esc(u.phone || '')}" required></label></div>
+        <label class="field"><small>City</small><input name="city"></label>
+      </fieldset>
+      <fieldset class="card"><legend>Travel Information</legend>
+        <div class="grid-2"><label class="field"><small>Intended Date of Travel</small><input type="date" name="travelDate" min="${todayISO()}" required></label>
+        <label class="field"><small>Purpose of Visit</small><select name="purpose"><option>Tourism</option><option>Family / Friends Visit</option><option>Business</option><option>Umrah / Pilgrimage</option><option>Transit</option><option>Other</option></select></label></div>
+        <label class="field"><small>Additional Remarks (optional)</small><textarea name="notes" rows="3"></textarea></label>
+      </fieldset>
+      <p class="muted small">In the next step, the supporting documents are to be uploaded and the service fee of ${money(p.fee, p.currency)} paid. All visa decisions rest solely with the relevant embassy or immigration authority.</p>
+      <button class="btn btn-primary btn-lg block" type="submit">Proceed</button>
+    </form></div>`;
+  $('#vform', view).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = formData(e.target);
+    const missing = [...e.target.querySelectorAll('[required]')].find((el) => !el.value.trim());
+    if (missing) { missing.focus(); return toast('Please fill in all required fields', 'error'); }
+    await busy(e.submitter, async () => {
+      try {
+        const { application } = await api('/api/visa/applications', { method: 'POST', body: {
+          productId: p.id,
+          applicant: { fullName: f.fullName, gender: f.gender, birthDate: f.birthDate, nationality: f.nationality, occupation: f.occupation, passportNumber: f.passportNumber, passportExpiry: f.passportExpiry, email: f.email, phone: f.phone, city: f.city },
+          travel: { travelDate: f.travelDate, purpose: f.purpose, notes: f.notes },
+        } });
+        toast('Application created. Please upload the required documents.', 'success');
+        go(`/visa-app/${application.ref}`, { replace: true });
+      } catch (err) { toast(err.message, 'error'); }
+    });
+  });
+}
+
+const STEPS = [['submitted', 'Submitted'], ['in_review', 'Under Review'], ['processing', 'In Process'], ['approved', 'Decision']];
+
+export function timeline(status) {
+  const order = ['awaiting_payment', 'payment_review', 'submitted', 'in_review', 'documents_required', 'processing', 'approved', 'rejected'];
+  const idx = order.indexOf(status);
+  const pos = { submitted: 2, in_review: 3, documents_required: 3, processing: 5, approved: 6, rejected: 6 };
+  return `<ol class="timeline">${STEPS.map(([k, label]) => {
+    const done = idx >= (pos[k] ?? 99);
+    const label2 = k === 'approved' && status === 'rejected' ? 'Rejected' : k === 'approved' && status === 'approved' ? 'Approved' : label;
+    return `<li class="${done ? 'done' : ''} ${k === 'approved' && status === 'rejected' ? 'bad' : ''}"><span></span>${label2}</li>`;
+  }).join('')}</ol>`;
+}
+
+export async function application(view, { ref }) {
+  if (!state.user) return needLogin();
+  view.innerHTML = `<div class="page narrow">${loading()}</div>`;
+  const draw = (a) => {
+    const p = a.product || {};
+    const reqs = p.requirements || [];
+    const docsByType = {};
+    a.documents.forEach((d) => { (docsByType[d.doc_type] = docsByType[d.doc_type] || []).push(d); });
+    const customerDocs = a.documents.filter((d) => d.uploaded_by === 'customer');
+    const staffDocs = a.documents.filter((d) => d.uploaded_by === 'staff');
+    const missingRequired = reqs.filter((r) => r.required && !docsByType[r.key]).length;
+    const open = !['approved', 'rejected', 'cancelled'].includes(a.status);
+    const canRemove = ['awaiting_payment', 'payment_review', 'documents_required'].includes(a.status);
+    view.innerHTML = `<div class="page narrow">
+      ${crumbs([['Visa Services', '#/visa'], ['Application Status', '#/visa?tab=mine'], [`Application ${a.ref}`]])}
+      <div class="results-head"><a href="#/visa?tab=mine" class="back" aria-label="Back">‹</a><div><h2>${esc(p.country || 'Visa')}</h2><small>${esc(p.visaType || '')} · ${esc(a.ref)}</small></div>${badge(a.status)}</div>
+      ${a.status === 'awaiting_payment' ? progress('visa', 3) : ''}
+      ${a.packageRef ? `<div class="alert alert-info">This visa application forms part of tour package <a href="#/package-booking/${esc(a.packageRef)}">${esc(a.packageRef)}</a>. The visa fee is included in the package price.${a.status === 'package_pending' ? ' The application is submitted to the Visa Desk once the package payment has been received.' : ''}</div>` : ''}
+      ${a.status === 'awaiting_payment' ? `<div class="alert alert-warn">To submit this application, please upload the required documents and pay the service fee of ${money(a.amount, a.currency)}.</div>` : ''}
+      ${a.status === 'documents_required' ? '<div class="alert alert-warn">Additional documents have been requested. Please refer to the correspondence below.</div>' : ''}
+      ${a.status === 'approved' ? '<div class="alert alert-ok">Your visa application has been approved. The visa document is available below.</div>' : ''}
+      ${!['awaiting_payment', 'payment_review', 'cancelled'].includes(a.status) ? `<div class="card">${timeline(a.status)}</div>` : ''}
+      ${staffDocs.length ? `<div class="card"><h4>Issued Documents</h4>${staffDocs.map((d) => `<button class="doc" data-open="${d.id}">${icon('doc', 'sm')} ${esc(d.filename)}<small>${dateTime(d.created_at)}</small></button>`).join('')}</div>` : ''}
+      <div class="card"><h4>Supporting Documents ${missingRequired ? `<small class="warn-text">· ${missingRequired} outstanding</small>` : '<small class="ok-text">· all mandatory documents received</small>'}</h4>
+        ${reqs.map((r) => `<div class="req"><div class="req-head"><span class="${docsByType[r.key] ? 'ok-text' : ''}">${docsByType[r.key] ? '✓' : '○'}</span><strong>${esc(r.label)}</strong>${r.required ? '' : '<small class="muted">if applicable</small>'}
+          ${open ? `<label class="btn btn-ghost btn-sm upload">Upload<input type="file" accept="image/*,application/pdf" data-doc="${esc(r.key)}" hidden></label>` : ''}</div>
+          ${r.details?.length ? `<details class="req-more"><summary>View document requirements</summary><ul class="doc-details">${r.details.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></details>` : ''}
+          ${(docsByType[r.key] || []).map((d) => `<div class="doc-line"><button class="doc" data-open="${d.id}">${esc(d.filename)}</button>${canRemove && d.uploaded_by === 'customer' ? `<button class="link danger" data-remove="${d.id}">Remove</button>` : ''}</div>`).join('')}
+        </div>`).join('')}
+        ${open ? `<div class="req"><div class="req-head"><span>+</span><strong>Other Supporting Document</strong><label class="btn btn-ghost btn-sm upload">Upload<input type="file" accept="image/*,application/pdf" data-doc="other" hidden></label></div>
+          ${(docsByType.other || []).map((d) => `<div class="doc-line"><button class="doc" data-open="${d.id}">${esc(d.filename)}</button></div>`).join('')}</div>` : ''}
+        <p class="muted small">Accepted formats: PDF, JPG, PNG (maximum 8 MB). Files uploaded: ${customerDocs.length}.</p>
+      </div>
+      <div class="card"><h4>Applicant Details</h4>
+        <div class="kv"><span>Name</span><span>${esc(a.applicant.fullName)}</span></div>
+        <div class="kv"><span>Passport</span><span>${esc(a.applicant.passportNumber)} · exp ${date(a.applicant.passportExpiry, { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
+        <div class="kv"><span>Date of Travel</span><span>${date(a.travel.travelDate)}</span></div>
+        <div class="kv"><span>Service Fee</span><span>${money(a.amount, a.currency)}</span></div>
+      </div>
+      <div class="card"><h4>Correspondence</h4><div class="messages">${a.messages.length ? a.messages.map((m) => `<div class="msg ${m.author_role === 'customer' ? 'me' : ''}"><p>${esc(m.body)}</p><small>${m.author_role === 'customer' ? 'Applicant' : 'Visa Desk'} · ${dateTime(m.created_at)}</small></div>`).join('') : '<p class="muted small">No correspondence on record. Queries regarding this application may be submitted below.</p>'}</div>
+        ${a.status !== 'cancelled' ? `<form id="msg" class="row gap mt"><input class="input grow" name="body" placeholder="Type your query…" aria-label="Message" required><button class="btn btn-primary">Submit</button></form>` : ''}</div>
+      ${a.status === 'awaiting_payment' ? `<div class="paybar"><div><small>Amount Payable</small><strong>${money(a.amount, a.currency)}</strong></div><a class="btn btn-primary btn-lg ${missingRequired ? 'btn-soft' : ''}" href="#/pay/visa/${a.ref}">Pay and Submit</a></div>
+        <button class="link danger block-center" id="cancel-app">Withdraw Application</button>` : ''}
+    </div>`;
+
+    $$('input[type=file][data-doc]', view).forEach((inp) => inp.addEventListener('change', async () => {
+      const file = inp.files[0]; if (!file) return;
+      const label = inp.closest('label');
+      await busy(label, async () => {
+        try {
+          const up = await prepareUpload(file);
+          const { application: next } = await api(`/api/visa/applications/${a.ref}/documents`, { method: 'POST', body: { docType: inp.dataset.doc, ...up } });
+          toast('Document uploaded successfully.', 'success'); draw(next);
+        } catch (e) { toast(e.message, 'error'); }
+      });
+    }));
+    $$('[data-open]', view).forEach((b) => { b.onclick = () => openFile(`/api/visa/documents/${b.dataset.open}`).catch((e) => toast(e.message, 'error')); });
+    $$('[data-remove]', view).forEach((b) => { b.onclick = async () => {
+      try { const { application: next } = await api(`/api/visa/applications/${a.ref}/documents/${b.dataset.remove}`, { method: 'DELETE' }); draw(next); } catch (e) { toast(e.message, 'error'); }
+    }; });
+    $('#msg', view)?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = e.target.body.value.trim(); if (!body) return;
+      await busy(e.submitter, async () => {
+        try { const { application: next } = await api(`/api/visa/applications/${a.ref}/messages`, { method: 'POST', body: { body } }); draw(next); } catch (err) { toast(err.message, 'error'); }
+      });
+    });
+    $('#cancel-app', view)?.addEventListener('click', async () => {
+      if (!(await confirmSheet('Are you sure you wish to withdraw this visa application?', { ok: 'Withdraw Application', danger: true }))) return;
+      try { const { application: next } = await api(`/api/visa/applications/${a.ref}/cancel`, { method: 'POST' }); draw(next); } catch (e) { toast(e.message, 'error'); }
+    });
+  };
+  const { application: a } = await api(`/api/visa/applications/${encodeURIComponent(ref)}`);
+  draw(a);
+}

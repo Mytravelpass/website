@@ -1,0 +1,22 @@
+{
+  "name": "travel-pass",
+  "version": "1.0.0",
+  "private": true,
+  "description": "My Travel Pass: flights (Travelport), hotels, tour packages, visa services and travel insurance. Website + iOS + Android from one codebase.",
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test tests/*.test.js",
+    "mobile:setup": "npm install @capacitor/core @capacitor/cli @capacitor/ios @capacitor/android @capacitor/browser @capacitor/splash-screen @capacitor/status-bar && npx cap add ios && npx cap add android",
+    "mobile:sync": "npx cap sync",
+    "ios": "npx cap open ios",
+    "android": "npx cap open android",
+    "demo": "node scripts/build-demo.js dist-demo",
+    "demo:data": "node scripts/build-demo.js --refresh-data",
+    "site": "node scripts/build-demo.js --public dist-site"
+  }
+}

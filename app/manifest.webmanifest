@@ -1,0 +1,9 @@
+{
+  "name": "My Travel Pass",
+  "short_name": "MyTravelPass",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F5F5F7",
+  "theme_color": "#0B2545",
+  "icons": [{ "src": "img/logo-mark.png", "sizes": "380x253", "type": "image/png" }]
+}

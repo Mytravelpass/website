@@ -1,0 +1,41 @@
+# Publishes the website to GitHub Pages (mytravelpasss.com) every time a change reaches the main branch.
+# One-time setting: repository Settings › Pages › Build and deployment › Source: "GitHub Actions".
+#
+# GitHub Pages can only serve files, not run the server, so this publishes the website in demonstration
+# mode (sample data, test payments, no real reservations). For real bookings the same code runs with its
+# server on a host connected to this repository (see render.yaml and START-HERE.md, section E).
+name: Publish website
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: node scripts/build-demo.js --public dist-site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,18 @@
+{
+  "appId": "com.travelpass.app",
+  "appName": "My Travel Pass",
+  "webDir": "app",
+  "backgroundColor": "#0B2545",
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 800,
+      "backgroundColor": "#0B2545",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#0B2545",
+      "overlaysWebView": false
+    }
+  }
+}

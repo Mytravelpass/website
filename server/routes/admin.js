@@ -1,0 +1,389 @@
+'use strict';
+const { one, all, run, json, parse, getSetting, setSetting } = require('../db');
+const { fail } = require('../lib/http');
+const { requireStaff, requireAdmin, publicUser } = require('../lib/auth');
+const { str } = require('../lib/util');
+const { saveUpload } = require('../lib/files');
+const { notify, emit } = require('../lib/notify');
+const F = require('../providers/flights');
+const H = require('../providers/hotels');
+const { bookingView } = require('./flights');
+const { appView, productView } = require('./visa');
+const Pay = require('./payments');
+
+const BOOKING_STATUSES = ['pending_payment', 'payment_review', 'paid', 'ticketed', 'cancelled', 'failed'];
+const VISA_STATUSES = ['awaiting_payment', 'payment_review', 'package_pending', 'submitted', 'in_review', 'documents_required', 'processing', 'approved', 'rejected', 'cancelled'];
+const VISA_LABEL = {
+  submitted: 'Submitted', in_review: 'Under Review', documents_required: 'Documents Required', processing: 'In Process',
+  approved: 'Approved', rejected: 'Rejected', cancelled: 'Withdrawn', awaiting_payment: 'Payment Pending', payment_review: 'Payment Under Verification', package_pending: 'Awaiting Package Payment',
+};
+
+function adminBooking(b) {
+  const u = one('SELECT id, name, email, phone FROM users WHERE id = ?', b.user_id);
+  return { ...bookingView(b), id: b.id, customer: u, adminNotes: b.admin_notes, baseAmount: b.base_amount, markupAmount: b.markup_amount, providerData: parse(b.provider_data, {}) };
+}
+
+function paymentAdminView(p) {
+  const u = one('SELECT id, name, email FROM users WHERE id = ?', p.user_id);
+  const it = Pay.ITEMS[p.item_type];
+  const item = it ? one(`SELECT ref FROM ${it.table} WHERE id = ?`, p.item_id) : null;
+  return { ...Pay.view(p), itemRef: item?.ref, customer: u, details: parse(p.details, {}) };
+}
+
+function like(q) { return `%${String(q || '').trim()}%`; }
+
+const I = require('../lib/integrations');
+const N = require('../lib/notify');
+const P = require('../providers/payments');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const config = require('../config');
+const { db } = require('../db');
+
+function dirSize(dir) {
+  let total = 0, files = 0;
+  try { for (const f of fs.readdirSync(dir)) { const st = fs.statSync(path.join(dir, f)); if (st.isFile()) { total += st.size; files += 1; } } } catch {}
+  return { bytes: total, files };
+}
+
+module.exports = (r) => {
+  // ---- Integrations (admin only) ----
+  r.get('/api/admin/integrations', (ctx) => { requireAdmin(ctx); return { sections: I.describe(), activeFlights: F.getProvider().label, paymentMethods: P.enabled().map((m) => m.info().label) }; });
+
+  r.put('/api/admin/integrations/:id', (ctx) => {
+    requireAdmin(ctx);
+    I.save(ctx.params.id, ctx.body.values || {});
+    return { sections: I.describe(), activeFlights: F.getProvider().label, paymentMethods: P.enabled().map((m) => m.info().label) };
+  });
+
+  r.post('/api/admin/integrations/:id/test', async (ctx) => {
+    requireAdmin(ctx);
+    const id = ctx.params.id;
+    try {
+      let message;
+      if (id === 'hotels') {
+        const names = H.enabledNames();
+        const out = await Promise.allSettled(names.map((n) => H.byName(n).ping()));
+        const lines = out.map((r, i) => `${H.byName(names[i]).label}: ${r.status === 'fulfilled' ? r.value : '✕ ' + r.reason.message}`);
+        return { ok: out.every((r) => r.status === 'fulfilled'), message: lines.join('  ·  ') };
+      }
+      if (id === 'hotelbeds') {
+        message = await H.byName('hotelbeds').ping();
+      } else if (['flights', 'travelport_json', 'travelport_uapi', 'duffel'].includes(id)) {
+        if (id === 'flights') {
+          const out = await Promise.allSettled(F.enabledNames().map((n) => F.byName(n).ping()));
+          const lines = out.map((r, i) => `${F.byName(F.enabledNames()[i]).label}: ${r.status === 'fulfilled' ? r.value : '✕ ' + r.reason.message}`);
+          return { ok: out.every((r) => r.status === 'fulfilled'), message: lines.join('  ·  ') };
+        }
+        message = await F.byName(id).ping();
+      } else if (id === 'stripe') {
+        if (!I.get('stripe').secretKey) fail(400, 'Add the Stripe secret key first');
+        message = await P.all.stripe.ping();
+      } else if (id === 'email') {
+        const res = await N.sendEmail(ctx.user.email, `Test email · ${config.appName}`, 'Your email integration is working.');
+        if (res.skipped) fail(400, 'Choose a provider and add the API key and From address first');
+        message = `Test email sent to ${ctx.user.email}.`;
+      } else if (id === 'sms') {
+        const phone = String(ctx.body.phone || ctx.user.phone || '');
+        if (!phone) fail(400, 'Enter a phone number to send the test to');
+        const res = await N.sendText(phone, `${config.appName}: your SMS/WhatsApp integration is working.`);
+        if (res.skipped) fail(400, 'Choose Twilio, add the SID, token and sender number, and use a valid phone number');
+        message = `Test message sent to ${phone}.`;
+      } else if (id === 'webhooks') {
+        const res = await N.postWebhook('test.ping', { message: 'Webhook test from the admin panel' });
+        if (res.skipped) fail(400, 'Add a webhook URL first');
+        message = 'Test event delivered (your server answered with success).';
+      } else fail(400, 'This integration has no test');
+      return { ok: true, message };
+    } catch (e) {
+      if (e.status && e.status < 500 && !/Travelport|Hotelbeds/.test(e.message)) throw e;
+      return { ok: false, message: e.message };
+    }
+  });
+
+  // ---- System: where it runs, storage, backups (admin only) ----
+  r.get('/api/admin/system', (ctx) => {
+    requireAdmin(ctx);
+    const dbBytes = ['', '-wal'].reduce((s, x) => { try { return s + fs.statSync(config.dbFile + x).size; } catch { return s; } }, 0);
+    return {
+      app: { name: config.appName, url: config.appUrl, node: process.version, uptimeSec: Math.round(process.uptime()), startedAt: new Date(Date.now() - process.uptime() * 1000).toISOString() },
+      host: { hostname: os.hostname(), platform: `${os.type()} ${os.release()}`, cpus: os.cpus().length, memoryMB: Math.round(os.totalmem() / 1048576), freeMemoryMB: Math.round(os.freemem() / 1048576), loadAvg: os.loadavg().map((x) => Math.round(x * 100) / 100), container: fs.existsSync('/.dockerenv') },
+      storage: { dataDir: config.dataDir, databaseBytes: dbBytes, uploads: dirSize(config.uploadDir) },
+      counts: { users: one('SELECT COUNT(*) n FROM users').n, bookings: one('SELECT COUNT(*) n FROM bookings').n, hotelBookings: one('SELECT COUNT(*) n FROM hotel_bookings').n, insurancePolicies: one('SELECT COUNT(*) n FROM insurance_policies').n, visaApplications: one('SELECT COUNT(*) n FROM visa_applications').n, payments: one('SELECT COUNT(*) n FROM payments').n },
+    };
+  });
+
+  // Consistent copy of the live database (safe while the app is running)
+  r.get('/api/admin/system/backup', (ctx) => {
+    requireAdmin(ctx);
+    const tmp = path.join(os.tmpdir(), `mtp-backup-${Date.now()}.db`);
+    db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`);
+    const name = `mytravelpass-backup-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.db`;
+    ctx.res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' });
+    const stream = fs.createReadStream(tmp);
+    stream.pipe(ctx.res);
+    stream.on('close', () => fs.unlink(tmp, () => {}));
+    return ctx.HANDLED;
+  });
+
+  r.get('/api/admin/stats', (ctx) => {
+    requireStaff(ctx);
+    const n = (sql, ...a) => one(sql, ...a)?.n || 0;
+    return {
+      bookings: {
+        total: n('SELECT COUNT(*) n FROM bookings'),
+        awaitingTicket: n(`SELECT COUNT(*) n FROM bookings WHERE status = 'paid'`),
+        pendingPayment: n(`SELECT COUNT(*) n FROM bookings WHERE status IN ('pending_payment','payment_review')`),
+      },
+      visa: {
+        total: n('SELECT COUNT(*) n FROM visa_applications'),
+        open: n(`SELECT COUNT(*) n FROM visa_applications WHERE status IN ('submitted','in_review','documents_required','processing')`),
+        newToday: n(`SELECT COUNT(*) n FROM visa_applications WHERE date(created_at) = date('now')`),
+      },
+      hotels: {
+        total: n('SELECT COUNT(*) n FROM hotel_bookings'),
+        toConfirm: n(`SELECT COUNT(*) n FROM hotel_bookings WHERE status = 'paid'`),
+        toQuote: n(`SELECT COUNT(*) n FROM hotel_bookings WHERE status = 'quote_requested'`),
+      },
+      insurance: {
+        total: n('SELECT COUNT(*) n FROM insurance_policies'),
+        toIssue: n(`SELECT COUNT(*) n FROM insurance_policies WHERE status = 'paid'`),
+      },
+      packages: {
+        total: n('SELECT COUNT(*) n FROM package_bookings'),
+        toConfirm: n(`SELECT COUNT(*) n FROM package_bookings WHERE status IN ('paid','in_progress')`),
+      },
+      paymentsToReview: n(`SELECT COUNT(*) n FROM payments WHERE status = 'review'`),
+      revenue30d: all(`SELECT currency, ROUND(SUM(amount), 2) AS amount FROM payments WHERE status = 'paid' AND created_at >= datetime('now','-30 days') GROUP BY currency`),
+      customers: n(`SELECT COUNT(*) n FROM users WHERE role = 'customer'`),
+      provider: F.getProvider().label,
+      hotelProvider: H.info().label,
+    };
+  });
+
+  // ---- Bookings ----
+  r.get('/api/admin/bookings', (ctx) => {
+    requireStaff(ctx);
+    const status = ctx.query.get('status');
+    const q = ctx.query.get('q');
+    const rows = all(`SELECT b.* FROM bookings b JOIN users u ON u.id = b.user_id
+      WHERE (? IS NULL OR b.status = ?) AND (? IS NULL OR b.ref LIKE ? OR b.pnr LIKE ? OR u.email LIKE ? OR u.name LIKE ?)
+      ORDER BY b.id DESC LIMIT 300`, status || null, status || null, q || null, like(q), like(q), like(q), like(q));
+    return { bookings: rows.map(adminBooking) };
+  });
+
+  const getBooking = (ref) => one('SELECT * FROM bookings WHERE ref = ?', ref) || fail(404, 'No booking was found with this reference.');
+
+  r.get('/api/admin/bookings/:ref', (ctx) => {
+    requireStaff(ctx);
+    const b = getBooking(ctx.params.ref);
+    const payments = all('SELECT * FROM payments WHERE item_type = ? AND item_id = ? ORDER BY id DESC', 'booking', b.id).map(paymentAdminView);
+    return { booking: adminBooking(b), payments };
+  });
+
+  r.patch('/api/admin/bookings/:ref', (ctx) => {
+    requireStaff(ctx);
+    const b = getBooking(ctx.params.ref);
+    const body = ctx.body;
+    const status = body.status ?? b.status;
+    if (!BOOKING_STATUSES.includes(status)) fail(400, 'Invalid status');
+    let tickets = parse(b.ticket_numbers, []);
+    if (Array.isArray(body.ticketNumbers)) tickets = body.ticketNumbers.map((t) => String(t).replace(/[^\dA-Za-z-]/g, '')).filter(Boolean);
+    if (status === 'ticketed' && !tickets.length) fail(400, 'Add the ticket numbers before marking as ticketed');
+    const notes = body.adminNotes !== undefined ? str(body.adminNotes, 'Notes', { required: false, max: 4000 }) : b.admin_notes;
+    run(`UPDATE bookings SET status = ?, ticket_numbers = ?, admin_notes = ?, updated_at = datetime('now') WHERE id = ?`, status, json(tickets), notes, b.id);
+    if (status !== b.status) {
+      notify(one('SELECT * FROM users WHERE id = ?', b.user_id), 'Booking Status Update', `The status of booking ${b.ref} has been updated to: ${status.replace(/_/g, ' ')}.`);
+      emit('booking.status_changed', { ref: b.ref, pnr: b.pnr, from: b.status, to: status, ticketNumbers: tickets });
+    }
+    return { booking: adminBooking(getBooking(b.ref)) };
+  });
+
+  r.post('/api/admin/bookings/:ref/ticket', async (ctx) => {
+    requireStaff(ctx);
+    const b = getBooking(ctx.params.ref);
+    if (b.status !== 'paid') fail(400, 'Only paid bookings can be ticketed');
+    if (!F.isEnabled(b.provider)) fail(400, `This booking came from ${b.provider}, which is switched off in Integrations. Switch it back on or ticket manually.`);
+    const result = await F.getProvider().ticket({ booking: { ...b, provider_data: parse(b.provider_data, {}) }, passengers: parse(b.passengers, []) });
+    run(`UPDATE bookings SET status = 'ticketed', ticket_numbers = ?, pnr = COALESCE(?, pnr), updated_at = datetime('now') WHERE id = ?`, json(result.ticketNumbers), result.pnr || null, b.id);
+    notify(one('SELECT * FROM users WHERE id = ?', b.user_id), 'Electronic Ticket Issued', `Electronic tickets for booking ${b.ref} have been issued.`);
+    emit('booking.ticketed', { ref: b.ref, pnr: b.pnr, ticketNumbers: result.ticketNumbers });
+    return { booking: adminBooking(getBooking(b.ref)) };
+  });
+
+  r.post('/api/admin/bookings/:ref/cancel', async (ctx) => {
+    requireStaff(ctx);
+    const b = getBooking(ctx.params.ref);
+    if (['cancelled'].includes(b.status)) fail(400, 'Already cancelled');
+    if (ctx.body.inProvider !== false && F.isEnabled(b.provider)) {
+      await F.getProvider().cancel({ booking: { ...b, provider_data: parse(b.provider_data, {}) } });
+    }
+    run(`UPDATE bookings SET status = 'cancelled', updated_at = datetime('now') WHERE id = ?`, b.id);
+    notify(one('SELECT * FROM users WHERE id = ?', b.user_id), 'Booking Cancellation Notice', `Booking ${b.ref} has been cancelled.`);
+    emit('booking.cancelled', { ref: b.ref, pnr: b.pnr });
+    return { booking: adminBooking(getBooking(b.ref)) };
+  });
+
+  // ---- Visa applications ----
+  r.get('/api/admin/visa', (ctx) => {
+    requireStaff(ctx);
+    const status = ctx.query.get('status');
+    const q = ctx.query.get('q');
+    const rows = all(`SELECT a.* FROM visa_applications a JOIN users u ON u.id = a.user_id
+      WHERE (? IS NULL OR a.status = ?) AND (? IS NULL OR a.ref LIKE ? OR u.email LIKE ? OR a.applicant LIKE ?)
+      ORDER BY a.id DESC LIMIT 300`, status || null, status || null, q || null, like(q), like(q), like(q));
+    return { applications: rows.map((a) => ({ ...appView(a), customer: one('SELECT id, name, email, phone FROM users WHERE id = ?', a.user_id) })) };
+  });
+
+  const getApp = (ref) => one('SELECT * FROM visa_applications WHERE ref = ?', ref) || fail(404, 'No application was found with this reference.');
+
+  r.get('/api/admin/visa/:ref', (ctx) => {
+    requireStaff(ctx);
+    const a = getApp(ctx.params.ref);
+    const v = appView(a, { withDetail: true });
+    v.payments = all('SELECT * FROM payments WHERE item_type = ? AND item_id = ? ORDER BY id DESC', 'visa', a.id).map(paymentAdminView);
+    v.customer = one('SELECT id, name, email, phone FROM users WHERE id = ?', a.user_id);
+    return { application: v };
+  });
+
+  r.patch('/api/admin/visa/:ref', (ctx) => {
+    requireStaff(ctx);
+    const a = getApp(ctx.params.ref);
+    const status = ctx.body.status;
+    if (!VISA_STATUSES.includes(status)) fail(400, 'Invalid status');
+    run(`UPDATE visa_applications SET status = ?, updated_at = datetime('now') WHERE id = ?`, status, a.id);
+    const note = str(ctx.body.message, 'Message', { required: false, max: 2000 });
+    const body = `Application status updated to: ${VISA_LABEL[status]}.${note ? ' ' + note : ''}`;
+    run('INSERT INTO messages(item_type, item_id, author_id, author_role, body) VALUES(?,?,?,?,?)', 'visa', a.id, ctx.user.id, 'staff', body);
+    notify(one('SELECT * FROM users WHERE id = ?', a.user_id), 'Visa Application Status Update', `${a.ref}: ${body}`);
+    emit('visa.status_changed', { ref: a.ref, from: a.status, to: status, message: note });
+    return { ok: true };
+  });
+
+  r.post('/api/admin/visa/:ref/messages', (ctx) => {
+    requireStaff(ctx);
+    const a = getApp(ctx.params.ref);
+    const body = str(ctx.body.body, 'Message', { max: 2000 });
+    run('INSERT INTO messages(item_type, item_id, author_id, author_role, body) VALUES(?,?,?,?,?)', 'visa', a.id, ctx.user.id, 'staff', body);
+    notify(one('SELECT * FROM users WHERE id = ?', a.user_id), 'New Correspondence: Visa Application', body);
+    return { ok: true };
+  });
+
+  // Staff can attach files for the customer, e.g. the issued e-visa
+  r.post('/api/admin/visa/:ref/documents', (ctx) => {
+    requireStaff(ctx);
+    const a = getApp(ctx.params.ref);
+    const f = saveUpload(ctx.body);
+    run(`INSERT INTO visa_documents(application_id, doc_type, filename, stored_name, mime, size, uploaded_by) VALUES(?,?,?,?,?,?,'staff')`,
+      a.id, str(ctx.body.docType || 'issued_visa', 'Document type', { max: 40 }), f.filename, f.stored, f.mime, f.size);
+    return { ok: true };
+  });
+
+  // ---- Payments ----
+  r.get('/api/admin/payments', (ctx) => {
+    requireStaff(ctx);
+    const status = ctx.query.get('status');
+    return { payments: all('SELECT * FROM payments WHERE (? IS NULL OR status = ?) ORDER BY id DESC LIMIT 300', status || null, status || null).map(paymentAdminView) };
+  });
+
+  r.post('/api/admin/payments/:ref/approve', (ctx) => {
+    requireStaff(ctx);
+    const p = one('SELECT * FROM payments WHERE ref = ?', ctx.params.ref) || fail(404, 'No payment was found with this reference.');
+    if (!['review', 'pending'].includes(p.status)) fail(400, 'Payment is not awaiting review');
+    return { payment: paymentAdminView(Pay.markPaid(p.ref)) };
+  });
+
+  r.post('/api/admin/payments/:ref/reject', (ctx) => {
+    requireStaff(ctx);
+    const p = one('SELECT * FROM payments WHERE ref = ?', ctx.params.ref) || fail(404, 'No payment was found with this reference.');
+    if (p.status === 'paid') fail(400, 'Paid payments must be refunded through the gateway');
+    return { payment: paymentAdminView(Pay.markFailed(p.ref)) };
+  });
+
+  // Uploaded bank slip
+  r.get('/api/admin/payments/:ref/slip', (ctx) => {
+    requireStaff(ctx);
+    const p = one('SELECT * FROM payments WHERE ref = ?', ctx.params.ref) || fail(404, 'No payment was found with this reference.');
+    const slip = parse(p.details, {}).slip;
+    if (!slip) fail(404, 'No slip uploaded');
+    require('../lib/files').sendUpload(ctx.res, { stored_name: slip.stored, filename: slip.filename, mime: slip.mime });
+    return ctx.HANDLED;
+  });
+
+  // ---- Visa products (admin) ----
+  function productInput(b) {
+    const reqs = Array.isArray(b.requirements) ? b.requirements : [];
+    return [
+      str(b.country, 'Country', { max: 60 }),
+      /^[A-Z]{2}$/.test(b.countryCode) ? b.countryCode : fail(400, 'Country code must be 2 letters, e.g. AE'),
+      str(b.flag, 'Flag', { required: false, max: 8 }),
+      str(b.visaType, 'Visa type', { max: 80 }),
+      str(b.processingDays, 'Processing time', { required: false, max: 40 }),
+      str(b.validity, 'Validity', { required: false, max: 40 }),
+      str(b.stay, 'Stay', { required: false, max: 40 }),
+      Number(b.fee) >= 0 ? Number(b.fee) : fail(400, 'Fee is invalid'),
+      /^[A-Z]{3}$/.test(b.currency) ? b.currency : fail(400, 'Currency must be 3 letters'),
+      json(reqs.map((x) => ({
+        key: String(x.key || x.label).toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 40),
+        label: String(x.label || '').trim().slice(0, 120),
+        required: x.required !== false,
+        details: (Array.isArray(x.details) ? x.details : []).map((d) => String(d).trim().slice(0, 400)).filter(Boolean).slice(0, 25),
+      })).filter((x) => x.label).slice(0, 40)),
+      json((Array.isArray(b.notes) ? b.notes : []).map((d) => String(d).trim().slice(0, 500)).filter(Boolean).slice(0, 20)),
+      str(b.description, 'Description', { required: false, max: 2000 }),
+      b.active === false ? 0 : 1,
+      Number(b.sort) || 0,
+    ];
+  }
+  r.get('/api/admin/visa-products', (ctx) => { requireStaff(ctx); return { products: all('SELECT * FROM visa_products ORDER BY sort, country').map(productView) }; });
+  r.post('/api/admin/visa-products', (ctx) => {
+    requireAdmin(ctx);
+    const { lastInsertRowid } = run(`INSERT INTO visa_products(country, country_code, flag, visa_type, processing_days, validity, stay, fee, currency, requirements, notes, description, active, sort)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, ...productInput(ctx.body));
+    return { product: productView(one('SELECT * FROM visa_products WHERE id = ?', lastInsertRowid)) };
+  });
+  r.put('/api/admin/visa-products/:id', (ctx) => {
+    requireAdmin(ctx);
+    const id = Number(ctx.params.id);
+    if (!one('SELECT id FROM visa_products WHERE id = ?', id)) fail(404, 'Not found');
+    run(`UPDATE visa_products SET country=?, country_code=?, flag=?, visa_type=?, processing_days=?, validity=?, stay=?, fee=?, currency=?, requirements=?, notes=?, description=?, active=?, sort=? WHERE id = ?`, ...productInput(ctx.body), id);
+    return { product: productView(one('SELECT * FROM visa_products WHERE id = ?', id)) };
+  });
+  r.delete('/api/admin/visa-products/:id', (ctx) => {
+    requireAdmin(ctx);
+    // Keep history intact: hide instead of deleting
+    run('UPDATE visa_products SET active = 0 WHERE id = ?', Number(ctx.params.id));
+    return { ok: true };
+  });
+
+  // ---- Settings & users ----
+  r.get('/api/admin/settings', (ctx) => { requireStaff(ctx); return { markup: getSetting('markup', { percent: 0, fixed: 0 }), hotelMarkup: getSetting('hotelMarkup', { percent: 0, fixed: 0 }) }; });
+  r.put('/api/admin/settings', (ctx) => {
+    requireAdmin(ctx);
+    const read = (m = {}, label) => {
+      const percent = Number(m.percent), fixed = Number(m.fixed);
+      if (!(percent >= 0 && percent <= 50) || !(fixed >= 0)) fail(400, `${label} markup must be 0–50% and a non-negative fixed amount`);
+      return { percent, fixed };
+    };
+    const markup = read(ctx.body.markup, 'Flight');
+    setSetting('markup', markup);
+    const hotelMarkup = ctx.body.hotelMarkup ? read(ctx.body.hotelMarkup, 'Hotel') : getSetting('hotelMarkup', { percent: 0, fixed: 0 });
+    setSetting('hotelMarkup', hotelMarkup);
+    return { markup, hotelMarkup };
+  });
+
+  r.get('/api/admin/users', (ctx) => {
+    requireAdmin(ctx);
+    const q = ctx.query.get('q');
+    return { users: all(`SELECT * FROM users WHERE (? IS NULL OR email LIKE ? OR name LIKE ?) ORDER BY id DESC LIMIT 300`, q || null, like(q), like(q)).map(publicUser) };
+  });
+  r.patch('/api/admin/users/:id', (ctx) => {
+    requireAdmin(ctx);
+    const role = ctx.body.role;
+    if (!['customer', 'staff', 'admin'].includes(role)) fail(400, 'Invalid role');
+    if (Number(ctx.params.id) === ctx.user.id) fail(400, 'You cannot change your own role');
+    run('UPDATE users SET role = ? WHERE id = ?', role, Number(ctx.params.id));
+    return { ok: true };
+  });
+};

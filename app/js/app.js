@@ -1,0 +1,143 @@
+import { loadSession, state } from './api.js';
+import { $, $$, esc, errorBox, toast } from './ui.js';
+import { go } from './nav.js';
+import * as flights from './views/flights.js';
+import * as visa from './views/visa.js';
+import * as hotels from './views/hotels.js';
+import * as insurance from './views/insurance.js';
+import * as packages from './views/packages.js';
+import * as requirements from './views/requirements.js';
+import * as trips from './views/trips.js';
+import * as account from './views/account.js';
+import * as pay from './views/pay.js';
+import * as admin from './views/admin.js';
+
+// Hash routes: #/path/:param?query
+const routes = [
+  ['/', flights.home, 'flights'],
+  ['/flights', flights.results, 'flights'],
+  ['/flight/:id', flights.review, 'flights'],
+  ['/booking/:ref', trips.booking, 'trips'],
+  ['/hotels', hotels.home, 'hotels'],
+  ['/hotels/results', hotels.results, 'hotels'],
+  ['/hotel/:id', hotels.detail, 'hotels'],
+  ['/hotel-rate/:id', hotels.review, 'hotels'],
+  ['/hotel-request', hotels.request, 'hotels'],
+  ['/hotel-booking/:ref', hotels.booking, 'trips'],
+  ['/packages', packages.home, 'packages'],
+  ['/packages/results', packages.results, 'packages'],
+  ['/package/:id', packages.detail, 'packages'],
+  ['/package-booking/:ref', packages.booking, 'trips'],
+  ['/insurance', insurance.home, 'insurance'],
+  ['/insurance/buy', insurance.buy, 'insurance'],
+  ['/policy/:ref', insurance.policy, 'trips'],
+  ['/requirements', requirements.page, 'requirements'],
+  ['/visa', visa.list, 'visa'],
+  ['/visa/:id', visa.detail, 'visa'],
+  ['/visa/:id/apply', visa.apply, 'visa'],
+  ['/visa-app/:ref', visa.application, 'visa'],
+  ['/trips', trips.list, 'trips'],
+  ['/account', account.page, 'account'],
+  ['/login', account.login, 'account'],
+  ['/pay/:type/:ref', pay.checkout, 'trips'],
+  ['/admin', admin.dashboard, 'account'],
+  ['/admin/:section', admin.section, 'account'],
+  ['/admin/:section/:ref', admin.item, 'account'],
+];
+
+function match(path) {
+  for (const [pattern, fn, tab] of routes) {
+    const keys = [];
+    const re = new RegExp('^' + pattern.replace(/:(\w+)/g, (_, k) => { keys.push(k); return '([^/]+)'; }) + '$');
+    const m = path.match(re);
+    if (m) return { fn, tab, params: Object.fromEntries(keys.map((k, i) => [k, decodeURIComponent(m[i + 1])])) };
+  }
+  return null;
+}
+
+
+let renderId = 0;
+async function render() {
+  const id = ++renderId;
+  const raw = location.hash.slice(1) || '/';
+  const [path, qs] = raw.split('?');
+  const query = new URLSearchParams(qs || '');
+  const m = match(path) || match('/');
+  if (path.startsWith('/pay/visa/')) m.tab = 'visa';
+  $$('.tabbar a, .topnav a').forEach((a) => a.classList.toggle('active', a.dataset.tab === m.tab));
+  const here = raw === '/' || raw.startsWith('/?') ? '/' : raw;
+  const section = { flights: '/', hotels: '/hotels', insurance: '/insurance', requirements: '/requirements', trips: '/trips' }[m.tab];
+  $$('.subnav a').forEach((a) => a.classList.toggle('active', a.dataset.sub === here || a.dataset.sub === section || (a.dataset.sub === '/visa' && /^\/visa(\/|$)/.test(path) && !raw.includes('tab=mine'))));
+  const view = $('#view');
+  view.dataset.route = path;
+  try {
+    await m.fn(view, m.params, query, () => id === renderId);
+  } catch (e) {
+    if (e.status === 401) return go(`/login?next=${encodeURIComponent(raw)}`, { replace: true });
+    view.innerHTML = `<div class="page">${errorBox(e.message)}<a class="btn btn-ghost" href="#/">Return to Home Page</a></div>`;
+  }
+  if (id === renderId) window.scrollTo(0, 0);
+}
+
+function renderChrome() {
+  document.title = state.config?.appName || 'My Travel Pass';
+  $('#demo-banner').hidden = !state.config?.demoMode;
+  const isStaff = ['staff', 'admin'].includes(state.user?.role);
+  $$('[data-staff]').forEach((el) => { el.hidden = !isStaff; });
+  $('#account-label').textContent = state.user ? state.user.name.split(' ')[0] : 'Log In';
+}
+window.addEventListener('tp:auth', renderChrome);
+
+function renderFooter() {
+  const sup = state.config?.support || {};
+  $('#year').textContent = new Date().getFullYear();
+  const lines = [sup.phone && `<span>${esc(sup.phone)}</span>`, sup.whatsapp && `<a href="https://wa.me/${esc(sup.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">WhatsApp ${esc(sup.whatsapp)}</a>`, sup.email && `<span>${esc(sup.email)}</span>`].filter(Boolean);
+  const help = sup.whatsapp || sup.phone;
+  if (help) $('#subnav-help').textContent = `Helpline: ${help}`;
+  $('#footer-support').innerHTML = lines.join('') + (state.config?.agency?.hours ? `<span>${esc(state.config.agency.hours)}</span>` : '') || '<span>Assistance is available through your account page.</span>';
+  // Registered business details (from the server settings) and the non-affiliation notice
+  const ag = state.config?.agency || {};
+  const name = state.config?.appName || 'My Travel Pass';
+  $('#footer-reg').innerHTML = [ag.name && `<strong>${esc(ag.name)}</strong>`, ag.address && `<span>${esc(ag.address)}</span>`, ag.licence && `<span>${esc(ag.licence)}</span>`].filter(Boolean).join('');
+  $('#footer-reg').hidden = !(ag.name || ag.address || ag.licence);
+  $('#footer-owner').textContent = ag.name || name;
+  $('#footer-notice').innerHTML = `<strong>Important Notice:</strong> ${esc(name)} is a private travel agency. It is not a government website and is not affiliated with any embassy, consulate or government department. Visa decisions are made solely by the issuing authorities.`;
+}
+
+// Safety net: an unexpected error shows a message instead of freezing the screen
+window.addEventListener('error', (e) => { console.error(e.error || e.message); toast('An unexpected error has occurred. Please try again.', 'error'); });
+window.addEventListener('unhandledrejection', (e) => { if (e.reason?.cancelled) return; console.error(e.reason); toast(e.reason?.message || 'An unexpected error has occurred. Please try again.', 'error'); });
+
+function connectivity() {
+  const bar = $('#offline-banner');
+  const update = () => { bar.hidden = navigator.onLine !== false; };
+  window.addEventListener('online', () => { update(); toast('Connection restored.', 'success'); });
+  window.addEventListener('offline', update);
+  update();
+}
+
+async function start() {
+  connectivity();
+  // Try a few times before giving up, so a brief network blip at launch doesn't strand the user
+  for (let attempt = 1; ; attempt++) {
+    try { await loadSession(); break; } catch (e) {
+      if (attempt >= 3) {
+        $('#view').innerHTML = `<div class="page narrow">${errorBox(e.message)}<button class="btn btn-primary" id="retry-start">Retry</button></div>`;
+        $('#retry-start').onclick = () => location.reload();
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 1000 * attempt));
+    }
+  }
+  renderChrome();
+  renderFooter();
+  window.addEventListener('hashchange', render);
+  render();
+  // Native app polish (only when packaged with Capacitor)
+  const P = window.Capacitor?.Plugins;
+  P?.SplashScreen?.hide?.();
+  P?.StatusBar?.setStyle?.({ style: 'DARK' }).catch?.(() => {});
+  P?.StatusBar?.setBackgroundColor?.({ color: '#0B2545' }).catch?.(() => {});
+}
+
+start();

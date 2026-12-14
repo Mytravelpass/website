@@ -1,0 +1,79 @@
+'use strict';
+// First-run data: the admin account, visa services (detailed document checklists in lib/visa-catalogue.js)
+// and sample insurance plans. Visa fees are placeholders: edit them in Admin › Visa services.
+const { one, all, run, json, parse, getSetting, setSetting } = require('./db');
+const { hashPassword } = require('./lib/auth');
+const config = require('./config');
+
+const { VISA_CATALOGUE, FLAGS } = require('./lib/visa-catalogue');
+const { TOUR_DESTINATIONS } = require('./lib/tour-catalogue');
+
+// Sample travel insurance plans (placeholders: set your insurer's real premiums and benefits in Admin › Insurance plans)
+const CORE = ['Emergency medical and hospital expenses', 'Emergency medical evacuation and repatriation', 'Repatriation of mortal remains', 'Loss of passport', 'Accidental death and permanent disability', '24-hour emergency assistance'];
+const EXTRA = ['Trip cancellation and curtailment', 'Loss or delay of checked baggage', 'Flight delay'];
+const SAMPLE_PLANS = [
+  ['Schengen Travel Insurance', 'Schengen Area', 'Medical expenses up to EUR 30,000 (meets Schengen visa requirements)', CORE, [[7, 2600], [15, 3900], [31, 5900], [62, 9800], [92, 13500], [180, 21000]]],
+  ['Worldwide Travel Insurance (excluding USA and Canada)', 'Worldwide, excluding USA and Canada', 'Medical expenses up to USD 50,000', [...CORE, ...EXTRA], [[7, 3400], [15, 5200], [31, 7900], [62, 12900], [92, 17500], [180, 27500], [365, 42000]]],
+  ['Worldwide Travel Insurance (including USA and Canada)', 'Worldwide, including USA and Canada', 'Medical expenses up to USD 100,000', [...CORE, ...EXTRA], [[7, 5600], [15, 8600], [31, 12900], [62, 21500], [92, 29000], [180, 45000], [365, 69000]]],
+  ['Asia and Middle East Travel Insurance', 'Asia, Middle East and GCC countries', 'Medical expenses up to USD 25,000', CORE, [[7, 2100], [15, 3100], [31, 4600], [62, 7600], [92, 10400]]],
+];
+
+function seed() {
+  if (!one('SELECT id FROM users WHERE role = ?', 'admin')) {
+    run('INSERT INTO users(name, email, password_hash, role) VALUES(?,?,?,?)', config.admin.name, config.admin.email.toLowerCase(), hashPassword(config.admin.password), 'admin');
+    console.log(`Created admin account: ${config.admin.email} (change ADMIN_PASSWORD in .env before first run in production)`);
+  }
+  if (!one('SELECT id FROM visa_products LIMIT 1')) {
+    VISA_CATALOGUE.forEach((v, i) => {
+      run(`INSERT INTO visa_products(country, country_code, flag, visa_type, processing_days, validity, stay, fee, currency, requirements, notes, description, sort)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`, v.country, v.code, FLAGS[v.code] || '', v.type, v.processing, v.validity, v.stay, v.fee, config.currency,
+      json(v.requirements), json(v.notes), v.description, i);
+    });
+    setSetting('visaCatalogueVersion', 2);
+  }
+  // One-time upgrade (version 2): replace the original short document lists with the detailed checklists.
+  // Only listings still matching a sample visa are updated; fees and anything already detailed by staff are kept.
+  if ((getSetting('visaCatalogueVersion', 1) || 1) < 2) {
+    const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+    for (const v of VISA_CATALOGUE) {
+      const p = all('SELECT * FROM visa_products WHERE country_code = ?', v.code).find((x) => norm(x.visa_type) === norm(v.type));
+      if (!p) continue;
+      const reqs = parse(p.requirements, []);
+      if (reqs.some((r) => Array.isArray(r.details) && r.details.length)) continue;
+      const sample = /^sample listing/i.test(p.description || '');
+      run(`UPDATE visa_products SET visa_type = ?, requirements = ?, notes = ?, validity = ?, stay = ?, description = ? WHERE id = ?`,
+        v.type, json(v.requirements), json(v.notes), v.validity, v.stay, sample ? v.description : p.description, p.id);
+    }
+    setSetting('visaCatalogueVersion', 2);
+  }
+  if (!getSetting('tourCatalogueVersion')) { seedTours(); setSetting('tourCatalogueVersion', 1); }
+  if (!getSetting('packageCharge')) setSetting('packageCharge', { percent: 0, fixed: 0 });
+  if (!getSetting('markup')) setSetting('markup', { percent: 0, fixed: 0 });
+  if (!getSetting('hotelMarkup')) setSetting('hotelMarkup', { percent: 0, fixed: 0 });
+  if (!one('SELECT id FROM insurance_plans LIMIT 1')) {
+    SAMPLE_PLANS.forEach(([name, region, coverage, benefits, bands], i) => {
+      run(`INSERT INTO insurance_plans(name, insurer, region, coverage, benefits, pricing, currency, description, sort) VALUES(?,?,?,?,?,?,?,?,?)`,
+        name, null, region, coverage, json(benefits), json({ bands, seniorAge: 66, seniorPercent: 50, maxAge: 80 }), config.currency,
+        'Sample plan: premiums, benefits and insurer details are placeholders. Please update them in Admin before going live. Cover is subject to the terms, conditions and exclusions of the policy wording.', i);
+    });
+  }
+}
+
+// Tour Packages: starting destinations and local tours (managed afterwards in Admin › Package setup)
+function seedTours() {
+  const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  TOUR_DESTINATIONS.forEach((d, i) => {
+    if (one('SELECT id FROM tour_destinations WHERE key = ?', d.key)) return;
+    const product = d.visa && all('SELECT * FROM visa_products WHERE country_code = ?', d.visa.code).find((p) => norm(p.visa_type) === norm(d.visa.type));
+    const r = run(`INSERT INTO tour_destinations(key, name, country, country_code, region, airport, road_from, stays, visa_product_id, visa_note, insurance_required, themes, months, min_nights, max_nights, lead_days, priority, summary, notes, sort)
+                   VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      d.key, d.name, d.country, d.countryCode, d.region, d.airport, json(d.roadFrom || []), json(d.stays), product ? product.id : null, d.visaNote || null, d.insuranceRequired ? 1 : 0,
+      json(d.themes || []), json(d.months || []), d.minNights, d.maxNights, d.leadDays, d.priority, d.summary, json(d.notes || []), i);
+    d.tours.forEach(([name, kind, duration, minTier, adult, child, description], k) => {
+      run(`INSERT INTO local_tours(destination_id, name, kind, duration, min_tier, price_adult, price_child, currency, description, priority) VALUES(?,?,?,?,?,?,?,?,?,?)`,
+        r.lastInsertRowid, name, kind, duration, minTier, adult, child, config.currency, description, k);
+    });
+  });
+}
+
+module.exports = { seed };

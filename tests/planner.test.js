@@ -1,0 +1,94 @@
+'use strict';
+// Tour Packages planner: night split, room allocation, level rules, budget and ordering
+const test = require('node:test');
+const assert = require('node:assert');
+const core = require('../server/lib/planner-core');
+
+const hotel = (stars, total, extra = {}) => ({
+  name: `H${stars}-${total}`, stars, distanceMeters: extra.dist ?? 1000, address: 'x', provider: 'mock', code: `c${stars}${total}`,
+  rooms: [{ name: 'Standard Room', rates: [
+    { board: 'Room Only', refundable: false, price: { total, currency: 'PKR' } },
+    ...(stars >= 3 ? [{ board: 'Bed & Breakfast', refundable: true, price: { total: Math.round(total * 1.14), currency: 'PKR' } }] : []),
+  ] }],
+});
+const offer = (total, stops = 0) => ({ id: `f${total}`, provider: 'mock', price: { total, currency: 'PKR' }, slices: [0, 1].map((i) => ({ origin: i ? 'DXB' : 'KHI', destination: i ? 'KHI' : 'DXB', departAt: `2027-01-0${4 + i * 5}T10:00`, arriveAt: `2027-01-0${4 + i * 5}T12:00`, segments: Array.from({ length: stops + 1 }, () => ({ carrier: 'EK', carrierName: 'Emirates', flightNumber: 'EK1', origin: 'KHI', destination: 'DXB', departAt: '2027-01-04T10:00', arriveAt: '2027-01-04T12:00', durationMin: 120 })) })) });
+const dest = { key: 'dubai', name: 'Dubai', country: 'UAE', countryCode: 'AE', region: 'international', summary: '', themes: [], notes: [] };
+const q = { budget: 200000, origin: 'KHI', originCity: 'Karachi', startDate: '2027-01-04', nights: 5, adults: 2, children: 0 };
+const stays = [{ city: 'DXB', cityName: 'Dubai', checkIn: '2027-01-04', checkOut: '2027-01-09', nights: 5, rooms: 1, hotels: [hotel(2, 30000), hotel(3, 50000), hotel(4, 90000, { dist: 300 }), hotel(4, 85000, { dist: 3000 }), hotel(5, 160000)] }];
+const tours = [
+  { id: 1, name: 'Transfers', kind: 'transfer', minTier: 'economy', priceAdult: 6000, priceChild: 6000, duration: 'x' },
+  { id: 2, name: 'City tour', kind: 'tour', minTier: 'standard', priceAdult: 7000, priceChild: 5000, duration: 'Half day' },
+  { id: 3, name: 'Safari', kind: 'tour', minTier: 'standard', priceAdult: 14000, priceChild: 11000, duration: 'Evening' },
+  { id: 4, name: 'Cruise', kind: 'tour', minTier: 'superior', priceAdult: 13000, priceChild: 10000, duration: 'Evening' },
+  { id: 5, name: 'Abu Dhabi', kind: 'tour', minTier: 'premium', priceAdult: 18000, priceChild: 14000, duration: 'Full day' },
+];
+const visa = { id: 1, country: 'UAE', visaType: 'Tourist 30 days', processingDays: '3–5', fee: 38000 };
+const build = (tier, extra = {}) => core.pkBuild({ tier, dest, q, flights: [offer(150000, 1), offer(170000, 0)], stays, tours, visa, insurance: null, charge: { percent: 0, fixed: 0 }, ...extra });
+
+test('nights are split between hotel cities by share, at least one night each', () => {
+  assert.deepStrictEqual(core.pkSplitNights(7, [0.6, 0.4]), [4, 3]);
+  assert.deepStrictEqual(core.pkSplitNights(10, [0.6, 0.4]), [6, 4]);
+  assert.deepStrictEqual(core.pkSplitNights(2, [0.9, 0.1]), [1, 1]);
+  assert.deepStrictEqual(core.pkSplitNights(5, [1]), [5]);
+});
+
+test('rooms: two adults per room, at most four people per room', () => {
+  assert.deepStrictEqual(core.pkRooms(2, 0), { rooms: 1, adults: 2, children: 0 });
+  assert.deepStrictEqual(core.pkRooms(3, 0), { rooms: 2, adults: 2, children: 0 });
+  assert.deepStrictEqual(core.pkRooms(2, 2), { rooms: 1, adults: 2, children: 2 });
+  assert.strictEqual(core.pkRooms(9, 0).rooms, 4);
+});
+
+test('each level uses its hotel class, meal plan, flight rule and tours', () => {
+  const e = build('economy'), s = build('standard'), su = build('superior'), p = build('premium');
+  assert.strictEqual(e.stays[0].hotel.stars, 2);
+  assert.strictEqual(s.stays[0].hotel.stars, 3);
+  assert.strictEqual(s.stays[0].board, 'Bed & Breakfast');
+  assert.strictEqual(su.stays[0].hotel.stars, 4);
+  assert.strictEqual(su.stays[0].hotel.distanceMeters ?? 300, 300); // nearest of the best-priced
+  assert.strictEqual(p.stays[0].hotel.stars, 5);
+  assert.strictEqual(e.flight.price, 150000); // cheapest
+  assert.strictEqual(su.flight.stops, 0);     // fewest stops
+  assert.deepStrictEqual(e.tours.map((t) => t.id), [1]);
+  assert.deepStrictEqual(s.tours.map((t) => t.id), [1, 2, 3]);
+  assert.deepStrictEqual(p.tours.map((t) => t.id), [1, 2, 3, 4, 5]);
+});
+
+test('prices add up, visa is charged per traveller, budget is per person', () => {
+  const s = build('standard');
+  const pr = s.price;
+  assert.strictEqual(pr.visa, 76000);
+  assert.strictEqual(pr.total, pr.flights + pr.hotels + pr.tours + pr.visa + pr.insurance + pr.serviceCharge);
+  assert.strictEqual(pr.perPerson, Math.round(pr.total / 2));
+  assert.strictEqual(s.budget.total, 400000);
+  assert.strictEqual(s.budget.within, pr.total <= 400000);
+});
+
+test('service charge: percentage plus a fixed amount per traveller', () => {
+  const a = build('economy'), b = build('economy', { charge: { percent: 10, fixed: 1000 } });
+  const sub = a.price.total;
+  assert.strictEqual(b.price.serviceCharge, Math.round(sub * 0.1 + 2000));
+});
+
+test('no package when a level has no hotel; road travel has no flight', () => {
+  const noFive = core.pkBuild({ tier: 'premium', dest, q, flights: [offer(1000)], stays: [{ ...stays[0], hotels: [hotel(3, 50000)] }], tours, visa: null, insurance: null, charge: {} });
+  assert.strictEqual(noFive, null);
+  const road = core.pkBuild({ tier: 'standard', dest: { ...dest, region: 'domestic' }, q, flights: null, stays, tours, visa: null, insurance: null, charge: {} });
+  assert.strictEqual(road.flight, null);
+  assert.strictEqual(road.price.flights, 0);
+  assert.match(road.visaNote, /CNIC/);
+});
+
+test('itinerary: one day per night plus the departure day, excursions placed on full days', () => {
+  const p = build('premium');
+  assert.strictEqual(p.itinerary.length, 6);
+  assert.match(p.itinerary[0].title, /arrival in Dubai/);
+  assert.match(p.itinerary[5].title, /Departure/);
+  const placed = p.itinerary.slice(1, 5).filter((d) => d.items.some((x) => /City tour|Safari|Cruise|Abu Dhabi/.test(x)));
+  assert.strictEqual(placed.length, 4);
+});
+
+test('list runs from the most economical level to the most premium, then by price', () => {
+  const list = core.pkSort([build('premium'), build('economy'), build('superior'), build('standard')]);
+  assert.deepStrictEqual(list.map((p) => p.tier), ['economy', 'standard', 'superior', 'premium']);
+});
