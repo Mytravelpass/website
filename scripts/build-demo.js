@@ -98,7 +98,7 @@ export async function api(path, { method = 'GET', body } = {}) {
   for (const [f, a, b] of words) patch(js(f), a, b, false);
 
   const logoHost = (() => { try { const u = JSON.parse(fs.readFileSync(path.join(DEMO, 'site.json'), 'utf8')).airlineLogoUrl; return u ? new URL(u.replace('{code}', 'EK')).origin : ''; } catch { return ''; } })();
-  const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://upload.wikimedia.org" + (logoHost ? ` ${logoHost}` : '') + "; connect-src 'self' https://en.wikipedia.org; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests";
+  const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://upload.wikimedia.org https://thumb.wikimedia.org" + (logoHost ? ` ${logoHost}` : '') + "; connect-src 'self' https://en.wikipedia.org; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests";
   const hide = 'a[href^="#/trips"],a[href^="#/account"],a[href^="#/login"],a[href^="#/admin"],a[href*="tab=mine"],a[href$="privacy.html"],#demo-banner .link{display:none!important}' +
     '.topbar .req-btn{margin-left:auto}';
   page = page.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="${csp}">\n  <meta name="referrer" content="strict-origin-when-cross-origin">`);
