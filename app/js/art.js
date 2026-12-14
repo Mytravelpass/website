@@ -11,13 +11,15 @@ const AIRLINE_COLOURS = {
   GF: '#7A1F3D', WY: '#9A7B4F', PA: '#1E4FA3', ER: '#14325C', PF: '#0F7A3F', '9P': '#5B2A86', BA: '#1C3F94', LH: '#0A1D3D',
   AF: '#002157', KL: '#00A1DE', SQ: '#F99F1C', CX: '#00645A', MH: '#0A2D74', TG: '#5C2483', UL: '#7A1E3A', AI: '#C8102E',
 };
+const OUTDATED_LOGOS = new Set(['PF']);
 const hash = (s) => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 const svgUri = (svg) => `data:image/svg+xml,${encodeURIComponent(svg.replace(/\s{2,}/g, ' '))}`;
 
 export function airlineMark(code, { logoUrl = '', name = '' } = {}) {
   const c = String(code || '').toUpperCase().slice(0, 3);
   const pattern = state.config?.airlineLogoUrl;
-  if (!logoUrl && pattern && /^[A-Z0-9]{2,3}$/.test(c)) logoUrl = pattern.replace('{code}', c);
+  // codes reused by a newer airline, where the logo service still shows the old one (PF: AirSial, was Primera Air)
+  if (!logoUrl && pattern && /^[A-Z0-9]{2,3}$/.test(c) && !OUTDATED_LOGOS.has(c)) logoUrl = pattern.replace('{code}', c);
   if (logoUrl) return `<span class="air-mark air-logo" data-code="${esc(c)}"><img src="${esc(logoUrl)}" alt="${esc(name || c)}" loading="lazy"></span>`;
   const col = AIRLINE_COLOURS[c] || `hsl(${hash(c) % 360} 55% 32%)`;
   return `<span class="air-mark" style="--air:${col}" aria-label="${esc(name || c)}"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M27 4 L36 4 L22 36 L9 36 Z" fill="rgba(255,255,255,.16)"/></svg><b>${esc(c)}</b></span>`;
