@@ -25,7 +25,7 @@ export async function dashboard(view) {
       <a class="stat" href="#/admin/payments?status=review"><strong>${s.paymentsToReview}</strong><span>Payments to verify</span></a>
       <a class="stat" href="#/admin/hotels?status=quote_requested"><strong>${s.hotels.toQuote}</strong><span>Hotel requests · need quotation</span></a>
       <a class="stat" href="#/admin/hotels?status=paid"><strong>${s.hotels.toConfirm}</strong><span>Paid hotels · need confirmation</span></a>
-      <a class="stat" href="#/admin/packages?status=paid"><strong>${s.packages?.toConfirm ?? 0}</strong><span>Tours · need confirmation</span></a>
+      <a class="stat" href="#/admin/packages?status=paid"><strong>${s.packages?.toConfirm ?? 0}</strong><span>Tours · need action</span></a>
       <a class="stat" href="#/admin/insurance?status=paid"><strong>${s.insurance.toIssue}</strong><span>Paid insurance · need policy</span></a>
       <a class="stat" href="#/admin/visa"><strong>${s.visa.open}</strong><span>Open visa files</span></a>
       <a class="stat" href="#/admin/visa"><strong>${s.visa.newToday}</strong><span>New visa files today</span></a>
@@ -636,7 +636,7 @@ async function planItem(view, id) {
 
 
 // ---------- Tour packages: orders ----------
-const PKG_STATUSES = ['pending_payment', 'payment_review', 'paid', 'in_progress', 'confirmed', 'completed', 'cancelled'];
+const PKG_STATUSES = ['visa_payment_pending', 'visa_processing', 'visa_approved', 'pending_payment', 'payment_review', 'paid', 'in_progress', 'confirmed', 'completed', 'cancelled'];
 const pkgOpts = (sel) => PKG_STATUSES.map((x) => `<option value="${x}" ${x === sel ? 'selected' : ''}>${esc(statusLabel(x, 'package'))}</option>`).join('');
 const pkgDates = (b) => `${date(b.startDate, { day: 'numeric', month: 'short', year: 'numeric' })} – ${date(b.endDate, { day: 'numeric', month: 'short', year: 'numeric' })}`;
 
@@ -684,32 +684,34 @@ async function packageOrder(view, ref) {
         <div class="card"><h4>Money</h4>
           ${[['Flights', pr.flights], ['Hotels', pr.hotels], ['Tours and transfers', pr.tours], ['Visa fees', pr.visa], ['Insurance', pr.insurance], ['Service charge', pr.serviceCharge]].filter(([, v]) => v).map(([k, v]) => `<div class="kv"><span>${k}</span><span>${money(v)}</span></div>`).join('')}
           <div class="kv total"><span>Customer pays</span><span>${money(b.total, b.currency)}</span></div>
-          <p class="muted small">Customer budget: ${money(b.budgetPerPerson)} per person.</p>
+          ${p.payPlan && p.payPlan.stages === 2 ? `<div class="kv"><span>Stage 1: visa and insurance</span><span>${money(p.payPlan.first)}</span></div><div class="kv"><span>Stage 2: balance after visa approval</span><span>${money(p.payPlan.balance)}</span></div>` : ''}
+          ${p.applicationNo ? `<div class="kv"><span>Application number</span><span><strong>${esc(p.applicationNo)}</strong></span></div>` : ''}
+          ${p.budget ? `<p class="muted small">Customer budget: ${money(b.budgetPerPerson)} per person.</p>` : ''}
           ${b.payments.map((x) => `<div class="kv"><span>${esc(x.method)} · ${esc(x.ref)}</span><span>${payBadge(x.status)}</span></div>`).join('')}</div>
+        ${b.status === 'visa_processing' ? `<div class="card"><h4>Visa Decision</h4><p class="small">Application ${esc(p.applicationNo || b.ref)}. When the embassy decides, record it here. Approved emails the customer a congratulations note with the link to pay the balance of ${money(p.payPlan?.balance || 0)}. Refused cancels the order; the balance is never charged.</p>
+          <div class="row gap"><button class="btn btn-primary" data-visa="approved">Visa Approved</button><button class="btn btn-ghost" data-visa="refused">Visa Refused</button></div></div>` : ''}
         <form class="card" id="pupd"><h4>Confirmation</h4>
           <label class="field"><small>Status</small><select name="status">${pkgOpts(b.status)}</select></label>
           <label class="field"><small>Flight booking reference (PNR)</small><input name="flightPnr" value="${esc(b.flightPnr || '')}" ${p.flight ? '' : 'placeholder="Not applicable (road travel)"'}></label>
           <label class="field"><small>Hotel confirmation number(s)</small><input name="hotelConfirmation" value="${esc(b.hotelConfirmation || '')}"></label>
-          <label class="field"><small>Message to the customer (optional, sent with the update)</small><textarea name="message" rows="3" placeholder="e.g. Flights and hotel confirmed. E-tickets are attached."></textarea></label>
           <label class="field"><small>Internal notes (not shown to the customer)</small><textarea name="adminNotes" rows="3">${esc(b.adminNotes || '')}</textarea></label>
-          <button class="btn btn-primary block">Save and notify</button></form>
+          <button class="btn btn-primary block">Save</button></form>
         <div class="card"><h4>Documents for the customer (${b.attachments.length})</h4>${b.attachments.map((a) => `<button class="doc" data-att="${a.id}">${icon('doc', 'sm')} ${esc(a.label)}: ${esc(a.filename)}<small>${Math.round(a.size / 1024)} KB · ${dateTime(a.created_at)}</small></button>`).join('') || '<p class="muted small">E-tickets, hotel vouchers and the final itinerary attached here are visible to the customer.</p>'}
           <div class="row gap mt"><select class="input" id="att-label">${['E-Ticket', 'Hotel Voucher', 'Tour Voucher', 'Final Itinerary', 'Visa', 'Insurance Policy', 'Receipt', 'Other Document'].map((x) => `<option>${x}</option>`).join('')}</select>
           <label class="btn btn-ghost btn-sm upload">Attach file<input type="file" id="p-up" accept="image/*,application/pdf" hidden></label></div></div>
-        <div class="card"><h4>Correspondence</h4><div class="messages">${b.messages.map((m) => `<div class="msg ${m.author_role === 'customer' ? '' : 'me'}"><p>${esc(m.body)}</p><small>${esc(m.author_name || m.author_role)} · ${dateTime(m.created_at)}</small></div>`).join('') || '<p class="muted small">No messages.</p>'}</div>
-          <form id="pmsg" class="row gap mt"><input class="input grow" name="body" placeholder="Reply to the customer…" required><button class="btn btn-primary">Send</button></form></div>
       </div>
     </div>`);
   const reload = () => packageOrder(view, ref);
   $$('[data-att]', view).forEach((x) => { x.onclick = () => openFile(`/api/attachments/${x.dataset.att}`).catch((e) => toast(e.message, 'error')); });
   $('#pupd', view).addEventListener('submit', async (e) => {
     e.preventDefault();
-    await busy(e.submitter, async () => { try { await api(`/api/admin/packages/${b.ref}`, { method: 'PATCH', body: formData(e.target) }); toast('Saved and customer notified', 'success'); reload(); } catch (err) { toast(err.message, 'error'); } });
+    await busy(e.submitter, async () => { try { await api(`/api/admin/packages/${b.ref}`, { method: 'PATCH', body: formData(e.target) }); toast('Saved', 'success'); reload(); } catch (err) { toast(err.message, 'error'); } });
   });
-  $('#pmsg', view).addEventListener('submit', async (e) => {
-    e.preventDefault();
-    await busy(e.submitter, async () => { try { await api(`/api/admin/packages/${b.ref}/messages`, { method: 'POST', body: { body: e.target.body.value } }); reload(); } catch (err) { toast(err.message, 'error'); } });
-  });
+  $$('[data-visa]', view).forEach((btn) => { btn.onclick = async () => {
+    const approved = btn.dataset.visa === 'approved';
+    if (!(await confirmSheet(approved ? 'Record the visa as approved? The customer is emailed a congratulations note with the link to pay the balance.' : 'Record the visa as refused? The order is cancelled and the balance is not charged.', { ok: approved ? 'Visa Approved' : 'Visa Refused', danger: !approved }))) return;
+    await busy(btn, async () => { try { await api(`/api/admin/packages/${b.ref}/visa-decision`, { method: 'POST', body: { decision: btn.dataset.visa } }); toast(approved ? 'Visa approved. The customer has been emailed the link to pay the balance.' : 'Visa refused. The order has been cancelled.', 'success'); reload(); } catch (err) { toast(err.message, 'error'); } });
+  }; });
   $('#p-up', view).addEventListener('change', async (e) => {
     const file = e.target.files[0]; if (!file) return;
     try { const up = await prepareUpload(file); await api(`/api/admin/packages/${b.ref}/attachments`, { method: 'POST', body: { label: $('#att-label', view).value, ...up } }); toast('Document attached', 'success'); reload(); }

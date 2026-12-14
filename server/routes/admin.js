@@ -152,7 +152,7 @@ module.exports = (r) => {
       },
       packages: {
         total: n('SELECT COUNT(*) n FROM package_bookings'),
-        toConfirm: n(`SELECT COUNT(*) n FROM package_bookings WHERE status IN ('paid','in_progress')`),
+        toConfirm: n(`SELECT COUNT(*) n FROM package_bookings WHERE status IN ('paid','in_progress','visa_processing')`),
       },
       paymentsToReview: n(`SELECT COUNT(*) n FROM payments WHERE status = 'review'`),
       revenue30d: all(`SELECT currency, ROUND(SUM(amount), 2) AS amount FROM payments WHERE status = 'paid' AND created_at >= datetime('now','-30 days') GROUP BY currency`),

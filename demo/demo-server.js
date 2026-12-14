@@ -1,7 +1,7 @@
 // In-browser stand-in for the Travel Pass server, used only by the online demo.
 // It answers the same API calls with sample data and keeps it in this browser.
 import { AIRPORTS, CARRIERS, VISAS, INTEGRATIONS, VISA_GENERAL_NOTES, COORDS } from './demo-data.js';
-import { pkConveyance, pkCompose, pkVaccines, pkLayoverOk, HOTEL_CITIES, mockHotelsFor, insDays, insAge, insPremium, insQuote, SAMPLE_PLANS, pkAddDays, pkSplitNights, pkRooms, pkBuild, pkSort, pkInsuranceFits, PK_SCOPES, TOUR_TIERS, TOUR_THEMES, TOUR_DESTINATIONS } from './demo-services.js';
+import { pkConveyance, pkCompose, pkVaccines, pkLayoverOk, pkPayPlan, HOTEL_CITIES, mockHotelsFor, insDays, insAge, insPremium, insQuote, SAMPLE_PLANS, pkAddDays, pkSplitNights, pkRooms, pkBuild, pkSort, pkInsuranceFits, PK_SCOPES, TOUR_TIERS, TOUR_THEMES, TOUR_DESTINATIONS } from './demo-services.js';
 
 const KEY = 'tp_demo_db_v2';
 // Contact and company details shown in the footer. The public website build (npm run site) fills these from demo/site.json.
@@ -181,8 +181,11 @@ const ITEMS = {
   visa: { list: () => db.apps, due: 'awaiting_payment', paid: 'submitted', amount: (x) => x.amount },
   hotel: { list: () => db.hotels, due: 'pending_payment', paid: 'paid', amount: (x) => x.total },
   insurance: { list: () => db.policies, due: 'pending_payment', paid: 'paid', amount: (x) => x.amount },
-  package: { list: () => db.packages, due: 'pending_payment', paid: 'paid', amount: (x) => x.total },
+  package: { list: () => db.packages, due: 'pending_payment', paid: 'paid', amount: (x) => pkDue(x) },
 };
+// A tour that needs a visa is paid in two stages: visa and travel insurance first, the balance once the visa is approved
+const PK_DUE = ['visa_payment_pending', 'visa_approved', 'pending_payment'];
+const pkDue = (k) => { const plan = k.package?.payPlan || { first: k.total, balance: 0 }; return k.status === 'visa_payment_pending' ? plan.first : k.status === 'visa_approved' ? plan.balance : k.total; };
 const itemOf = (p) => ITEMS[p.item_type]?.list().find((x) => x.id === p.item_id);
 const payAdmin = (p) => ({ ...payView(p), itemRef: itemOf(p)?.ref, customer: pub(db.users.find((u) => u.id === p.user_id)), details: p.details || {} });
 const customer = (uid) => { const u = db.users.find((x) => x.id === uid); return u && { id: u.id, name: u.name, email: u.email, phone: u.phone }; };
@@ -192,8 +195,13 @@ function markPaid(p) {
   if (p.status === 'paid') return p;
   p.status = 'paid'; p.updated_at = now();
   const it = itemOf(p), def = ITEMS[p.item_type];
-  if (it && [def.due, 'payment_review'].includes(it.status)) it.status = def.paid;
-  if (it && p.item_type === 'package') db.apps.filter((a) => a.package_id === it.id && a.status === 'package_pending').forEach((a) => { a.status = 'submitted'; a.updated_at = now(); });
+  if (it && p.item_type === 'package') {
+    // visa and insurance paid → application in process with an application number; balance (or a tour without a visa) paid → paid
+    if (it.status === 'visa_payment_pending') { it.status = 'visa_processing'; it.package.applicationNo ||= ref('APP'); }
+    else if (['visa_approved', 'pending_payment', 'payment_review'].includes(it.status)) it.status = 'paid';
+    it.updated_at = now();
+    db.apps.filter((a) => a.package_id === it.id && a.status === 'package_pending').forEach((a) => { a.status = 'submitted'; a.updated_at = now(); });
+  } else if (it && [def.due, 'payment_review'].includes(it.status)) it.status = def.paid;
   return p;
 }
 function markFailed(p) {
@@ -317,14 +325,14 @@ on('POST', '/api/visa/applications/:ref/documents', (c) => {
 });
 on('DELETE', '/api/visa/applications/:ref/documents/:id', (c) => { const a = myApp(c); db.docs = db.docs.filter((d) => !(d.id === Number(c.params.id) && d.application_id === a.id && d.uploaded_by === 'customer')); return { application: appView(a) }; });
 on('POST', '/api/visa/applications/:ref/messages', (c) => { const a = myApp(c); db.messages.push({ id: id(), item_id: a.id, author_id: me(c).id, author_role: 'customer', body: req(c.body.body, 'Message'), created_at: now() }); return { application: appView(a) }; });
-on('POST', '/api/visa/applications/:ref/cancel', (c) => { const a = myApp(c); if (a.package_id) fail(400, 'This application forms part of a tour and cannot be withdrawn separately. Please contact our office.'); if (a.status !== 'awaiting_payment') fail(400, 'Only applications pending payment may be withdrawn online. Please contact the Visa Desk for assistance.'); a.status = 'cancelled'; return { application: appView(a) }; });
+on('POST', '/api/visa/applications/:ref/cancel', (c) => { const a = myApp(c); if (a.package_id) fail(400, 'This application forms part of a tour and cannot be withdrawn separately. Cancel the tour order instead.'); if (a.status !== 'awaiting_payment') fail(400, 'Only applications pending payment can be withdrawn.'); a.status = 'cancelled'; return { application: appView(a) }; });
 
 on('GET', '/api/payments/methods', () => ({ methods: routes('GET', '/api/config').paymentMethods }));
 on('POST', '/api/payments', (c) => {
   const u = me(c); const type = c.body.itemType;
   const def = ITEMS[type] || fail(400, 'The item to be paid is not recognised.');
   const it = def.list().find((x) => x.ref === c.body.itemRef && x.user_id === u.id) || fail(404, 'No booking was found with this reference.');
-  if (it.status !== def.due || !(def.amount(it) > 0)) fail(400, 'No payment is due for this item.');
+  if (!(type === 'package' ? PK_DUE.includes(it.status) : it.status === def.due) || !(def.amount(it) > 0)) fail(400, 'No payment is due for this item.');
   if (!enabledMethods().some((m) => m.id === c.body.method)) fail(400, 'The selected payment method is not available.');
   const p = { id: id(), ref: ref('PAY', 8), user_id: u.id, item_type: type, item_id: it.id, method: c.body.method, amount: def.amount(it), currency: it.currency, status: 'pending', created_at: now() };
   db.payments.push(p);
@@ -340,7 +348,7 @@ on('POST', '/api/payments/:ref/bank-reference', (c) => {
   p.details = { transactionId: req(c.body.transactionId, 'Transaction ID'), paidFrom: c.body.paidFrom || '' };
   if (c.body.slip) p.details.slip = storeFile(c.body.slip);
   p.status = 'review';
-  const it = itemOf(p); if (it) it.status = 'payment_review';
+  const it = itemOf(p); if (it && p.item_type !== 'package') it.status = 'payment_review';
   return { payment: payView(p) };
 });
 
@@ -352,7 +360,7 @@ on('GET', '/api/admin/stats', (c) => {
     visa: { total: db.apps.length, open: db.apps.filter((a) => open.includes(a.status)).length, newToday: db.apps.filter((a) => a.created_at.slice(0, 10) === new Date().toISOString().slice(0, 10)).length },
     hotels: { total: db.hotels.length, toConfirm: db.hotels.filter((h) => h.status === 'paid').length, toQuote: db.hotels.filter((h) => h.status === 'quote_requested').length },
     insurance: { total: db.policies.length, toIssue: db.policies.filter((t) => t.status === 'paid').length },
-    packages: { total: db.packages.length, toConfirm: db.packages.filter((k) => ['paid', 'in_progress'].includes(k.status)).length },
+    packages: { total: db.packages.length, toConfirm: db.packages.filter((k) => ['paid', 'in_progress', 'visa_processing'].includes(k.status)).length },
     paymentsToReview: db.payments.filter((p) => p.status === 'review').length, revenue30d: paid ? [{ currency: 'PKR', amount: paid }] : [], customers: db.users.filter((u) => u.role === 'customer').length, provider: 'Demo flights (sample data)', hotelProvider: 'Demo hotels' };
 });
 const match = (q, ...fields) => !q || fields.some((f) => String(f || '').toLowerCase().includes(q.toLowerCase()));
@@ -506,7 +514,7 @@ on('POST', '/api/hotels/requests', (c) => {
 on('GET', '/api/hotels/bookings', (c) => ({ bookings: db.hotels.filter((h) => h.user_id === me(c).id).reverse().map((h) => hotelView(h, false)) }));
 const myHotel = (c) => db.hotels.find((h) => h.ref === c.params.ref && h.user_id === me(c).id) || fail(404, 'No hotel booking was found with this reference.');
 on('GET', '/api/hotels/bookings/:ref', (c) => ({ booking: hotelView(myHotel(c)) }));
-on('POST', '/api/hotels/bookings/:ref/cancel', (c) => { const h = myHotel(c); if (!['quote_requested', 'pending_payment'].includes(h.status)) fail(400, 'Only requests and bookings pending payment may be cancelled online. Please contact the Reservations Desk for assistance.'); h.status = 'cancelled'; h.updated_at = now(); return { booking: hotelView(h) }; });
+on('POST', '/api/hotels/bookings/:ref/cancel', (c) => { const h = myHotel(c); if (!['quote_requested', 'pending_payment'].includes(h.status)) fail(400, 'Only bookings pending payment can be cancelled.'); h.status = 'cancelled'; h.updated_at = now(); return { booking: hotelView(h) }; });
 
 // ---------- travel insurance (demo) ----------
 const planOut = (p) => ({ id: p.id, name: p.name, insurer: p.insurer, region: p.region, coverage: p.coverage, benefits: p.benefits, pricing: p.pricing, currency: p.currency, description: p.description, active: !!p.active, sort: p.sort });
@@ -546,7 +554,7 @@ on('POST', '/api/insurance/policies', (c) => {
 on('GET', '/api/insurance/policies', (c) => ({ policies: db.policies.filter((t) => t.user_id === me(c).id).reverse().map((t) => policyView(t, false)) }));
 const myPolicy = (c) => db.policies.find((t) => t.ref === c.params.ref && t.user_id === me(c).id) || fail(404, 'No insurance policy was found with this reference.');
 on('GET', '/api/insurance/policies/:ref', (c) => ({ policy: policyView(myPolicy(c)) }));
-on('POST', '/api/insurance/policies/:ref/cancel', (c) => { const t = myPolicy(c); if (t.status !== 'pending_payment') fail(400, 'Only applications pending payment may be withdrawn online. Please contact our office for assistance.'); t.status = 'cancelled'; return { policy: policyView(t) }; });
+on('POST', '/api/insurance/policies/:ref/cancel', (c) => { const t = myPolicy(c); if (t.status !== 'pending_payment') fail(400, 'Only applications pending payment can be withdrawn.'); t.status = 'cancelled'; return { policy: policyView(t) }; });
 
 // ---------- admin: hotels, insurance, plans (demo) ----------
 const adminHotel = (h) => ({ ...hotelView(h), customer: customer(h.user_id), adminNotes: h.notes, baseAmount: h.base, markupAmount: h.markup, providerData: {}, supplierEnabled: h.provider === 'mock' });
@@ -593,7 +601,7 @@ on('PUT', '/api/admin/insurance-plans/:id', (c) => { staff(c); const p = db.plan
 
 // ---------- Tour Packages ----------
 const PK_DEPARTURES = ['KHI', 'LHE', 'ISB', 'PEW', 'MUX', 'LYP', 'SKT', 'UET'].map((code) => ({ code, city: AP.get(code)?.city || code }));
-const PK_STATUS_LABEL = { pending_payment: 'Payment Pending', payment_review: 'Payment Under Verification', paid: 'Paid – Under Review by Our Team', in_progress: 'Arrangements in Progress', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' };
+const PK_STATUS_LABEL = { visa_payment_pending: 'Visa and Insurance Payment Pending', visa_processing: 'Visa Application in Process', visa_approved: 'Visa Approved – Balance Payment Pending', pending_payment: 'Payment Pending', payment_review: 'Payment Under Verification', paid: 'Paid – Under Review by Our Team', in_progress: 'Arrangements in Progress', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' };
 const PK_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const PK_NOTES = [
   'Payment confirms your order only. It does not confirm the flights, hotel, tours or visa. Every component is reviewed and confirmed by our team, and you are notified once the package is confirmed.',
@@ -684,7 +692,7 @@ on('POST', '/api/packages/search', (c) => {
   const q = { budget, origin: dep.code, originCity: dep.city, startDate: b.startDate, nights: Math.min(21, Math.max(2, Number(b.nights) || 5)), adults: Math.min(9, Math.max(1, Number(b.adults) || 1)), children: Math.min(4, Math.max(0, Number(b.children) || 0)),
     theme: TOUR_THEMES.some(([k]) => k === b.theme) ? b.theme : '', region: ['international', 'domestic'].includes(b.region) ? b.region : '',
     scope: b.scope === 'essentials' ? 'essentials' : 'complete', destination: /^[a-z0-9-]{2,40}$/.test(String(b.destination || '')) ? String(b.destination) : '' };
-  if (q.adults + q.children > 9) fail(400, 'A maximum of nine (9) travellers is permitted per package. Please contact our office for group packages.');
+  if (q.adults + q.children > 9) fail(400, 'A maximum of nine (9) travellers is permitted per package. For a larger group, please make a second booking.');
   const month = Number(q.startDate.slice(5, 7)), ahead = Math.round((Date.parse(q.startDate) - Date.parse(today())) / 86400000);
   const notices = [];
   const eligible = db.destinations.filter((d) => d.active).sort((a, b2) => a.sort - b2.sort).filter((d) => {
@@ -718,7 +726,7 @@ function tourPlan(b) {
   if (!b.startDate || b.startDate < today()) fail(400, 'Please select a departure date from today onwards.');
   const q = { origin: dep.code, originCity: dep.city, startDate: String(b.startDate), nights: Math.min(21, Math.max(2, Number(b.nights) || 5)),
     adults: Math.min(9, Math.max(1, Number(b.adults) || 1)), children: Math.min(4, Math.max(0, Number(b.children) || 0)) };
-  if (q.adults + q.children > 9) fail(400, 'A maximum of nine (9) travellers is permitted per tour. Please contact our office for group tours.');
+  if (q.adults + q.children > 9) fail(400, 'A maximum of nine (9) travellers is permitted per tour. For a larger group, please make a second tour.');
   if (d.region === 'international' && q.origin === d.airport) fail(400, 'Please choose a different city of departure for this destination.');
   const month = Number(q.startDate.slice(5, 7)), ahead = Math.round((Date.parse(q.startDate) - Date.parse(today())) / 86400000);
   if (d.months.length && !d.months.includes(month)) fail(400, `${d.name} is not offered for travel in ${PK_MONTHS[month - 1]}. Please choose other dates.`);
@@ -787,10 +795,10 @@ on('POST', '/api/packages/compose', (c) => {
   const chosenTours = tours.filter((t) => ids.has(t.id));
   const conv = pkConveyance({ ...d, roadTrip }, q, transferTour).find((x) => x.key === String(b.conveyance || 'none')) || fail(400, 'Please choose how you will get around.');
   if (roadTrip && conv.key !== 'car') fail(400, 'This tour travels by road: a car with driver is included.');
-  const visa = visas.length ? (visas.find((v) => v.id === Number(b.visaId)) || visas[0]) : null;
+  const visa = visas.length && !b.hasVisa ? (visas.find((v) => v.id === Number(b.visaId)) || visas[0]) : null;
   const pkg = pkCompose({ dest: { ...d, roadTrip }, q, flight, stays: chosenStays, tours: chosenTours, conveyance: conv, guide: !!b.guide && chosenTours.length > 0,
     visa: visa ? { id: visa.id, country: visa.country, visaType: visa.visaType, processingDays: visa.processingDays, fee: visa.fee } : null,
-    insurance, vaccinations: !!b.vaccinations, charge: db.packageCharge, guideRate: db.packageGuideRate || 9000 });
+    visaHeld: !!b.hasVisa && d.region === 'international', insurance, vaccinations: !!b.vaccinations, charge: db.packageCharge, guideRate: db.packageGuideRate || 9000 });
   pkg.id = rid() + rid();
   pkOptions.set(pkg.id, { pkg, query: { ...q, scope: 'custom', budget: null } });
   return { id: pkg.id, price: pkg.price };
@@ -814,7 +822,8 @@ on('POST', '/api/packages/bookings', (c) => {
   });
   if (travellers.filter((t) => t.type === 'adult').length !== p.travellers.adults || travellers.filter((t) => t.type === 'child').length !== p.travellers.children) fail(400, 'The number of adult and child travellers does not match the package.');
   const contact = contactOf(c.body.contact);
-  const k = { id: id(), ref: ref('TPK'), user_id: u.id, status: 'pending_payment', destination: p.destination.name, tier: p.tier, startDate: p.startDate, endDate: p.endDate, package: p, travellers, contact,
+  p.payPlan = pkPayPlan(p);
+  const k = { id: id(), ref: ref('TPK'), user_id: u.id, status: p.payPlan.stages === 2 ? 'visa_payment_pending' : 'pending_payment', destination: p.destination.name, tier: p.tier, startDate: p.startDate, endDate: p.endDate, package: p, travellers, contact,
     requests: c.body.requests || '', budgetPerPerson: p.budget ? p.budget.perPerson : p.price.perPerson, total: p.price.total, currency: 'PKR', created_at: now(), updated_at: now() };
   db.packages.push(k);
   if (p.visa) travellers.forEach((t) => db.apps.push({ id: id(), ref: ref('TPV'), user_id: u.id, product_id: p.visa.productId, status: 'package_pending', package_id: k.id,
@@ -824,7 +833,7 @@ on('POST', '/api/packages/bookings', (c) => {
 });
 on('GET', '/api/packages/bookings', (c) => ({ bookings: db.packages.filter((k) => k.user_id === me(c).id).reverse().map((k) => pkView(k, false)) }));
 on('GET', '/api/packages/bookings/:ref', (c) => ({ booking: pkView(myPkg(c)), generalNotes: PK_NOTES }));
-on('POST', '/api/packages/bookings/:ref/cancel', (c) => { const k = myPkg(c); if (k.status !== 'pending_payment') fail(400, 'Only orders pending payment may be cancelled online. Please contact our office for assistance.');
+on('POST', '/api/packages/bookings/:ref/cancel', (c) => { const k = myPkg(c); if (!['pending_payment', 'visa_payment_pending'].includes(k.status)) fail(400, 'Only orders pending payment can be cancelled.');
   k.status = 'cancelled'; k.updated_at = now(); db.apps.filter((a) => a.package_id === k.id && a.status === 'package_pending').forEach((a) => { a.status = 'cancelled'; }); return { booking: pkView(k) }; });
 on('POST', '/api/packages/bookings/:ref/messages', (c) => { const k = myPkg(c); pkMsg(k, me(c), 'customer', req(c.body.body, 'Message')); return { booking: pkView(k) }; });
 on('GET', '/api/admin/packages', (c) => { staff(c); const st = c.query.get('status'), q = c.query.get('q');
@@ -838,6 +847,14 @@ on('PATCH', '/api/admin/packages/:ref', (c) => {
   if (status === 'cancelled') db.apps.filter((a) => a.package_id === k.id && a.status === 'package_pending').forEach((a) => { a.status = 'cancelled'; });
   if (status !== prev || b.message) pkMsg(k, u, 'staff', `${status !== prev ? `Package status updated to: ${PK_STATUS_LABEL[status]}.` : ''}${b.message ? ` ${b.message}` : ''}`.trim());
   return { booking: pkAdmin(k) };
+});
+on('POST', '/api/admin/packages/:ref/visa-decision', (c) => {
+  staff(c); const k = getPkg(c.params.ref);
+  if (k.status !== 'visa_processing') fail(400, 'A visa decision can only be recorded while the visa application is in process.');
+  const approved = c.body.decision === 'approved'; if (!approved && c.body.decision !== 'refused') fail(400, 'Please choose Approved or Refused.');
+  k.status = approved ? 'visa_approved' : 'cancelled'; k.updated_at = now();
+  db.apps.filter((a) => a.package_id === k.id && !['cancelled', 'approved', 'rejected'].includes(a.status)).forEach((a) => { a.status = approved ? 'approved' : 'rejected'; });
+  return { booking: pkAdmin(k), emailed: approved };
 });
 on('POST', '/api/admin/packages/:ref/messages', (c) => { const u = staff(c); const k = getPkg(c.params.ref); pkMsg(k, u, 'staff', req(c.body.body, 'Message')); return { booking: pkAdmin(k) }; });
 on('POST', '/api/admin/packages/:ref/attachments', (c) => { staff(c); const k = getPkg(c.params.ref); addAttachment('package', k.id, c.body, 'Travel Document'); return { booking: pkAdmin(k) }; });

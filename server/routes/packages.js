@@ -12,7 +12,7 @@ const { byCode } = require('../lib/airports');
 const { byCity, CITIES } = require('../lib/hotel-cities');
 const { insQuote } = require('../lib/insurance');
 const { saveUpload } = require('../lib/files');
-const { notify, emit } = require('../lib/notify');
+const { notify, emit, sendEmail } = require('../lib/notify');
 const core = require('../lib/planner-core');
 const { TOUR_TIERS, TOUR_THEMES } = require('../lib/tour-catalogue');
 const F = require('../providers/flights');
@@ -22,8 +22,9 @@ const config = require('../config');
 const DEPARTURES = ['KHI', 'LHE', 'ISB', 'PEW', 'MUX', 'LYP', 'SKT', 'UET'].map((code) => ({ code, city: byCode.get(code)?.city || code }));
 const THEME_KEYS = TOUR_THEMES.map(([k]) => k);
 const TIER_KEYS = TOUR_TIERS.map((t) => t.key);
-const STATUSES = ['pending_payment', 'payment_review', 'paid', 'in_progress', 'confirmed', 'completed', 'cancelled'];
+const STATUSES = ['visa_payment_pending', 'visa_processing', 'visa_approved', 'pending_payment', 'payment_review', 'paid', 'in_progress', 'confirmed', 'completed', 'cancelled'];
 const STATUS_LABEL = {
+  visa_payment_pending: 'Visa and Insurance Payment Pending', visa_processing: 'Visa Application in Process', visa_approved: 'Visa Approved – Balance Payment Pending',
   pending_payment: 'Payment Pending', payment_review: 'Payment Under Verification', paid: 'Paid – Under Review by Our Team', in_progress: 'Arrangements in Progress',
   confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled',
 };
@@ -78,7 +79,7 @@ function parseSearch(b = {}) {
     scope: b.scope === 'essentials' ? 'essentials' : 'complete',
     destination: /^[a-z0-9-]{2,40}$/.test(String(b.destination || '')) ? String(b.destination) : '',
   };
-  if (q.adults + q.children > 9) fail(400, 'A maximum of nine (9) travellers is permitted per package. Please contact our office for group packages.');
+  if (q.adults + q.children > 9) fail(400, 'A maximum of nine (9) travellers is permitted per package. For a larger group, please make a second booking.');
   return q;
 }
 const publicQuery = (q) => ({ budget: q.budget, origin: q.origin, originCity: q.originCity, startDate: q.startDate, endDate: core.pkAddDays(q.startDate, q.nights), nights: q.nights, adults: q.adults, children: q.children, theme: q.theme, region: q.region, scope: q.scope, destination: q.destination });
@@ -249,7 +250,7 @@ function tourPlan(b = {}) {
   if (!isDate(b.startDate) || b.startDate < todayISO()) fail(400, 'Please select a departure date from today onwards.');
   const q = { origin: dep.code, originCity: dep.city, startDate: b.startDate, nights: Math.min(21, Math.max(2, Number(b.nights) || 5)),
     adults: Math.min(9, Math.max(1, Number(b.adults) || 1)), children: Math.min(4, Math.max(0, Number(b.children) || 0)) };
-  if (q.adults + q.children > 9) fail(400, 'A maximum of nine (9) travellers is permitted per tour. Please contact our office for group tours.');
+  if (q.adults + q.children > 9) fail(400, 'A maximum of nine (9) travellers is permitted per tour. For a larger group, please make a second tour.');
   if (d.region === 'international' && q.origin === d.airport) fail(400, 'Please choose a different city of departure for this destination.');
   const month = Number(q.startDate.slice(5, 7)), ahead = Math.round((Date.parse(q.startDate) - Date.parse(todayISO())) / 86400000);
   if (d.months.length && !d.months.includes(month)) fail(400, `${d.name} is not offered for travel in ${MONTHS[month - 1]}. Please choose other dates.`);
@@ -379,10 +380,10 @@ module.exports = (r) => {
     const chosenTours = tours.filter((t) => ids.has(t.id));
     const conv = core.pkConveyance({ ...d, roadTrip }, q, transferTour).find((x) => x.key === String(b.conveyance || 'none')) || fail(400, 'Please choose how you will get around.');
     if (roadTrip && conv.key !== 'car') fail(400, 'This tour travels by road: a car with driver is included.');
-    const visa = visas.length ? (visas.find((v) => v.id === Number(b.visaId)) || visas[0]) : null;
+    const visa = visas.length && !b.hasVisa ? (visas.find((v) => v.id === Number(b.visaId)) || visas[0]) : null;
     const extras = getSetting('packageExtras', { vaccineFee: 2500, guideRate: 9000 });
     const pkg = core.pkCompose({ dest: { ...d, roadTrip }, q, flight, stays: chosen, tours: chosenTours, conveyance: conv, guide: !!b.guide && chosenTours.length > 0,
-      visa, insurance, vaccinations: !!b.vaccinations, charge: getSetting('packageCharge', { percent: 0, fixed: 0 }), vaccineFee: extras.vaccineFee, guideRate: extras.guideRate });
+      visa, visaHeld: !!b.hasVisa && d.region === 'international', insurance, vaccinations: !!b.vaccinations, charge: getSetting('packageCharge', { percent: 0, fixed: 0 }), vaccineFee: extras.vaccineFee, guideRate: extras.guideRate });
     remember(pkg, { ...q, scope: 'custom', budget: null, destination: d.key });
     return { id: pkg.id, price: pkg.price };
   });
@@ -398,6 +399,7 @@ module.exports = (r) => {
     const hit = recall(String(ctx.body.optionId || ''));
     if (!hit) fail(410, 'This package option has expired. Package prices are held for 30 minutes; please perform a new search.');
     const pkg = hit.pkg;
+    pkg.payPlan = core.pkPayPlan(pkg);
     if (ctx.body.declaration !== true) fail(400, 'Please confirm the declaration to proceed.');
     const intl = pkg.destination.region === 'international';
     const list = Array.isArray(ctx.body.travellers) ? ctx.body.travellers : [];
@@ -413,7 +415,7 @@ module.exports = (r) => {
     const visaRefs = transaction(() => {
       const res = run(`INSERT INTO package_bookings(ref, user_id, status, destination, tier, start_date, end_date, package, travellers, contact, requests, budget_per_person, total_amount, currency)
                        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        ref, ctx.user.id, 'pending_payment', pkg.destination.name, pkg.tier, pkg.startDate, pkg.endDate, json(pkg), json(travellers), json(contact), requests || null,
+        ref, ctx.user.id, pkg.payPlan.stages === 2 ? 'visa_payment_pending' : 'pending_payment', pkg.destination.name, pkg.tier, pkg.startDate, pkg.endDate, json(pkg), json(travellers), json(contact), requests || null,
         pkg.budget ? pkg.budget.perPerson : pkg.price.perPerson, pkg.price.total, pkg.price.currency);
       const out = [];
       if (pkg.visa) {
@@ -447,7 +449,7 @@ module.exports = (r) => {
   r.get('/api/packages/bookings/:ref', (ctx) => ({ booking: packageView(mine(ctx), { withDetail: true }), generalNotes: GENERAL_NOTES }));
   r.post('/api/packages/bookings/:ref/cancel', (ctx) => {
     const b = mine(ctx);
-    if (b.status !== 'pending_payment') fail(400, 'Only orders pending payment may be cancelled online. Please contact our office for assistance.');
+    if (!['pending_payment', 'visa_payment_pending'].includes(b.status)) fail(400, 'Only orders pending payment can be cancelled.');
     transaction(() => {
       run(`UPDATE package_bookings SET status = 'cancelled', updated_at = datetime('now') WHERE id = ?`, b.id);
       run(`UPDATE visa_applications SET status = 'cancelled', updated_at = datetime('now') WHERE package_id = ? AND status = 'package_pending'`, b.id);
@@ -477,6 +479,33 @@ module.exports = (r) => {
     return { bookings: rows.map((b) => ({ ...packageView(b), customer: customer(b.user_id) })) };
   });
   r.get('/api/admin/packages/:ref', (ctx) => { requireStaff(ctx); return { booking: adminView(getPkg(ctx.params.ref)) }; });
+  // The visa decision for a tour paid in two stages. Approval emails the customer a congratulations note with the
+  // link to pay the balance; refusal closes the order (the balance is never charged).
+  r.post('/api/admin/packages/:ref/visa-decision', (ctx) => {
+    requireStaff(ctx);
+    const b = getPkg(ctx.params.ref);
+    if (b.status !== 'visa_processing') fail(400, 'A visa decision can only be recorded while the visa application is in process.');
+    const approved = ctx.body.decision === 'approved';
+    if (!approved && ctx.body.decision !== 'refused') fail(400, 'Please choose Approved or Refused.');
+    const pkg = parse(b.package, {});
+    transaction(() => {
+      run(`UPDATE package_bookings SET status = ?, updated_at = datetime('now') WHERE id = ?`, approved ? 'visa_approved' : 'cancelled', b.id);
+      run(`UPDATE visa_applications SET status = ?, updated_at = datetime('now') WHERE package_id = ? AND status NOT IN ('cancelled', 'approved', 'rejected')`, approved ? 'approved' : 'rejected', b.id);
+    });
+    const user = one('SELECT * FROM users WHERE id = ?', b.user_id);
+    if (approved) {
+      const balance = pkg.payPlan ? pkg.payPlan.balance : b.total_amount;
+      const link = `${config.appUrl.replace(/\/$/, '')}/#/package-booking/${encodeURIComponent(b.ref)}`;
+      const text = [`Dear ${user.name || 'Traveller'},`, '',
+        `Congratulations! Your visa for ${b.destination} has been approved (application number ${pkg.applicationNo || b.ref}).`, '',
+        `To proceed with your tour (${b.start_date} to ${b.end_date}), please pay the balance of ${b.currency} ${Number(balance).toLocaleString('en-US')} here:`, link, '',
+        'Once the balance is paid, your flights, hotel and the rest of your tour are confirmed and your travel documents are issued.', '', `${config.appName}`].join('\n');
+      setImmediate(() => sendEmail(user.email, `Congratulations, your visa is approved · ${b.ref}`, text).catch((e) => console.error('[packages] approval email:', e.message)));
+    }
+    emit('package.visa_decision', { ref: b.ref, decision: approved ? 'approved' : 'refused' });
+    return { booking: adminView(getPkg(b.ref)) };
+  });
+
   r.patch('/api/admin/packages/:ref', (ctx) => {
     requireStaff(ctx);
     const b = getPkg(ctx.params.ref);

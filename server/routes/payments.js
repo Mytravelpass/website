@@ -1,5 +1,5 @@
 'use strict';
-const { one, all, run, json, transaction } = require('../db');
+const { one, all, run, json, parse, transaction } = require('../db');
 const { fail } = require('../lib/http');
 const { requireUser } = require('../lib/auth');
 const { makeRef, str } = require('../lib/util');
@@ -47,10 +47,31 @@ function payable(itemType, ref, userId) {
   if (itemType === 'package') {
     const k = one('SELECT * FROM package_bookings WHERE ref = ? AND user_id = ?', ref, userId);
     if (!k) fail(404, 'No tour was found with this reference.');
+    // a tour that needs a visa is paid in two stages: visa and travel insurance first, the balance once the visa is approved
+    const plan = parse(k.package, {}).payPlan || { stages: 1, first: k.total_amount, balance: 0 };
+    if (k.status === 'visa_payment_pending') return { item: k, amount: plan.first, currency: k.currency, title: `Visa and travel insurance for tour ${k.ref} (${k.destination})` };
+    if (k.status === 'visa_approved') return { item: k, amount: plan.balance, currency: k.currency, title: `Balance for tour ${k.ref} (${k.destination})` };
     if (k.status !== 'pending_payment') fail(400, 'No payment is due for this tour.');
-    return { item: k, amount: k.total_amount, currency: k.currency, title: `Tour package ${k.ref} (${k.destination})` };
+    return { item: k, amount: k.total_amount, currency: k.currency, title: `Tour ${k.ref} (${k.destination})` };
   }
   fail(400, 'The item to be paid is not recognised.');
+}
+
+// A tour payment moves the order to its next stage:
+//   visa and insurance paid → visa application in process (an application number is assigned, the visa is submitted)
+//   balance paid, or a tour without a visa paid in full → paid (our team confirms the flights, hotel and the rest)
+function packagePaid(p) {
+  const k = one('SELECT * FROM package_bookings WHERE id = ?', p.item_id);
+  if (!k) return;
+  if (k.status === 'visa_payment_pending') {
+    const pkg = parse(k.package, {});
+    pkg.applicationNo = pkg.applicationNo || makeRef('APP');
+    run(`UPDATE package_bookings SET status = 'visa_processing', package = ?, updated_at = datetime('now') WHERE id = ?`, json(pkg), k.id);
+    run(`UPDATE visa_applications SET status = 'submitted', updated_at = datetime('now') WHERE package_id = ? AND status = 'package_pending'`, k.id);
+  } else if (['visa_approved', 'pending_payment', 'payment_review'].includes(k.status)) {
+    run(`UPDATE package_bookings SET status = 'paid', updated_at = datetime('now') WHERE id = ?`, k.id);
+    run(`UPDATE visa_applications SET status = 'submitted', updated_at = datetime('now') WHERE package_id = ? AND status = 'package_pending'`, k.id);
+  }
 }
 
 // Marks a payment paid and moves the booking/application forward. Safe to call twice.
@@ -60,9 +81,8 @@ function markPaid(paymentRef, providerRef) {
     if (!p || p.status === 'paid') return p;
     run(`UPDATE payments SET status = 'paid', provider_ref = COALESCE(?, provider_ref), updated_at = datetime('now') WHERE id = ?`, providerRef || null, p.id);
     const it = ITEMS[p.item_type];
-    if (it) run(`UPDATE ${it.table} SET status = ?, updated_at = datetime('now') WHERE id = ? AND status IN (?, 'payment_review')`, it.paid, p.item_id, it.due);
-    // a paid tour submits its visa applications to the Visa Desk
-    if (p.item_type === 'package') run(`UPDATE visa_applications SET status = 'submitted', updated_at = datetime('now') WHERE package_id = ? AND status = 'package_pending'`, p.item_id);
+    if (p.item_type === 'package') packagePaid(p);
+    else if (it) run(`UPDATE ${it.table} SET status = ?, updated_at = datetime('now') WHERE id = ? AND status IN (?, 'payment_review')`, it.paid, p.item_id, it.due);
     const user = one('SELECT * FROM users WHERE id = ?', p.user_id);
     notify(user, 'Payment Acknowledgement', `We acknowledge receipt of ${p.currency} ${p.amount} against ${it ? it.label : 'booking'} payment reference ${p.ref}.`);
     emit('payment.paid', { ref: p.ref, itemType: p.item_type, method: p.method, amount: p.amount, currency: p.currency, customer: { id: user.id, name: user.name, email: user.email } });
@@ -130,7 +150,7 @@ module.exports = (r) => {
     if (ctx.body.slip) details.slip = saveUpload(ctx.body.slip);
     run(`UPDATE payments SET status = 'review', details = ?, updated_at = datetime('now') WHERE id = ?`, json(details), p.id);
     const it = ITEMS[p.item_type];
-    if (it) run(`UPDATE ${it.table} SET status = 'payment_review', updated_at = datetime('now') WHERE id = ?`, p.item_id);
+    if (it && p.item_type !== 'package') run(`UPDATE ${it.table} SET status = 'payment_review', updated_at = datetime('now') WHERE id = ?`, p.item_id);
     return { payment: view(one('SELECT * FROM payments WHERE id = ?', p.id)) };
   });
 

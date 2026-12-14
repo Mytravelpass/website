@@ -108,7 +108,7 @@ module.exports = (r) => {
 
   r.delete('/api/visa/applications/:ref/documents/:id', (ctx) => {
     const a = mine(ctx);
-    if (!['awaiting_payment', 'payment_review', 'documents_required', 'package_pending'].includes(a.status)) fail(400, 'Documents can no longer be removed at this stage. Please contact the Visa Desk through the correspondence section.');
+    if (!['awaiting_payment', 'payment_review', 'documents_required', 'package_pending'].includes(a.status)) fail(400, 'Documents can no longer be removed at this stage, as the application is already being processed.');
     run(`DELETE FROM visa_documents WHERE id = ? AND application_id = ? AND uploaded_by = 'customer'`, Number(ctx.params.id), a.id);
     return { application: appView(a, { withDetail: true }) };
   });
@@ -122,8 +122,8 @@ module.exports = (r) => {
 
   r.post('/api/visa/applications/:ref/cancel', (ctx) => {
     const a = mine(ctx);
-    if (a.package_id) fail(400, 'This application forms part of a tour and cannot be withdrawn separately. Please contact our office.');
-    if (a.status !== 'awaiting_payment') fail(400, 'Only applications pending payment may be withdrawn online. Please contact the Visa Desk for assistance.');
+    if (a.package_id) fail(400, 'This application forms part of a tour and cannot be withdrawn separately. Cancel the tour order instead.');
+    if (a.status !== 'awaiting_payment') fail(400, 'Only applications pending payment can be withdrawn.');
     run(`UPDATE visa_applications SET status = 'cancelled', updated_at = datetime('now') WHERE id = ?`, a.id);
     return { application: appView(one('SELECT * FROM visa_applications WHERE id = ?', a.id), { withDetail: true }) };
   });

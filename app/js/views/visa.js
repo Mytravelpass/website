@@ -36,7 +36,7 @@ export async function list(view, _p, q) {
     $('#vlist', view).innerHTML = Object.keys(groups).length ? Object.entries(groups).map(([country, ps]) => `
       <div class="card visa-group"><h3><span class="cc">${esc(ps[0].countryCode)}</span>${esc(country)}</h3>
       ${ps.map((p) => `<a class="visa-row" href="#/visa/${p.id}"><div><strong>${esc(p.visaType)}</strong><small>${esc(p.processingDays || '')}${p.stay ? ' · ' + esc(p.stay) : ''}</small></div><div class="price">${money(p.fee, p.currency)}<span class="chev">›</span></div></a>`).join('')}</div>`).join('')
-      : empty('No Matching Visa', 'Please contact our office for assistance with destinations not listed.');
+      : empty('No Matching Visa', 'Visas for other destinations will be added soon. You can still make a tour to any country under Make Your Tour.');
   };
   draw();
   $('#vq', view).addEventListener('input', (e) => draw(e.target.value.trim()));
@@ -188,8 +188,6 @@ export async function application(view, { ref }) {
         <div class="kv"><span>Date of Travel</span><span>${date(a.travel.travelDate)}</span></div>
         <div class="kv"><span>Service Fee</span><span>${money(a.amount, a.currency)}</span></div>
       </div>
-      <div class="card"><h4>Correspondence</h4><div class="messages">${a.messages.length ? a.messages.map((m) => `<div class="msg ${m.author_role === 'customer' ? 'me' : ''}"><p>${esc(m.body)}</p><small>${m.author_role === 'customer' ? 'Applicant' : 'Visa Desk'} · ${dateTime(m.created_at)}</small></div>`).join('') : '<p class="muted small">No correspondence on record. Queries regarding this application may be submitted below.</p>'}</div>
-        ${a.status !== 'cancelled' ? `<form id="msg" class="row gap mt"><input class="input grow" name="body" placeholder="Type your query…" aria-label="Message" required><button class="btn btn-primary">Submit</button></form>` : ''}</div>
       ${a.status === 'awaiting_payment' ? `<div class="paybar"><div><small>Amount Payable</small><strong>${money(a.amount, a.currency)}</strong></div><a class="btn btn-primary btn-lg ${missingRequired ? 'btn-soft' : ''}" href="#/pay/visa/${a.ref}">Pay and Submit</a></div>
         <button class="link danger block-center" id="cancel-app">Withdraw Application</button>` : ''}
     </div>`;

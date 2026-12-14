@@ -67,11 +67,8 @@ async function postWebhook(event, data) {
 function notify(user, subject, message) {
   log(`to=${user?.email || user?.id} | ${subject} | ${message}`);
   if (!user) return;
-  const text = `${message}\n\n— ${config.appName}`;
-  setImmediate(() => {
-    sendEmail(user.email, `${subject} · ${config.appName}`, text).catch((e) => log('email error:', e.message));
-    sendText(user.phone, `${config.appName}: ${subject}. ${message}`).catch((e) => log('sms error:', e.message));
-  });
+  // No email, SMS or WhatsApp is sent to customers: everything they need is shown in the app and on the website
+  // (My Bookings). The notice is kept in the server log for staff.
 }
 
 // Send an event to the configured webhook (CRM, accounting, automation tools).

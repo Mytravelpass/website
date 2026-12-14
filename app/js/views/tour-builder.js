@@ -4,12 +4,12 @@ import { $, $$, esc, money, date, todayISO, toast, busy, loading, empty, errorBo
 import { go } from '../nav.js';
 import { offerCard } from './flights.js';
 
-// Make Your Tour: the customer puts the tour together step by step.
-// 1 Flights → 2 Hotels (every hotel, for each city) → 3 Excursions (and a private guide) → 4 Getting Around → 5 Your Tour
-// (visa choice, required travel insurance, vaccination help). The server then composes the tour, and the existing
-// tour page shows the price, the day-by-day itinerary and the traveller details.
+// Make Your Tour: no ready-made tours. The customer puts the tour together step by step:
+// 1 Destination → 2 Visa (required unless they already hold one) → 3 Flights → 4 Hotels (every hotel, for each city) →
+// 5 Excursions (and a private guide) → 6 Getting Around → 7 Your Tour (required travel insurance, vaccination help).
+// The server then composes the tour, and the tour page shows the price, the day-by-day itinerary and the traveller details.
 const FORM_KEY = 'tp_tour_form';
-const STEPS = [['flights', 'Flights', 'plane'], ['hotels', 'Hotels', 'hotel'], ['tours', 'Excursions', 'pin'], ['transport', 'Getting Around', 'car'], ['review', 'Your Tour', 'sparkle']];
+const STEPS = [['visa', 'Visa', 'passport'], ['flights', 'Flights', 'plane'], ['hotels', 'Hotels', 'hotel'], ['tours', 'Excursions', 'pin'], ['transport', 'Getting Around', 'car'], ['review', 'Your Tour', 'sparkle']];
 const MAX_LAYOVER_H = 8;
 let metaCache = null;
 const getMeta = async () => (metaCache ||= await api('/api/packages/meta'));
@@ -35,7 +35,7 @@ export async function home(view) {
   <section class="hero hero-travel"><div class="hero-inner">
     <span class="overline">Tour Planner</span>
     <h1>Make Your Tour</h1>
-    <p>Choose your flight, then your hotel, excursions and how you get around. Build the trip your way and see the full itinerary and price before you book.</p>
+    <p>Build your trip step by step: destination, visa, flights, hotels, excursions and how you get around. See the full itinerary and price before you book.</p>
   </div></section>
   <div class="page page-overlap">
     <form class="card search-card tb-form" id="tb-form" novalidate>
@@ -47,29 +47,23 @@ export async function home(view) {
         <label class="field"><small>Adults (12+)</small><select name="adults">${opt(range(1, 9).map((n) => [n, n]), s.adults)}</select></label>
         <label class="field"><small>Children (2–11)</small><select name="children">${opt(range(0, 4).map((n) => [n, n]), s.children)}</select></label>
       </div>
-      <button class="btn btn-primary btn-lg block" type="submit">${icon('sparkle')}<span>Start Making My Tour</span></button>
+      <button class="btn btn-primary btn-lg block" type="submit">${icon('sparkle')}<span>Next: Visa</span></button>
     </form>
 
     <section class="section"><div class="section-head"><h2>How It Works</h2></div>
       <ol class="how-steps tb-how">
-        ${[['Choose Your Flight', 'Every available fare, with connections of under 8 hours. Or arrange your own.'],
+        ${[['Choose Your Destination', 'Any of our featured places or any country, with your dates and travellers.'],
+    ['Visa', 'If you do not already hold a valid visa, choose the visa you need. It is required to travel.'],
+    ['Choose Your Flight', 'Every available fare, with connections of under 8 hours. Or arrange your own.'],
     ['Choose Your Hotel', 'Pick from every available hotel and room in each city. Meals are not included.'],
     ['Add Excursions', 'Tick the tours you want, and add a private guide if you like.'],
-    ['Choose How to Get Around', 'Airport transfers, a car with driver, or your own way.'],
-    ['Review Your Tour', 'Visa, the required travel insurance, the full day-by-day itinerary and the total price.']]
+    ['Getting Around, Then Review', 'Transfers, a car with driver or your own way; then the full itinerary and price.']]
     .map(([h, p], i) => `<li><b>${i + 1}</b><div><h4>${h}</h4><p>${p}</p></div></li>`).join('')}
       </ol>
-    </section>
-
-    <section class="section"><div class="section-head"><h2>Featured Destinations</h2></div>
-      <div class="dest-grid">${m.destinations.map((d) => `<button type="button" class="dest-item" data-dest="${esc(d.key)}"><strong>${esc(d.name)}</strong>
-        <small>${esc(d.region === 'domestic' ? 'Pakistan' : d.country)} · ${d.minNights} to ${d.maxNights} nights${d.months.length ? ' · seasonal' : ''}</small><p>${esc(d.summary)}</p></button>`).join('')}</div>
-      ${(m.countries || []).length ? `<p class="muted small mt">You can also make a tour to ${m.countries.length} more countries: choose one under Destination.</p>` : ''}
     </section>
   </div>`;
 
   const form = $('#tb-form', view);
-  $$('[data-dest]', view).forEach((b) => { b.onclick = () => { form.destination.value = b.dataset.dest; form.scrollIntoView({ behavior: 'smooth', block: 'start' }); form.destination.focus(); }; });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(form));
@@ -78,7 +72,7 @@ export async function home(view) {
     if (Number(f.adults) + Number(f.children) > 9) return toast('A maximum of nine (9) travellers is permitted per tour.', 'error');
     const s2 = { destination: f.destination, origin: f.origin, startDate: f.startDate, nights: Number(f.nights), adults: Number(f.adults), children: Number(f.children) };
     try { sessionStorage.setItem(FORM_KEY, JSON.stringify(s2)); } catch {}
-    go(`/packages/build?${new URLSearchParams({ ...s2, step: 'flights' })}`);
+    go(`/packages/build?${new URLSearchParams({ ...s2, step: 'visa' })}`);
   });
 }
 
@@ -91,7 +85,7 @@ const savePick = (k, p) => { try { sessionStorage.setItem(pickKey(k), JSON.strin
 export async function build(view, _p, params, alive) {
   const trip = { destination: params.get('destination') || '', origin: params.get('origin') || 'KHI', startDate: params.get('startDate') || '', nights: Number(params.get('nights') || 5),
     adults: Number(params.get('adults') || 1), children: Number(params.get('children') || 0) };
-  const step = STEPS.some(([k]) => k === params.get('step')) ? params.get('step') : 'flights';
+  const step = STEPS.some(([k]) => k === params.get('step')) ? params.get('step') : 'visa';
   if (!trip.destination || !trip.startDate) { go('/packages', { replace: true }); return; }
   const key = keyOf(trip);
   const base = new URLSearchParams(trip).toString();
@@ -111,16 +105,18 @@ export async function build(view, _p, params, alive) {
   const pick = loadPick(key);
   pick.rates ||= plan.stays.map(() => null);
   if (pick.conveyance == null) pick.conveyance = plan.conveyance[0]?.key || 'none';
+  if (pick.hasVisa == null) pick.hasVisa = false;
   if (pick.visaId == null && plan.visas.length) pick.visaId = plan.visas[0].id;
   pick.tourIds ||= [];
   const save = () => { savePick(key, pick); renderBar(); };
   const q = plan.query, n = q.adults + q.children;
   const idx = STEPS.findIndex(([k]) => k === step);
   const done = {
+    visa: !plan.visas.length || pick.hasVisa || !!pick.visaId,
     flights: plan.roadTrip || pick.flight !== undefined,
     hotels: pick.rates.every((r) => r !== null),
-    tours: idx > 2 || pick.toursSeen,
-    transport: !!pick.conveyance && (idx > 3 || pick.transportSeen),
+    tours: idx > 3 || pick.toursSeen,
+    transport: !!pick.conveyance && (idx > 4 || pick.transportSeen),
   };
 
   view.innerHTML = `<div class="page tb-page">
@@ -128,10 +124,10 @@ export async function build(view, _p, params, alive) {
     <div class="results-head"><a href="#/packages" class="back" aria-label="Change trip">‹</a>
       <div><h2>${esc(plan.destination.name)}</h2><small>${shortDate(q.startDate)} to ${shortDate(q.endDate)} · ${q.nights} nights · ${paxText(q.adults, q.children)} · from ${esc(q.originCity)}</small></div>
       <a href="#/packages" class="btn btn-ghost btn-sm">Change Trip</a></div>
-    <nav class="tb-steps" aria-label="Steps">${STEPS.map(([k, label, ic], i) => {
+    <nav class="tb-steps" aria-label="Steps"><a class="tb-step done" href="#/packages"><span class="tb-num">${icon('check', 'sm')}</span><span class="tb-label">Destination</span></a>${STEPS.map(([k, label, ic], i) => {
     const reachable = i <= idx || STEPS.slice(0, i).every(([s2]) => done[s2] ?? true);
-    return `<a class="tb-step ${i === idx ? 'on' : ''} ${i < idx || done[k] ? 'done' : ''}" ${reachable && i !== idx ? `href="#/packages/build?${base}&step=${k}"` : ''} ${i === idx ? 'aria-current="step"' : ''}>
-        <span class="tb-num">${i < idx || done[k] ? icon('check', 'sm') : i + 1}</span><span class="tb-label">${label}</span></a>`;
+    return `<a class="tb-step ${i === idx ? 'on' : ''} ${i !== idx && (i < idx || done[k]) ? 'done' : ''}" ${reachable && i !== idx ? `href="#/packages/build?${base}&step=${k}"` : ''} ${i === idx ? 'aria-current="step"' : ''}>
+        <span class="tb-num">${i !== idx && (i < idx || done[k]) ? icon('check', 'sm') : i + 2}</span><span class="tb-label">${label}</span></a>`;
   }).join('')}</nav>
     <div id="tb-body"></div>
     <div class="paybar tb-bar" id="tb-bar"></div>
@@ -145,7 +141,7 @@ export async function build(view, _p, params, alive) {
     const sights = plan.tours.filter((x) => pick.tourIds.includes(x.id)).length;
     t.guide = pick.guide && sights ? plan.guidePerDay * sights : 0;
     t.transport = plan.conveyance.find((c) => c.key === pick.conveyance)?.price || 0;
-    t.visa = plan.visas.find((v) => v.id === pick.visaId)?.total || 0;
+    t.visa = pick.hasVisa ? 0 : plan.visas.find((v) => v.id === pick.visaId)?.total || 0;
     t.insurance = plan.insurance?.total || 0;
     t.vaccinations = pick.vaccinations && plan.vaccinations ? plan.vaccinations.total : 0;
     t.total = Object.values(t).reduce((a, b) => a + b, 0);
@@ -177,7 +173,7 @@ export async function build(view, _p, params, alive) {
     await busy(btn, async () => {
       try {
         const r = await api('/api/packages/compose', { method: 'POST', body: { ...trip, flightId: pick.flight?.id || null, rateIds: pick.rates.map((x) => x?.id || null),
-          tourIds: pick.tourIds, guide: !!pick.guide, conveyance: pick.conveyance, visaId: pick.visaId || null, vaccinations: !!pick.vaccinations } });
+          tourIds: pick.tourIds, guide: !!pick.guide, conveyance: pick.conveyance, hasVisa: !!pick.hasVisa, visaId: pick.hasVisa ? null : pick.visaId || null, vaccinations: !!pick.vaccinations } });
         go(`/package/${encodeURIComponent(r.id)}`);
       } catch (e) {
         if (e.status === 410) { // a fare or room expired: ask for it again
@@ -189,7 +185,43 @@ export async function build(view, _p, params, alive) {
     });
   }
 
-  // ---- 1. Flights ----
+  // ---- Visa: required unless the traveller already holds one ----
+  function visaStep() {
+    const country = plan.destination.region === 'domestic' ? 'Pakistan' : plan.destination.country;
+    const draw = () => {
+      if (plan.destination.region === 'domestic') {
+        body.innerHTML = `<div class="tb-intro"><h3>Visa</h3></div><div class="card tb-note">${icon('passport')}<div><h4>No visa is needed</h4><p>${esc(plan.visaNote || '')}</p></div></div>`;
+        return;
+      }
+      if (!plan.visas.length) {
+        body.innerHTML = `<div class="tb-intro"><h3>Visa for ${esc(country)}</h3><p class="muted">A valid visa or entry permission is required to travel.</p></div>
+          ${plan.visaNote ? `<div class="alert alert-info">${esc(plan.visaNote)}</div>` : ''}
+          <div class="tb-list">
+          <label class="card tb-opt ${!pick.hasVisa ? 'sel' : ''}"><input type="radio" name="hv" value="need" ${!pick.hasVisa ? 'checked' : ''}><span class="tb-radio"></span>
+            <span class="tb-opt-text"><strong>I need a visa</strong><small>Our team checks the visa for your passport and adds any visa fee to your tour before you pay.</small></span></label>
+          <label class="card tb-opt ${pick.hasVisa ? 'sel' : ''}"><input type="radio" name="hv" value="have" ${pick.hasVisa ? 'checked' : ''}><span class="tb-radio"></span>
+            <span class="tb-opt-text"><strong>I already have a valid visa for ${esc(country)}</strong><small>Every traveller must hold a visa valid for these dates. Nothing is added for the visa.</small></span></label></div>`;
+        $$('input[name=hv]', body).forEach((r) => { r.onchange = () => { pick.hasVisa = r.value === 'have'; save(); draw(); }; });
+        return;
+      }
+      body.innerHTML = `<div class="tb-intro"><h3>Visa for ${esc(country)}</h3><p class="muted">A valid visa is required to travel. If you do not already have one, choose the visa you need and our team will prepare the application. Prices are for all ${plural(n, 'traveller')}.</p></div>
+        <div class="tb-list">
+          <label class="card tb-opt ${!pick.hasVisa ? 'sel' : ''}"><input type="radio" name="hv" value="need" ${!pick.hasVisa ? 'checked' : ''}><span class="tb-radio"></span>
+            <span class="tb-opt-text"><strong>I need a visa</strong><small>Choose the visa below. It is required for every traveller who does not already hold one.</small></span></label>
+          <label class="card tb-opt ${pick.hasVisa ? 'sel' : ''}"><input type="radio" name="hv" value="have" ${pick.hasVisa ? 'checked' : ''}><span class="tb-radio"></span>
+            <span class="tb-opt-text"><strong>I already have a valid visa for ${esc(country)}</strong><small>Every traveller must hold a visa valid for these dates. Nothing is added for the visa.</small></span></label>
+        </div>
+        ${pick.hasVisa ? '' : `<div class="tb-sub"><h4>Choose Your Visa</h4></div><div class="tb-list">${plan.visas.map((v) => `<label class="card tb-opt ${pick.visaId === v.id ? 'sel' : ''}"><input type="radio" name="visa" value="${v.id}" ${pick.visaId === v.id ? 'checked' : ''}><span class="tb-radio"></span>
+          <span class="tb-opt-text"><strong>${esc(v.visaType)}</strong><small>${esc([v.processingDays && `Processing ${v.processingDays}`, v.stay && `stay ${v.stay}`].filter(Boolean).join(' · '))}</small></span>
+          <span class="tb-opt-price">${money(v.total)}</span></label>`).join('')}</div>
+          <p class="muted small mt">After booking, the documents for the visa are uploaded for each traveller. <a href="#/visa/${plan.visas.find((v) => v.id === pick.visaId)?.id || plan.visas[0].id}">View the document checklist</a>.</p>`}`;
+      $$('input[name=hv]', body).forEach((r) => { r.onchange = () => { pick.hasVisa = r.value === 'have'; if (!pick.hasVisa && !pick.visaId) pick.visaId = plan.visas[0].id; save(); draw(); }; });
+      $$('input[name=visa]', body).forEach((r) => { r.onchange = () => { pick.visaId = Number(r.value); save(); draw(); }; });
+    };
+    draw();
+  }
+
+  // ---- Flights ----
   async function flightsStep() {
     if (plan.roadTrip) {
       body.innerHTML = `<div class="card tb-note">${icon('car')}<div><h4>This tour travels by road</h4><p>${esc(plan.destination.name)} is reached by road from ${esc(q.originCity)}. A car with driver is arranged in Getting Around.</p></div></div>`;
@@ -340,10 +372,6 @@ export async function build(view, _p, params, alive) {
     const edit = (s) => `<a class="link-arrow" href="#/packages/build?${base}&step=${s}">Change</a>`;
     const draw = () => {
       body.innerHTML = `<div class="tb-intro"><h3>Your Tour</h3><p class="muted">Check your choices, then see the full day-by-day itinerary and enter the traveller details.</p></div>
-      <div class="card"><h4>Visa</h4>${plan.visas.length > 1 ? `<p class="muted small">Choose the visa you need.</p><div class="tb-list">${plan.visas.map((v) => `<label class="tb-opt tb-inline ${pick.visaId === v.id ? 'sel' : ''}"><input type="radio" name="visa" value="${v.id}" ${pick.visaId === v.id ? 'checked' : ''}><span class="tb-radio"></span>
-          <span class="tb-opt-text"><strong>${esc(v.visaType)}</strong><small>${esc([v.processingDays, v.stay && `stay ${v.stay}`].filter(Boolean).join(' · '))}</small></span><span class="tb-opt-price">${money(v.total)}</span></label>`).join('')}</div>`
-    : plan.visas.length ? `<div class="kv"><span>${esc(plan.visas[0].visaType)}</span><span>${money(plan.visas[0].total)}</span></div><p class="muted small">${esc(plan.visas[0].processingDays || '')}</p>`
-      : `<p>${esc(plan.visaNote)}</p>`}</div>
       ${plan.insurance ? `<div class="card tb-required"><div class="row between"><h4>Travel Insurance</h4><span class="badge badge-info">Required</span></div>
         <p>Travel insurance is required for this tour. You will get:</p>
         <div class="kv"><span>Plan</span><span>${esc(plan.insurance.name)}</span></div>${plan.insurance.coverage ? `<div class="kv"><span>Cover</span><span>${esc(plan.insurance.coverage)}</span></div>` : ''}
@@ -352,18 +380,18 @@ export async function build(view, _p, params, alive) {
         <label class="tb-opt tb-inline tb-check ${pick.vaccinations ? 'sel' : ''}"><input type="checkbox" id="tb-vac" ${pick.vaccinations ? 'checked' : ''}><span class="tb-box"></span>
           <span class="tb-opt-text"><strong>Vaccination assistance</strong><small>Our team books the appointments and checks the certificates before travel.</small></span><span class="tb-opt-price">${money(plan.vaccinations.feePerPerson)}<small> per person</small></span></label></div>` : ''}
       <div class="card tb-summary"><h4>Your Choices</h4>
+        <div class="tb-sum-row"><span>${icon('passport', 'sm')} Visa</span><span>${plan.destination.region === 'domestic' ? 'Not needed' : pick.hasVisa ? 'You already hold a valid visa' : !plan.visas.length ? 'Checked by our team; any fee is quoted before you pay' : `${esc(plan.visas.find((v) => v.id === pick.visaId)?.visaType || '')} · ${money(t.visa)}`}</span>${plan.destination.region === 'domestic' ? '' : edit('visa')}</div>
         <div class="tb-sum-row"><span>${icon('plane', 'sm')} Flights</span><span>${plan.roadTrip ? 'By road' : pick.flight ? `${esc(pick.flight.carrier)} · ${money(pick.flight.price)}` : 'Arranged by you'}</span>${plan.roadTrip ? '' : edit('flights')}</div>
         ${plan.stays.map((s, i) => `<div class="tb-sum-row"><span>${icon('hotel', 'sm')} ${esc(s.cityName)}</span><span>${pick.rates[i]?.own ? 'Arranged by you' : pick.rates[i] ? `${esc(pick.rates[i].hotel)}, ${esc(pick.rates[i].room)} · ${money(pick.rates[i].price)}` : 'Not chosen'}</span>${edit('hotels')}</div>`).join('')}
         <div class="tb-sum-row"><span>${icon('pin', 'sm')} Excursions</span><span>${tourNames.length ? `${esc(tourNames.join(', '))} · ${money(t.tours)}` : 'None'}${t.guide ? ` · private guide ${money(t.guide)}` : ''}</span>${edit('tours')}</div>
         <div class="tb-sum-row"><span>${icon('car', 'sm')} Getting around</span><span>${conv ? `${esc(conv.label)}${conv.price ? ` · ${money(conv.price)}` : ''}` : '—'}</span>${edit('transport')}</div>
         <div class="kv total"><span>Total for ${plural(n, 'traveller')}</span><span>${money(totals().total)}</span></div>
         <p class="muted small">Meals are not included. The exact price, including any service charge, is shown on the next page before you book.</p></div>`;
-      $$('input[name=visa]', body).forEach((r) => { r.onchange = () => { pick.visaId = Number(r.value); save(); draw(); }; });
       const vac = $('#tb-vac', body); if (vac) vac.onchange = () => { pick.vaccinations = vac.checked; save(); draw(); };
     };
     draw();
   }
 
   renderBar();
-  ({ flights: flightsStep, hotels: hotelsStep, tours: toursStep, transport: transportStep, review: reviewStep })[step]();
+  ({ visa: visaStep, flights: flightsStep, hotels: hotelsStep, tours: toursStep, transport: transportStep, review: reviewStep })[step]();
 }

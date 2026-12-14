@@ -309,6 +309,7 @@ export async function detail(view, { id }, _q, alive) {
   const contact = { name: dc.name || u?.name || '', email: dc.email || u?.email || '', phone: dc.phone || u?.phone || '' };
   const types = [...Array(p.travellers.adults).fill('adult'), ...Array(p.travellers.children).fill('child')];
   const diff = p.budget ? Math.round(Math.abs(p.budget.difference) / pax) : 0;
+  const plan = p.payPlan || { stages: 1, first: p.price.total, balance: 0 }, twoStage = plan.stages === 2;
 
   view.innerHTML = `<div class="page narrow">
     ${crumbs([['Make Your Tour', '#/packages'], [p.custom ? 'Your Choices' : 'Tour Options', 'javascript:history.back()'], [`${p.destination.name} · ${p.tierLabel}`]])}
@@ -320,6 +321,9 @@ export async function detail(view, { id }, _q, alive) {
     </div>${p.destination.summary ? `<p class="visa-desc">${esc(p.destination.summary)}</p>` : ''}</div>
     <div class="card"><div class="row between"><h4>Package Price</h4><button type="button" class="btn btn-ghost btn-sm" id="pkg-share">${icon('chat', 'sm')} Share</button></div>${priceHtml(p, pax)}
       <p class="small muted">This is the full price for the components listed. Nothing is added at checkout.</p>
+      ${twoStage ? `<div class="payplan"><h5>How you pay</h5>
+        <div class="payplan-row"><b>1</b><div><strong>Now: visa and travel insurance</strong><small>An application number is assigned as soon as this is paid, and your visa is applied for.</small></div><span>${money(plan.first, p.price.currency)}</span></div>
+        <div class="payplan-row"><b>2</b><div><strong>After your visa is approved: the balance</strong><small>We email you to congratulate you, with a link to pay for the flights, hotel and the rest of your tour.</small></div><span>${money(plan.balance, p.price.currency)}</span></div></div>` : ''}
       ${p.budget ? `<p class="small ${p.budget.within ? 'ok-text' : 'warn-text'}">${p.budget.within ? `${money(diff)} per person within your budget of ${money(p.budget.perPerson)}.` : `${money(diff)} per person above your budget of ${money(p.budget.perPerson)}.`}</p>` : ''}
       ${p.custom ? '<p class="small"><a class="link-arrow" href="javascript:history.back()">Change my choices</a></p>' : ''}</div>
     ${componentsHtml(p)}
@@ -339,8 +343,10 @@ export async function detail(view, { id }, _q, alive) {
       </fieldset>
       <label class="card declare"><input type="checkbox" name="declaration" ${draft.declaration ? 'checked' : ''} required>
         <span>I confirm that the details provided are correct. I understand that payment confirms the order only, that all arrangements are subject to confirmation by My Travel Pass${intl && p.visa ? ', and that visa issuance is at the sole discretion of the embassy or issuing authority' : ''}.</span></label>
-      <div class="paybar"><div><small>Total for ${plural(pax, 'traveller')}</small><strong>${money(p.price.total, p.price.currency)}</strong></div>
-        <button class="btn btn-primary btn-lg" type="submit">${state.user ? 'Proceed to Payment' : 'Log In to Continue'}</button></div>
+      ${twoStage ? `<div class="paybar"><div><small>Pay now: visa and travel insurance</small><strong>${money(plan.first, p.price.currency)}</strong></div>
+        <button class="btn btn-primary btn-lg" type="submit">${state.user ? 'Proceed to Visa Payment' : 'Log In to Continue'}</button></div>`
+    : `<div class="paybar"><div><small>Total for ${plural(pax, 'traveller')}</small><strong>${money(p.price.total, p.price.currency)}</strong></div>
+        <button class="btn btn-primary btn-lg" type="submit">${state.user ? 'Proceed to Payment' : 'Log In to Continue'}</button></div>`}
     </form>`}</div>`;
 
   $('#pkg-share', view).onclick = async () => {
@@ -382,7 +388,15 @@ function tracker(b) {
   const paid = !['pending_payment', 'payment_review', 'cancelled'].includes(b.status) || b.payments.some((x) => x.status === 'paid');
   const docsDone = b.visaApplications.every((a) => a.uploaded >= a.mandatory);
   const confirmed = ['confirmed', 'completed'].includes(b.status);
-  const steps = [
+  const twoStage = (b.package.payPlan || {}).stages === 2;
+  const after = (st) => !['visa_payment_pending', 'cancelled'].includes(st);
+  const steps = twoStage ? [
+    ['Order Received', true],
+    ['Visa and Insurance Paid', after(b.status)],
+    ['Visa Approved', ['visa_approved', 'paid', 'in_progress', 'confirmed', 'completed'].includes(b.status)],
+    ['Balance Paid', ['paid', 'in_progress', 'confirmed', 'completed'].includes(b.status)],
+    ['Tour Confirmed', ['confirmed', 'completed'].includes(b.status)],
+  ] : [
     ['Order Received', true],
     [b.status === 'payment_review' ? 'Payment Under Verification' : 'Payment Received', paid],
     ...(intl ? [['Visa Documents Submitted', docsDone]] : []),
@@ -400,10 +414,14 @@ export async function booking(view, { ref }) {
     const p = b.package, pax = p.travellers.adults + p.travellers.children;
     const outstanding = b.visaApplications.filter((a) => a.uploaded < a.mandatory && a.status !== 'cancelled');
     const open = b.status !== 'cancelled';
+    const plan = p.payPlan || { stages: 1, first: b.total, balance: 0 };
     view.innerHTML = `<div class="page narrow">
       ${crumbs([['My Bookings', '#/trips'], [`Tour ${b.ref}`]])}
       <div class="results-head"><a href="#/trips" class="back" aria-label="Back">‹</a><div><h2>Tour ${esc(b.ref)}</h2><small>${esc(p.destination.name)} · ${esc(p.tierLabel)} · ${shortDate(b.startDate)} to ${shortDate(b.endDate)}</small></div>${badge(b.status, 'package')}</div>
-      ${b.status === 'pending_payment' ? progress('package', 3) : ['paid', 'in_progress', 'payment_review'].includes(b.status) ? progress('package', 4) : ''}
+      ${['pending_payment', 'visa_payment_pending', 'visa_approved'].includes(b.status) ? progress('package', 3) : ['paid', 'in_progress', 'payment_review', 'visa_processing'].includes(b.status) ? progress('package', 4) : ''}
+      ${b.status === 'visa_payment_pending' ? `<div class="alert alert-warn"><strong>Step 1 of 2: visa and travel insurance.</strong> Pay ${money(plan.first, b.currency)} now. An application number is assigned as soon as it is paid and your visa is applied for. The balance of ${money(plan.balance, b.currency)} is paid only after your visa is approved.</div>` : ''}
+      ${b.status === 'visa_processing' ? `<div class="alert alert-info"><strong>Visa application number: ${esc(p.applicationNo || b.ref)}</strong><br>Your visa and travel insurance are paid and the visa application is in process. Once your visa is approved, we email you with a link to pay the balance of ${money(plan.balance, b.currency)}.</div>` : ''}
+      ${b.status === 'visa_approved' ? `<div class="alert alert-ok"><strong>Congratulations! Your visa has been approved.</strong> Pay the balance of ${money(plan.balance, b.currency)} to proceed with your flights, hotel and the rest of your tour.</div>` : ''}
       ${b.status === 'pending_payment' ? `<div class="alert alert-warn">Payment of ${money(b.total, b.currency)} is required to place this order. Payment confirms the order only; every arrangement is then reviewed and confirmed by our team.</div>` : ''}
       ${b.status === 'payment_review' ? '<div class="alert alert-info">Your payment is being verified. You will be notified once it has been received.</div>' : ''}
       ${['paid', 'in_progress'].includes(b.status) ? `<div class="alert alert-info">Payment received. Our team is reviewing and confirming the ${p.flight ? 'flights, ' : ''}hotel${p.visa ? ', visa' : ''} and tours. You will be notified once the package is confirmed.</div>` : ''}
@@ -426,11 +444,12 @@ export async function booking(view, { ref }) {
       <details class="card"><summary><strong>Day-by-Day Programme</strong></summary>${itineraryHtml(p.itinerary)}</details>
       <div class="card"><h4>Travellers</h4>${b.travellers.map((t, i) => `<div class="kv"><span>${i + 1}. ${esc(t.title)} ${esc(t.firstName)} ${esc(t.lastName)}</span><span class="muted small">${t.type === 'child' ? 'Child' : 'Adult'}${t.passportNumber ? ` · ${esc(t.passportNumber)}` : ''}</span></div>`).join('')}
         <p class="small mt">Contact: ${esc(b.contact.name)} · ${esc(b.contact.phone)} · ${esc(b.contact.email)}</p>${b.requests ? `<p class="small">Special requests: ${esc(b.requests)}</p>` : ''}</div>
-      <div class="card"><h4>Correspondence</h4><div class="messages">${b.messages.length ? b.messages.map((m) => `<div class="msg ${m.author_role === 'customer' ? 'me' : ''}"><p>${esc(m.body)}</p><small>${m.author_role === 'customer' ? 'You' : 'Tour Desk'} · ${dateTime(m.created_at)}</small></div>`).join('') : '<p class="muted small">No correspondence on record. Queries regarding this package may be submitted below.</p>'}</div>
-        ${open ? '<form id="pmsg" class="row gap mt"><input class="input grow" name="body" placeholder="Type your query…" aria-label="Message" required><button class="btn btn-primary">Submit</button></form>' : ''}</div>
       <details class="card"><summary><strong>Terms Applicable to This Package</strong></summary><ul class="doc-details">${[...p.notes, ...notes].map((n) => `<li>${esc(n)}</li>`).join('')}</ul></details>
       ${b.status === 'pending_payment' ? `<div class="paybar"><div><small>Amount Payable</small><strong>${money(b.total, b.currency)}</strong></div><a class="btn btn-primary btn-lg" href="#/pay/package/${b.ref}">Pay Now</a></div>
         <button class="link danger block-center" id="pcancel">Cancel Order</button>` : ''}
+      ${b.status === 'visa_payment_pending' ? `<div class="paybar"><div><small>Visa and travel insurance</small><strong>${money(plan.first, b.currency)}</strong></div><a class="btn btn-primary btn-lg" href="#/pay/package/${b.ref}">Pay Visa and Insurance</a></div>
+        <button class="link danger block-center" id="pcancel">Cancel Order</button>` : ''}
+      ${b.status === 'visa_approved' ? `<div class="paybar"><div><small>Balance to proceed</small><strong>${money(plan.balance, b.currency)}</strong></div><a class="btn btn-primary btn-lg" href="#/pay/package/${b.ref}">Pay Balance</a></div>` : ''}
     </div>`;
     $$('[data-att]', view).forEach((x) => { x.onclick = () => openFile(`/api/attachments/${x.dataset.att}`).catch((e) => toast(e.message, 'error')); });
     $('#pmsg', view)?.addEventListener('submit', async (e) => {

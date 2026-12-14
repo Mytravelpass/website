@@ -70,7 +70,7 @@ export async function home(view) {
     el.innerHTML = loading('Calculating premiums…');
     try {
       const d = await api('/api/insurance/quote', { method: 'POST', body: { startDate: s.startDate, endDate: s.endDate, standard: s.standard, senior: s.senior } });
-      el.innerHTML = d.quotes.length ? `<div class="plan-grid">${d.quotes.map((qt) => planCard(qt, s)).join('')}</div>` : empty('No Plans Available', 'Travel insurance plans have not yet been configured. Please contact our office.', '', 'shield');
+      el.innerHTML = d.quotes.length ? `<div class="plan-grid">${d.quotes.map((qt) => planCard(qt, s)).join('')}</div>` : empty('No Plans Available', 'Travel insurance plans are not available at the moment. Please try again later.', '', 'shield');
     } catch (e) { el.innerHTML = errorBox(e.message); }
   };
   label(); quote();

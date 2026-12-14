@@ -179,7 +179,7 @@ module.exports = (r) => {
 
   r.post('/api/hotels/bookings/:ref/cancel', (ctx) => {
     const h = mine(ctx);
-    if (!['quote_requested', 'pending_payment'].includes(h.status)) fail(400, 'Only requests and bookings pending payment may be cancelled online. Please contact the Reservations Desk for assistance.');
+    if (!['quote_requested', 'pending_payment'].includes(h.status)) fail(400, 'Only bookings pending payment can be cancelled.');
     run(`UPDATE hotel_bookings SET status = 'cancelled', updated_at = datetime('now') WHERE id = ?`, h.id);
     emit('hotel.cancelled', { ref: h.ref, by: 'customer' });
     return { booking: hotelView(one('SELECT * FROM hotel_bookings WHERE id = ?', h.id), { withDetail: true }) };

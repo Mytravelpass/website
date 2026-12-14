@@ -195,6 +195,15 @@ function pkLayoverOk(offer, maxMin = PK_MAX_LAYOVER_MIN) {
   }));
 }
 
+// Payment in two stages when the tour needs a visa: first the visa and the travel insurance; once the visa is
+// approved, the balance (flights, hotels, excursions and the rest). Without a visa the tour is paid in full at once.
+function pkPayPlan(p) {
+  const pr = p.price || {};
+  if (!p.visa) return { stages: 1, first: pr.total, balance: 0 };
+  const first = Math.round((pr.visa || 0) + (pr.insurance || 0));
+  return { stages: 2, first, balance: Math.max(0, Math.round(pr.total - first)) };
+}
+
 // Conveyance choices for a tour the customer puts together (prices in PKR for the whole group)
 function pkConveyance(dest, q, transferTour) {
   const pax = q.adults + q.children;
@@ -211,7 +220,7 @@ function pkConveyance(dest, q, transferTour) {
 
 // A tour the customer puts together step by step: flight, hotel for each city, excursions, conveyance and extras.
 // Produces the same shape as pkBuild, so the tour page, itinerary and booking work unchanged.
-function pkCompose({ dest, q, flight = null, stays, tours = [], conveyance = null, guide = false, visa = null, insurance = null, vaccinations = false, charge, vaccineFee = 2500, guideRate = 9000 }) {
+function pkCompose({ dest, q, flight = null, stays, tours = [], conveyance = null, guide = false, visa = null, visaHeld = false, insurance = null, vaccinations = false, charge, vaccineFee = 2500, guideRate = 9000 }) {
   const pax = q.adults + q.children;
   const pickedStays = stays.map((s) => {
     const base = { city: s.city, cityName: s.cityName, checkIn: s.checkIn, checkOut: s.checkOut, nights: s.nights, rooms: s.rooms, landmark: s.landmark || null, areas: s.areas || [] };
@@ -241,8 +250,8 @@ function pkCompose({ dest, q, flight = null, stays, tours = [], conveyance = nul
   price.perPerson = pkMoney(price.total / pax);
   price.currency = 'PKR';
   const own = [
-    !flight && !dest.roadTrip && 'Flights', pickedStays.some((s) => s.own) && 'Accommodation', !sightDays && 'Excursions and tours',
-    (!conveyance || conveyance.key === 'none') && 'Transport and transfers', !insurance && 'Travel insurance', vacc && !vaccinations && 'Vaccinations', 'Meals',
+    visaHeld && 'Visa (you already hold one)', !flight && !dest.roadTrip && 'Flights', pickedStays.some((s) => s.own) && 'Accommodation', !sightDays && 'Excursions and tours',
+    (!conveyance || conveyance.key === 'none') && 'Transport and transfers', !insurance && dest.region === 'international' && 'Travel insurance', vacc && !vaccinations && 'Vaccinations', 'Meals',
   ].filter(Boolean);
   const pkg = {
     destKey: dest.key, tier: 'custom', tierLabel: 'Your Tour', tierRank: 0, scope: 'custom', scopeLabel: 'Made by you', custom: true,
@@ -255,7 +264,7 @@ function pkCompose({ dest, q, flight = null, stays, tours = [], conveyance = nul
     stays: pickedStays,
     tours: chosenTours,
     visa: visa ? { productId: visa.id, country: visa.country, visaType: visa.visaType, processingDays: visa.processingDays, feePerPerson: pkMoney(visa.fee), total: price.visa } : null,
-    visaNote: visa ? null : (dest.visaNote || (dest.region === 'domestic' ? 'No visa is required. Travellers must carry their original CNIC (B-Form for children).' : '')),
+    visaNote: visa ? null : visaHeld ? `You told us every traveller already holds a valid visa for ${dest.country}. Please carry it when you travel.` : (dest.visaNote || (dest.region === 'domestic' ? 'No visa is required. Travellers must carry their original CNIC (B-Form for children).' : '')),
     insurance: insurance || null,
     guide: guideObj,
     vaccinations: vacc,
@@ -264,6 +273,7 @@ function pkCompose({ dest, q, flight = null, stays, tours = [], conveyance = nul
     budget: null,
   };
   pkg.itinerary = pkItinerary(pkg);
+  pkg.payPlan = pkPayPlan(pkg);
   return pkg;
 }
 
@@ -378,6 +388,7 @@ function pkBuild({ tier, dest, q, flights, stays, tours, visa, insurance, charge
     budget: { perPerson: q.budget, total: budgetTotal, within: price.total <= budgetTotal, difference: budgetTotal - price.total },
   };
   pkg.itinerary = pkItinerary(pkg);
+  pkg.payPlan = pkPayPlan(pkg);
   return pkg;
 }
 
@@ -386,4 +397,4 @@ function pkSort(list) {
   return list.slice().sort((a, b) => a.tierRank - b.tierRank || a.price.perPerson - b.price.perPerson);
 }
 
-module.exports = { PK_MAX_LAYOVER_MIN, pkLayoverOk, pkConveyance, pkCompose, PK_RULES, PK_LABEL, PK_SCOPES, pkInsuranceFits, pkVaccines, pkGuide, pkAddDays, pkSplitNights, pkRooms, pkStops, pkPickFlight, pkRateFor, pkPickHotel, pkTours, pkMoney, pkItinerary, pkBuild, pkSort };
+module.exports = { pkPayPlan, PK_MAX_LAYOVER_MIN, pkLayoverOk, pkConveyance, pkCompose, PK_RULES, PK_LABEL, PK_SCOPES, pkInsuranceFits, pkVaccines, pkGuide, pkAddDays, pkSplitNights, pkRooms, pkStops, pkPickFlight, pkRateFor, pkPickHotel, pkTours, pkMoney, pkItinerary, pkBuild, pkSort };

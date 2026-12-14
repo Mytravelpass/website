@@ -48,7 +48,7 @@ export async function checkout(view, { type, ref }, _q, alive) {
     ${progress(type === 'booking' ? 'flight' : type, { booking: 3, hotel: 4, insurance: 3, visa: 4, package: 3 }[type])}
     <div class="card pay-summary"><div><strong>${esc(title)}</strong><small>${esc(sub)}</small></div><div class="price">${money(amount, currency)}</div></div>
     <h3 class="mt">Select Payment Method</h3>
-    <form id="pm">${methods.map((m, i) => `<label class="card method"><input type="radio" name="method" value="${m.id}" ${i === 0 ? 'checked' : ''}><div><strong>${esc(m.label)}</strong><small>${esc(m.description)}</small></div></label>`).join('') || errorBox('No payment methods are currently available. Please contact our office.')}
+    <form id="pm">${methods.map((m, i) => `<label class="card method"><input type="radio" name="method" value="${m.id}" ${i === 0 ? 'checked' : ''}><div><strong>${esc(m.label)}</strong><small>${esc(m.description)}</small></div></label>`).join('') || errorBox('No payment methods are available at the moment. Please try again later.')}
     ${methods.length ? `<button class="btn btn-primary btn-lg block mt" type="submit">Proceed to Pay ${money(amount, currency)}</button>` : ''}</form>
     <p class="muted small center">${icon('lock', 'sm')} Card details are entered on the payment provider's secure page and are not accessible to My Travel Pass.</p>
   </div>`;

@@ -110,7 +110,7 @@ module.exports = (r) => {
 
   r.post('/api/insurance/policies/:ref/cancel', (ctx) => {
     const t = mine(ctx);
-    if (t.status !== 'pending_payment') fail(400, 'Only applications pending payment may be withdrawn online. Please contact our office for assistance.');
+    if (t.status !== 'pending_payment') fail(400, 'Only applications pending payment can be withdrawn.');
     run(`UPDATE insurance_policies SET status = 'cancelled', updated_at = datetime('now') WHERE id = ?`, t.id);
     return { policy: policyView(one('SELECT * FROM insurance_policies WHERE id = ?', t.id), { withDetail: true }) };
   });

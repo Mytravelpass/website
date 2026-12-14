@@ -1996,3 +1996,16 @@ button.dest-item:hover { border-color: var(--navy); }
 }
 /* footer: brand plus two link columns (no contact column) */
 @media (min-width: 760px) { .footer-inner { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); } }
+
+/* tours that need a visa: how the customer pays */
+.payplan { margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: #F7F8FA; border: 1px solid var(--sep); }
+.payplan h5 { margin: 0 0 8px; font-size: 14px; }
+.payplan-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 8px 0; }
+.payplan-row + .payplan-row { border-top: 1px solid var(--sep); }
+.payplan-row b { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--navy); color: #FFFFFF; font-size: 12.5px; }
+.payplan-row div { display: flex; flex-direction: column; gap: 2px; }
+.payplan-row small { color: var(--label-2); line-height: 1.45; }
+.payplan-row > span { font-weight: 700; white-space: nowrap; }
+/* builder steps: all seven on one row on desktop */
+@media (min-width: 701px) { .tb-steps { grid-template-columns: repeat(7, minmax(0, 1fr)); } .tb-step { padding: 10px 8px; font-size: 13px; gap: 6px; } }
+@media (max-width: 700px) { .tb-steps { grid-template-columns: repeat(7, minmax(0, 1fr)); } .tb-step { font-size: 9.5px; padding: 6px 2px; } .tb-num { width: 20px; height: 20px; font-size: 11px; } }

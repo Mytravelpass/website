@@ -1,7 +1,8 @@
 'use strict';
 // Every country a package can be planned for: main city and its international airport.
 // [ISO code, country, city, IATA airport, latitude, longitude, cost level 1 (low) to 4 (high)]
-// Pakistan is covered by the domestic destinations in tour-catalogue.js. Israel is left out because
+// Pakistan is covered by the domestic destinations in tour-catalogue.js. Israel is included for travellers with other
+// passports (Pakistani passports are not valid for travel there; the destination says so). Previously left out because
 // Pakistani passports are not valid for travel there. Kept free of require() so the browser demo can use it.
 const WORLD = [
   // Middle East and Gulf
@@ -78,6 +79,23 @@ const WORLD = [
   ['WS', 'Samoa', 'Apia', 'APW', -13.8333, -171.7667, 3], ['TO', 'Tonga', "Nuku'alofa", 'TBU', -21.1394, -175.2049, 3], ['KI', 'Kiribati', 'Tarawa', 'TRW', 1.4518, 172.9717, 3],
   ['FM', 'Micronesia', 'Pohnpei', 'PNI', 6.9248, 158.1611, 3], ['MH', 'Marshall Islands', 'Majuro', 'MAJ', 7.0897, 171.3803, 3], ['PW', 'Palau', 'Koror', 'ROR', 7.3419, 134.4792, 4],
   ['NR', 'Nauru', 'Yaren', 'INU', -0.5477, 166.9209, 3], ['TV', 'Tuvalu', 'Funafuti', 'FUN', -8.5211, 179.1983, 3],
+  // Remaining countries
+  ['IL', 'Israel', 'Tel Aviv', 'TLV', 32.0853, 34.7818, 4], ['PS', 'Palestine', 'Bethlehem', 'AMM', 31.7054, 35.2024, 2], ['KP', 'North Korea', 'Pyongyang', 'FNJ', 39.0392, 125.7625, 3],
+  // Territories with their own airport
+  ['PR', 'Puerto Rico', 'San Juan', 'SJU', 18.4655, -66.1057, 3], ['GU', 'Guam', 'Hagåtña', 'GUM', 13.4443, 144.7937, 3], ['MP', 'Northern Mariana Islands', 'Saipan', 'SPN', 15.1778, 145.7508, 3],
+  ['AS', 'American Samoa', 'Pago Pago', 'PPG', -14.2756, -170.702, 3], ['VI', 'U.S. Virgin Islands', 'Charlotte Amalie', 'STT', 18.3419, -64.9307, 4],
+  ['AW', 'Aruba', 'Oranjestad', 'AUA', 12.5092, -70.0086, 4], ['CW', 'Curaçao', 'Willemstad', 'CUR', 12.1224, -68.8824, 3], ['SX', 'Sint Maarten', 'Philipsburg', 'SXM', 18.026, -63.0458, 4],
+  ['BQ', 'Caribbean Netherlands', 'Kralendijk', 'BON', 12.1443, -68.2655, 4], ['BM', 'Bermuda', 'Hamilton', 'BDA', 32.2949, -64.7814, 4], ['KY', 'Cayman Islands', 'George Town', 'GCM', 19.2866, -81.3744, 4],
+  ['TC', 'Turks and Caicos Islands', 'Providenciales', 'PLS', 21.7739, -72.2658, 4], ['VG', 'British Virgin Islands', 'Road Town', 'EIS', 18.4286, -64.6185, 4], ['AI', 'Anguilla', 'The Valley', 'AXA', 18.2148, -63.0574, 4],
+  ['MS', 'Montserrat', 'Brades', 'MNI', 16.7918, -62.2106, 3], ['BL', 'Saint Barthélemy', 'Gustavia', 'SBH', 17.8962, -62.8498, 4], ['MF', 'Saint Martin', 'Marigot', 'SFG', 18.0682, -63.0828, 4],
+  ['GP', 'Guadeloupe', 'Pointe-à-Pitre', 'PTP', 16.2411, -61.5331, 3], ['MQ', 'Martinique', 'Fort-de-France', 'FDF', 14.6161, -61.0588, 3], ['GF', 'French Guiana', 'Cayenne', 'CAY', 4.9224, -52.3135, 3],
+  ['PM', 'Saint Pierre and Miquelon', 'Saint-Pierre', 'FSP', 46.7811, -56.1764, 3], ['GL', 'Greenland', 'Nuuk', 'GOH', 64.1814, -51.6941, 4], ['FO', 'Faroe Islands', 'Tórshavn', 'FAE', 62.0079, -6.7909, 4],
+  ['GI', 'Gibraltar', 'Gibraltar', 'GIB', 36.1408, -5.3536, 4], ['JE', 'Jersey', 'Saint Helier', 'JER', 49.1858, -2.1101, 4], ['GG', 'Guernsey', 'Saint Peter Port', 'GCI', 49.4555, -2.5368, 4],
+  ['IM', 'Isle of Man', 'Douglas', 'IOM', 54.1523, -4.4861, 4], ['AX', 'Åland Islands', 'Mariehamn', 'MHQ', 60.0973, 19.9348, 3], ['FK', 'Falkland Islands', 'Stanley', 'MPN', -51.6977, -57.8519, 4],
+  ['SH', 'Saint Helena', 'Jamestown', 'HLE', -15.9244, -5.7181, 4], ['RE', 'Réunion', 'Saint-Denis', 'RUN', -20.8823, 55.4504, 3], ['YT', 'Mayotte', 'Mamoudzou', 'DZA', -12.7806, 45.2279, 3],
+  ['NC', 'New Caledonia', 'Nouméa', 'NOU', -22.2758, 166.458, 4], ['PF', 'French Polynesia', 'Papeete', 'PPT', -17.5516, -149.5585, 4], ['WF', 'Wallis and Futuna', 'Mata-Utu', 'WLS', -13.2825, -176.1736, 3],
+  ['CK', 'Cook Islands', 'Avarua', 'RAR', -21.2075, -159.7754, 4], ['NU', 'Niue', 'Alofi', 'IUE', -19.0544, -169.8672, 3], ['NF', 'Norfolk Island', 'Kingston', 'NLK', -29.0408, 167.9547, 4],
+  ['CX', 'Christmas Island', 'Flying Fish Cove', 'XCH', -10.4217, 105.6781, 3], ['CC', 'Cocos (Keeling) Islands', 'West Island', 'CCK', -12.1883, 96.8296, 3], ['EH', 'Western Sahara', 'Laayoune', 'EUN', 27.1253, -13.1625, 2],
 ];
 
 // Countries whose visa is the Schengen short-stay visa (travel insurance is then compulsory)

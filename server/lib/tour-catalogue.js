@@ -200,6 +200,12 @@ const TOUR_DESTINATIONS = [
   const { CITIES } = require('./hotel-cities');
   const covered = new Set(TOUR_DESTINATIONS.filter((d) => d.region === 'international').map((d) => d.countryCode));
   const VISA = { GB: { code: 'GB', type: 'Standard Visitor Visa – File Preparation' }, CA: { code: 'CA', type: 'Visitor Visa – File Preparation' }, SA: { code: 'SA', type: 'Tourist E-Visa' } };
+  // Destinations with entry restrictions that every traveller must know before planning
+  const SPECIAL = {
+    IL: 'Pakistani passports are not valid for travel to Israel. This destination is only for travellers holding other passports.',
+    PS: 'Entry is through crossings controlled by Israeli authorities, which Pakistani passport holders cannot use. This destination is only for travellers holding other passports.',
+    KP: 'Travel to North Korea is only possible on an approved, fully guided group tour, subject to government permission.',
+  };
   const LONG_VISA = new Set(['GB', 'CA', 'US', 'AU', 'NZ', 'IE', 'JP', 'KR', ...SCHENGEN]);
   const cost = { 1: 0.6, 2: 0.85, 3: 1.15, 4: 1.6 };
   WORLD.forEach(([iso, country, city, airport, , , band]) => {
@@ -212,10 +218,10 @@ const TOUR_DESTINATIONS = [
     TOUR_DESTINATIONS.push({
       key: `country-${iso.toLowerCase()}`, name: country, country, countryCode: iso, region: 'international', airport, roadFrom: [],
       stays: [[hotelCity.code, 1]], visa: schengen ? { code: 'EU', type: 'Short-Stay Visa – File Preparation' } : VISA[iso] || null,
-      visaNote: schengen || VISA[iso] ? '' : 'Visa and entry requirements for Pakistani passport holders are checked by our team, who will advise and quote any visa or e-visa fee before booking.',
+      visaNote: SPECIAL[iso] || (schengen || VISA[iso] ? '' : 'Visa and entry requirements for Pakistani passport holders are checked by our team, who will advise and quote any visa or e-visa fee before booking.'),
       insuranceRequired: schengen, themes: ['leisure', 'history', 'family'], months: [], minNights: 2, maxNights: 21, leadDays: LONG_VISA.has(iso) ? 30 : 10, priority: 1,
       summary: `${name}, ${country}: hotel, a guided city tour, excursions and a cultural evening, arranged by our team.`,
-      notes: [`Entry, visa and vaccination requirements for ${country} are confirmed by our team before the package is booked.`],
+      notes: [...(SPECIAL[iso] ? [SPECIAL[iso]] : []), `Entry, visa and vaccination requirements for ${country} are confirmed by our team before the package is booked.`],
       tours: [
         ['Return airport transfers (private)', 'transfer', 'Arrival and departure', 'economy', p(7000), p(7000), `Transfers between ${airport} airport and the hotel.`],
         [`${name} city tour with local guide`, 'tour', 'Half day', 'standard', p(8000), p(6000), `The principal sights of ${name} with a licensed local guide.`],
