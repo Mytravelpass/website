@@ -35,5 +35,7 @@
   otherwise coloured airline badges (a logo that fails to load falls back to the badge), hotel photos from the supplier
   (Hotelbeds Content API, `hotel.images`) or original illustrations marked "Illustration", country and excursion
   scenes for visas, Make Your Tour and the tour page. Never draw real airline or company logos.
-- Design: the final layer of `app/css/styles.css` ("SLEEK FINISH") sets the look. Add new styles there
+- Design: the last layers of `app/css/styles.css` ("COLOUR FINISH" and "EDGES") set the look: logo navy #0A2342 and coral #E5472A,
+  with sky (routes, info), lagoon (confirmed) and sunrise (notices); continuous squircle corners, edges drawn by light (`--edge`),
+  concentric radii, cards never share borders. The same stylesheet serves the website and both apps. Add new styles there
   rather than in the older layers above it.

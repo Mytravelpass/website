@@ -2332,3 +2332,6 @@ a { color: var(--coral-ink); }
   .search-card .field input, .search-card .field select, .search-card .field-btn, .search-card .leg, .field input, .field select, .field textarea, .routes .route { corner-shape: squircle; border-radius: 24px !important; }
   .fi, .features .fi, .pay-mc-grid .fi, .air-mark:not(.air-logo) { corner-shape: squircle; border-radius: 20px !important; }
 }
+.routes { background: #FFFFFF !important; }
+.routes .route { background: transparent !important; box-shadow: none !important; }
+.routes .route:hover { background: var(--sky-soft) !important; }
