@@ -94,7 +94,7 @@ function renderFooter() {
   const wa = sup.whatsapp && `https://wa.me/${esc(sup.whatsapp.replace(/\D/g, ''))}`;
   // Digital assistance only: no phone numbers or office address are shown
   const lines = [wa && `<a href="${wa}" target="_blank" rel="noopener">Chat on WhatsApp</a>`, sup.email && `<a href="mailto:${esc(sup.email)}">${esc(sup.email)}</a>`].filter(Boolean);
-  $('#subnav-help').innerHTML = wa ? `Online assistance · <a href="${wa}" target="_blank" rel="noopener">Chat on WhatsApp</a>` : 'Online assistance';
+  $('#subnav-help').innerHTML = wa ? `Online assistance · <a href="${wa}" target="_blank" rel="noopener">Chat on WhatsApp</a>` : sup.email ? `Online assistance · <a href="mailto:${esc(sup.email)}">${esc(sup.email)}</a>` : 'Online assistance';
   $('#footer-support').innerHTML = lines.join('') || '<span>Assistance is available through your account page.</span>';
   // Registered business details (from the server settings) and the non-affiliation notice
   const ag = state.config?.agency || {};

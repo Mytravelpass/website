@@ -169,7 +169,7 @@ export async function results(view, _p, q, alive) {
   const s = { budget: Number(q.get('budget')), origin: q.get('origin'), startDate: q.get('startDate'), nights: Number(q.get('nights') || 5), adults: Number(q.get('adults') || 1), children: Number(q.get('children') || 0), theme: q.get('theme') || '', region: q.get('region') || '', scope: q.get('scope') === 'essentials' ? 'essentials' : 'complete', destination: q.get('destination') || '' };
   const head = (sub = '') => `${crumbs([['Make Your Tour', '#/packages'], ['Tour Options']])}
     <div class="results-head"><a href="#/packages" class="back" aria-label="Modify search">‹</a><div><h2>Tour Options</h2><small>${sub}</small></div><a href="#/packages" class="btn btn-ghost btn-sm">Modify Search</a></div>
-    ${state.config?.enquiryMode ? '' : progress('package', 1)}`;
+    ${progress('package', 1)}`;
   const meta = await getMeta().catch(() => ({ destinations: [], countries: [] }));
   const picked = [...(meta.destinations || []), ...(meta.countries || [])].find((x) => x.key === s.destination);
   const where = `${picked ? esc(picked.name) : 'All featured destinations'} · ${paxText(s.adults, s.children)} · ${s.nights} nights`;
@@ -306,7 +306,7 @@ export async function detail(view, { id }, _q, alive) {
   view.innerHTML = `<div class="page narrow">
     ${crumbs([['Make Your Tour', '#/packages'], ['Tour Options', 'javascript:history.back()'], [`${p.destination.name} · ${p.tierLabel}`]])}
     <div class="results-head"><a href="javascript:history.back()" class="back" aria-label="Back">‹</a><div><h2>${esc(p.destination.name)}</h2><small>${esc(p.tierLabel)} · ${esc(p.scopeLabel || 'Complete Package')} · ${p.nights} nights · ${shortDate(p.startDate)} to ${shortDate(p.endDate)}</small></div><span class="tier-tag tier-${p.tier}">${esc(p.tierLabel)}</span></div>
-    ${state.config?.enquiryMode ? '' : progress('package', 2)}
+    ${progress('package', 2)}
     <div class="card"><div class="facts">
       <div><small>Package Level</small><strong>${esc(p.tierLabel)}</strong></div><div><small>Duration</small><strong>${p.nights} Nights / ${p.nights + 1} Days</strong></div>
       <div><small>Travel Dates</small><strong>${shortDate(p.startDate)} to ${shortDate(p.endDate)}</strong></div><div><small>Travellers</small><strong>${paxText(p.travellers.adults, p.travellers.children)}</strong></div>
@@ -319,8 +319,7 @@ export async function detail(view, { id }, _q, alive) {
     <div class="card"><h4>Cancellation and Changes</h4><p>Hotel cancellation terms are shown with each hotel above. Airline fare rules apply to the flights, and visa fees are not refundable once the application is submitted. Our team confirms the exact terms with you before anything is booked.</p></div>
     <div class="card"><h4>Important Information</h4><ul class="doc-details">${[...p.notes, ...d.generalNotes].map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>
 
-    ${state.config?.enquiryMode ? `<div class="paybar"><div><small>Total for ${plural(pax, 'traveller')}</small><strong>${money(p.price.total, p.price.currency)}</strong></div>
-      <a class="btn btn-primary btn-lg" href="#/package-quote?${new URLSearchParams({ package: `${p.destination.name} (${p.scopeLabel || 'Complete Package'})`, level: p.tierLabel, dates: `${shortDate(p.startDate)} to ${shortDate(p.endDate)} (${p.nights} nights)`, travellers: paxText(p.travellers.adults, p.travellers.children), price: `${money(p.price.perPerson, p.price.currency)} per person` })}">Request This Tour</a></div>` : `
+    ${`
     <h3 class="mt">Traveller Details</h3>
     <form id="pkg-book" novalidate>
       ${types.map((t, i) => travellerFields(i, t, draft.travellers?.[i], intl)).join('')}
@@ -339,7 +338,7 @@ export async function detail(view, { id }, _q, alive) {
   $('#pkg-share', view).onclick = async () => {
     const text = `${p.destination.name}: ${p.tierLabel} ${p.scopeLabel || 'package'}, ${p.nights} nights from ${shortDate(p.startDate)}, ${money(p.price.perPerson, p.price.currency)} per person. My Travel Pass`;
     try { if (navigator.share) { await navigator.share({ title: `${p.destination.name} package`, text }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    try { await navigator.clipboard.writeText(`${text} ${location.href}`); toast('Tour details copied. Paste them anywhere to share.'); } catch { toast('Sharing is not available in this browser.', 'error'); }
   };
   const form = $('#pkg-book', view);
   if (!form) return;

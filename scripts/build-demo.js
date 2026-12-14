@@ -44,9 +44,9 @@ if (PUBLIC && fs.existsSync(path.join(ROOT, 'CNAME'))) fs.copyFileSync(path.join
 if (PUBLIC) html = enquiryMode(html);
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
 
-// ---------------- Public website: enquiry mode ----------------
+// ---------------- Public website: preview mode (function name kept: enquiryMode) ----------------
 // Until live booking and payment run on a server, the public website shows the app exactly as it is,
-// but every booking step ends in a quotation request sent to the travel desk on WhatsApp or email.
+// with sample data, and only the final booking/payment step is held until live booking opens. No WhatsApp on the website.
 // Login, My Bookings, Admin, test payments and sample bookings are removed. This runs on every build,
 // so each app update reaches the website with enquiry mode still applied.
 function enquiryMode(page) {
@@ -57,27 +57,29 @@ function enquiryMode(page) {
     if (!hit) { if (required) throw new Error(`enquiry mode: cannot find ${String(from).slice(0, 70)} in ${path.relative(OUT, file)}`); return; }
     fs.writeFileSync(file, t.replace(from, to));
   };
-  fs.copyFileSync(path.join(DEMO, 'enquiry.js'), js('views/enquiry.js'));
   for (const f of ['admin.js', 'pay.js']) fs.rmSync(js(`views/${f}`), { force: true });
   // The privacy policy is still a template with blanks: publish it once completed (see START-HERE.md)
   if (fs.readFileSync(path.join(OUT, 'privacy.html'), 'utf8').includes('[Company legal name]')) fs.rmSync(path.join(OUT, 'privacy.html'));
   // Routes: booking steps become quotation requests; account, bookings, payments and admin are removed
   patch(js('app.js'), /^import \* as admin from '\.\/views\/admin\.js';\n/m, '');
   patch(js('app.js'), /^import \* as pay from '\.\/views\/pay\.js';\n/m, '');
-  patch(js('app.js'), "import { go } from './nav.js';", "import { go } from './nav.js';\nimport * as enquiry from './views/enquiry.js';");
-  patch(js('app.js'), 'function match(path) {', `// Public website (enquiry mode)
+  patch(js('app.js'), 'function match(path) {', `// Public website: every search, result and booking page works as it will with live supplier APIs
+// (sample data). Only the final step (creating a booking or paying) is held until online booking opens.
 {
-  const quote = { '/flights': enquiry.flight, '/hotels/results': enquiry.hotel, '/hotel-request': enquiry.hotelRequest, '/insurance/buy': enquiry.insurance, '/visa/:id/apply': enquiry.visa };
-  // Tour packages show their real options (indicative prices); "Request This Package" ends in a quotation
-  const keep = new Set(['/', '/hotels', '/packages', '/packages/results', '/package/:id', '/insurance', '/requirements', '/visa', '/visa/:id', ...Object.keys(quote)]);
-  for (let i = routes.length - 1; i >= 0; i--) {
-    const [p] = routes[i];
-    if (!keep.has(p)) routes.splice(i, 1); else if (quote[p]) routes[i][1] = quote[p];
-  }
-  routes.push(['/package-quote', enquiry.tourPackage, 'packages']);
+  const keep = new Set(['/', '/flights', '/flight/:id', '/hotels', '/hotels/results', '/hotel/:id', '/hotel-rate/:id', '/hotel-request',
+    '/packages', '/packages/results', '/package/:id', '/insurance', '/insurance/buy', '/requirements', '/visa', '/visa/:id', '/visa/:id/apply']);
+  for (let i = routes.length - 1; i >= 0; i--) if (!keep.has(routes[i][0])) routes.splice(i, 1);
 }
 
 function match(path) {`);
+  // A guest preview visitor (no login on the public website), and the final booking or payment step is held
+  patch(js('api.js'), "export async function api(path, { method = 'GET', body } = {}) {", `const HELD = /^\\/api\\/(bookings|payments|visa\\/applications|hotels\\/bookings|hotels\\/requests|insurance\\/policies|packages\\/bookings)(\\/|$)/;
+export async function api(path, { method = 'GET', body } = {}) {
+  if (method === 'POST' && HELD.test(path)) {
+    await new Promise((r) => setTimeout(r, 400));
+    const e = new Error('Online booking is opening soon. This is a preview of how booking works: nothing has been booked and no payment has been taken.'); e.status = 503; throw e;
+  }`);
+  patch(js('api.js'), '  state.user = me.user;\n', "  state.user = me.user || { id: 0, name: '', email: '', phone: '', role: 'customer', guest: true };\n");
   patch(js('app.js'), /\n\s*\['\/pay\/:type\/:ref', pay\.checkout[^\n]*/, '', false);
   patch(js('app.js'), /\n\s*\['\/admin[^\n]*/g, '', false);
   // The app reads enquiryMode from the configuration (e.g. Tour Packages shows "Request This Package")
@@ -86,25 +88,22 @@ function match(path) {`);
   patch(js('demo-server.js'), /^ {2}users: \[.*\],$/m, '  users: [],');
   // Wording on home pages that promises online payment or My Bookings
   const words = [
-    ['views/flights.js', /<h4>Secure Payment Processing<\/h4><p>[^<]*<\/p>/, '<h4>Quotation on WhatsApp</h4><p>Search your route and send the request. Our travel desk replies on WhatsApp with confirmed fares and options.</p>'],
+    ['views/flights.js', /<h4>Secure Payment Processing<\/h4><p>[^<]*<\/p>/, '<h4>Fares Side by Side</h4><p>Compare fares, timings, stops and baggage across airlines and choose the option that suits you.</p>'],
     ['views/flights.js', /<h4>Immediate Reservation<\/h4><p>[^<]*<\/p>/, '<h4>All Major Airlines</h4><p>Domestic and international flights on all major airlines, with fare options to suit every budget.</p>'],
-    ['views/hotels.js', /<h4>Secure Payment Processing<\/h4><p>[^<]*<\/p>/, '<h4>Quotation on WhatsApp</h4><p>Send your dates and requirements. Our Reservations Desk replies on WhatsApp with available hotels and rates.</p>'],
+    ['views/hotels.js', /<h4>Secure Payment Processing<\/h4><p>[^<]*<\/p>/, '<h4>Clear Room Rates</h4><p>See room types, meal plans and cancellation terms with the full price before you choose.</p>'],
     ['views/hotels.js', /<p>Reservations are confirmed with the hotel upon receipt of payment\.[^<]*<\/p>/, '<p>Once you accept a quotation, the reservation is confirmed with the hotel and the voucher is sent to you.</p>'],
     ['views/insurance.js', /is issued after payment and is available under My Bookings/, 'is issued once the policy is confirmed'],
-    ['views/requirements.js', /href="#\/account">Contact Details →/, 'href="https://wa.me/923335639369" target="_blank" rel="noopener">Chat on WhatsApp →'],
+    ['views/requirements.js', /href="#\/account">Contact Details →/, 'href="mailto:connect@mytravelpasss.com">Email Our Travel Desk →'],
     ['views/visa.js', /<a class="\$\{tab === 'mine' \? 'on' : ''\}" href="#\/visa\?tab=mine">Application Status<\/a>/, ''],
-    ['views/visa.js', /Begin Application<\/a>/g, 'Request This Visa</a>'],
   ];
   for (const [f, a, b] of words) patch(js(f), a, b, false);
 
   const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests";
-  const wa = '<a href="https://wa.me/923335639369" class="account-btn wa-btn" target="_blank" rel="noopener"><span class="avatar-sm"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.8L3 20.5l1.4-4.2A8 8 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/></svg></span><span>WhatsApp</span></a>';
   const hide = 'a[href^="#/trips"],a[href^="#/account"],a[href^="#/login"],a[href^="#/admin"],a[href*="tab=mine"],a[href$="privacy.html"],#demo-banner .link{display:none!important}' +
-    '.wa-btn{margin-left:auto}@media (max-width:520px){.wa-btn>span:last-child{display:none}}';
+    '.topbar .req-btn{margin-left:auto}';
   page = page.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="${csp}">\n  <meta name="referrer" content="strict-origin-when-cross-origin">`);
   page = page.replace('</head>', `  <style>${hide}</style>\n</head>`);
-  page = page.replace(/(<div id="demo-banner"[^>]*>)[\s\S]*?(<\/div>)/, '$1Online booking is opening soon. Prices shown are indicative; our travel desk confirms availability and the final price on WhatsApp.$2');
-  page = page.replace(/<a href="#\/account" class="account-btn"/, `${wa}\n    <a href="#/account" class="account-btn"`);
+  page = page.replace(/(<div id="demo-banner"[^>]*>)[\s\S]*?(<\/div>)/, '$1Preview: this website shows sample fares and rates. Online booking is opening soon; nothing is booked or charged yet.$2');
   page = page.replace(/All payments are processed through secure channels;[^<]*/, 'Card payments by Mastercard open with online booking. Card details are never stored on our systems.');
   page = page.replace(/<title>[^<]*<\/title>/, '<title>My Travel Pass | Flights, Hotels, Make Your Tour, Visa &amp; Insurance</title>');
   if (/<script(?![^>]*\bsrc=)[^>]*>/.test(page)) throw new Error('enquiry mode: inline <script> in index.html is blocked by the security policy; move it into a .js file');
