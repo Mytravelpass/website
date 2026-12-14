@@ -25,5 +25,8 @@
   payment is received the team books flights, hotel, excursions and transport at the prices shown, so prices cannot
   rise while the visa is processed. The visa is applied for straight away.
 - No email, WhatsApp, SMS, phone, contact links or message threads with customers anywhere in the app or on the website.
+- Price holds: fares, rooms and composed tours are held for 30 minutes. Search and review responses include
+  `heldUntil`; the screens show a reverse clock (`countdown()` in ui.js) and block booking when it reaches zero.
+  The builder clears an expired flight or room choice. Flight bookings awaiting payment count down to the airline time limit.
 - Design: the final layer of `app/css/styles.css` ("SLEEK FINISH") sets the look. Add new styles there
   rather than in the older layers above it.

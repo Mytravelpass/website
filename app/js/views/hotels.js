@@ -1,6 +1,6 @@
 import { icon } from '../icons.js';
 import { api, state, openFile } from '../api.js';
-import { $, $$, esc, money, date, dateTime, todayISO, addDays, nightsBetween, toast, sheet, busy, loading, empty, errorBox, badge, payBadge, stars, confirmSheet, crumbs, progress } from '../ui.js';
+import { $, $$, esc, money, date, dateTime, todayISO, addDays, nightsBetween, toast, sheet, busy, loading, empty, errorBox, badge, payBadge, stars, confirmSheet, crumbs, progress, countdown } from '../ui.js';
 import { go, needLogin } from '../nav.js';
 
 const SEARCH_KEY = 'tp_hsearch';
@@ -275,6 +275,7 @@ export async function review(view, { id }, _q, alive) {
     ${crumbs([['Hotels', '#/hotels'], ['Hotel Details', 'javascript:history.back()'], ['Reservation Review']])}
     <div class="results-head"><a href="javascript:history.back()" class="back" aria-label="Back">‹</a><div><h2>Reservation Review</h2><small>${esc(h.name)}</small></div></div>
     ${progress('hotel', 3)}
+    ${d.heldUntil ? `<div class="hold" id="hold">${icon('clock')}<p>Your room price is held for <time class="clock" id="hold-clock"></time>. Complete your details and payment before the timer ends.</p></div>` : ''}
     ${priceChanged ? '<div class="alert alert-warn">Please note: the hotel has revised this rate. The updated amount is shown below.</div>' : ''}
     <div class="card"><h4>${esc(h.name)} ${stars(h.stars)}</h4><p class="hc-loc">${icon('pin', 'sm')}<span>${esc(h.address || h.city)}${h.distance ? ` · ${esc(h.distance)}` : ''}</span></p>
       <div class="kv"><span>Room Type</span><span>${esc(rate.room)}</span></div>
@@ -309,6 +310,12 @@ export async function review(view, { id }, _q, alive) {
         <button class="btn btn-primary btn-lg" type="submit">${state.user ? 'Proceed to Payment' : 'Log In to Continue'}</button></div>
     </form></div>`;
 
+  if (d.heldUntil) {
+  countdown($('#hold-clock', view), d.heldUntil, () => {
+      const h = $('#hold', view); if (h) { h.classList.add('hold-out'); h.querySelector('p').innerHTML = 'This price is no longer held. <a href="#/hotels">Search again</a> to see the current prices.'; }
+      $$('button[type=submit]', view).forEach((b) => { b.disabled = true; });
+    });
+  }
   const form = $('#guest-form', view);
   const collect = () => ({
     guests: $$('.guest', form).map((fs) => ({ title: $('[name=title]', fs).value, firstName: $('[name=firstName]', fs).value.trim(), lastName: $('[name=lastName]', fs).value.trim() })),

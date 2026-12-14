@@ -1,6 +1,6 @@
 import { icon } from '../icons.js';
 import { api, state } from '../api.js';
-import { routeText, $, esc, money, date, dateTime, loading, empty, badge, payBadge, toast, crumbs } from '../ui.js';
+import { routeText, $, esc, money, date, dateTime, loading, empty, badge, payBadge, toast, crumbs, countdown } from '../ui.js';
 import { needLogin } from '../nav.js';
 import { offerCard } from './flights.js';
 import { tripCard as packageCard } from './packages.js';
@@ -60,7 +60,7 @@ export async function booking(view, { ref }) {
     <div class="results-head"><a href="#/trips" class="back" aria-label="Back">‹</a><div><h2>Booking ${esc(b.ref)}</h2><small>Booked on ${dateTime(b.createdAt)}</small></div>${badge(b.status)}</div>
     <div class="card pnr-card"><div><small>Airline Booking Reference (PNR)</small><strong class="pnr${b.pnr ? '' : ' pnr-pending'}">${esc(b.pnr || 'Issued after payment')}</strong></div>
       <button class="btn btn-ghost btn-sm" id="copy">Copy</button></div>
-    ${b.status === 'pending_payment' ? `<div class="alert alert-warn">${b.pnr ? `Seats are held${b.timeLimit ? ` until ${dateTime(b.timeLimit)}` : ''}. Payment is required to confirm the booking and issue tickets.` : `The airline confirms seats upon receipt of payment${b.timeLimit ? `. This fare is valid until ${dateTime(b.timeLimit)}` : ''}. Payment is required to confirm the booking.`}</div>` : ''}
+    ${b.status === 'pending_payment' ? `<div class="alert alert-warn">${b.pnr ? `Seats are held${b.timeLimit ? ` until ${dateTime(b.timeLimit)}: <time class="clock" id="seat-clock"></time> left` : ''}. Payment is required to confirm the booking and issue tickets.` : `The airline confirms seats upon receipt of payment${b.timeLimit ? `. This fare is valid until ${dateTime(b.timeLimit)}` : ''}. Payment is required to confirm the booking.`}</div>` : ''}
     ${b.status === 'paid' ? '<div class="alert alert-info">Payment received. Electronic tickets are being issued and will be available shortly.</div>' : ''}
     ${b.status === 'payment_review' ? '<div class="alert alert-info">Your bank transfer is being verified.</div>' : ''}
     ${offerCard({ ...b.offer, id: '' }, { link: false })}
@@ -70,4 +70,5 @@ export async function booking(view, { ref }) {
     ${b.status === 'pending_payment' ? `<div class="paybar"><div><small>Amount Payable</small><strong>${money(b.total, b.currency)}</strong></div><a class="btn btn-primary btn-lg" href="#/pay/booking/${b.ref}">Make Payment</a></div>` : ''}
   </div>`;
   $('#copy', view).onclick = () => navigator.clipboard?.writeText(b.pnr || '').then(() => toast('PNR copied to clipboard.'));
+  if (b.status === 'pending_payment' && b.timeLimit) countdown($('#seat-clock', view), b.timeLimit);
 }

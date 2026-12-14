@@ -128,6 +128,7 @@ function slice(r, c, o, d, date, cabin) {
 }
 
 const offers = new Map();
+const HOLD = 30 * 60 * 1000; // fares, rooms and tours are held for 30 minutes (the app shows a countdown)
 function search(q) {
   const r = rng(`${q.legs.map((l) => l.origin + l.destination + l.date).join('')}${q.cabin}`);
   const cab = String(q.cabin || 'economy').toLowerCase().replace(/\s+/g, '_');
@@ -154,7 +155,7 @@ function search(q) {
       baggage: cab === 'economy' ? (NARROW.has(c) ? ['20 kg', '30 kg', '40 kg'][bi] : ['25 kg', '30 kg', '35 kg'][bi]) : '40 kg',
       refundable: bi === 2, fareBrand: cab === 'economy' ? brands[bi] : (CAB_LABEL[cab] || 'Economy'),
     };
-    offers.set(o.id, { offer: o, query: q });
+    offers.set(o.id, { offer: o, query: q, exp: Date.now() + HOLD });
     out.push(o);
   }
   return out.filter((o) => pkLayoverOk(o)).sort((a, b2) => a.price.total - b2.price.total); // connections of under 8 hours only
@@ -281,11 +282,11 @@ on('POST', '/api/flights/search', (c) => {
     if (i > 0 && l.date < legs[i - 1].date) fail(400, multi ? `Segment ${i + 1} cannot depart before segment ${i}.` : 'The return date must be after the departure date.');
   });
   const q = { tripType: multi ? 'multi' : legs.length === 2 ? 'return' : 'oneway', legs, origin: legs[0].origin, destination: multi ? legs[legs.length - 1].destination : legs[0].destination, departDate: legs[0].date, returnDate: !multi && legs[1] ? legs[1].date : null, adults: Number(b.adults || 1), children: Number(b.children || 0), infants: Number(b.infants || 0), cabin: b.cabin || 'Economy' };
-  return { query: q, offers: search(q).map(withMarkup), provider: 'mock' };
+  return { query: q, offers: search(q).map(withMarkup), provider: 'mock', heldUntil: new Date(Date.now() + HOLD).toISOString() };
 });
 on('POST', '/api/flights/offers/:id/price', (c) => {
-  const hit = offers.get(c.params.id) || fail(410, 'This fare is no longer valid. Please perform a new search.');
-  return { offer: withMarkup(hit.offer), query: hit.query, priceChanged: false, international: intl(hit.offer) };
+  const hit = offers.get(c.params.id); if (!hit || hit.exp < Date.now()) fail(410, 'This fare is no longer held. Please perform a new search.');
+  return { offer: withMarkup(hit.offer), query: hit.query, priceChanged: false, international: intl(hit.offer), heldUntil: new Date(hit.exp).toISOString() };
 });
 on('POST', '/api/bookings', (c) => {
   const u = me(c);
@@ -475,15 +476,15 @@ on('POST', '/api/hotels/search', (c) => {
   q.childAges = (b.childAges || []).map(Number).slice(0, q.children);
   const list = mockHotelsFor(cityInfo, q, today()).map((h) => {
     h.id = rid(); h.currency = 'PKR';
-    h.rooms.forEach((room) => room.rates.forEach((r) => { r.id = rid(); r.room = room.name; rateCache.set(r.id, { hotelId: h.id, rate: r }); }));
+    h.rooms.forEach((room) => room.rates.forEach((r) => { r.id = rid(); r.room = room.name; rateCache.set(r.id, { hotelId: h.id, rate: r, exp: Date.now() + HOLD }); }));
     hotelCache.set(h.id, { hotel: h, query: q });
     return h;
   }).sort((a, b2) => a.minPrice - b2.minPrice);
-  return { query: pubQuery(q), hotels: list.map((h) => pubHotel(h, q, false)), provider: 'mock', partial: false };
+  return { query: pubQuery(q), hotels: list.map((h) => pubHotel(h, q, false)), provider: 'mock', partial: false, heldUntil: new Date(Date.now() + HOLD).toISOString() };
 });
 on('GET', '/api/hotels/hotel/:id', (c) => { const hit = hotelCache.get(c.params.id) || fail(410, 'These search results have expired. Please perform a new search.'); return { hotel: pubHotel(hit.hotel, hit.query), query: pubQuery(hit.query) }; });
-const rateHit = (rateId) => { const r = rateCache.get(rateId); const h = r && hotelCache.get(r.hotelId); return h ? { hotel: h.hotel, rate: r.rate, query: h.query } : fail(410, 'This room rate is no longer valid. Please perform a new search.'); };
-on('POST', '/api/hotels/rates/:id/price', (c) => { const { hotel, rate, query } = rateHit(c.params.id); return { hotel: pubHotel(hotel, query, false), rate: pubRate(rate, query), query: pubQuery(query), priceChanged: false }; });
+const rateHit = (rateId) => { const r = rateCache.get(rateId); const h = r && r.exp > Date.now() && hotelCache.get(r.hotelId); return h ? { hotel: h.hotel, rate: r.rate, query: h.query, exp: r.exp } : fail(410, 'This room rate is no longer valid. Please perform a new search.'); };
+on('POST', '/api/hotels/rates/:id/price', (c) => { const { hotel, rate, query, exp } = rateHit(c.params.id); return { heldUntil: new Date(exp).toISOString(), hotel: pubHotel(hotel, query, false), rate: pubRate(rate, query), query: pubQuery(query), priceChanged: false }; });
 on('POST', '/api/hotels/bookings', (c) => {
   const u = me(c); const { hotel, rate, query } = rateHit(String(c.body.rateId || ''));
   const list = Array.isArray(c.body.guests) ? c.body.guests : [];
@@ -779,15 +780,16 @@ on('POST', '/api/packages/plan', (c) => {
 on('POST', '/api/packages/compose', (c) => {
   const b = c.body;
   const { d, q, roadTrip, stays, tours, transferTour, visas, insurance } = tourPlan(b);
-  let flight = null;
+  let flight = null; const holds = [Date.now() + HOLD];
   if (b.flightId && !roadTrip) {
-    const hit = offers.get(String(b.flightId)) || fail(410, 'The selected flight is no longer available. Please choose your flight again.');
-    flight = withMarkup(hit.offer);
+    const hit = offers.get(String(b.flightId));
+    if (!hit || hit.exp < Date.now()) fail(410, 'The ticket price for the selected flight is no longer held. Please choose your flight again.');
+    flight = withMarkup(hit.offer); holds.push(hit.exp);
   }
   const rateIds = Array.isArray(b.rateIds) ? b.rateIds : [];
   const chosenStays = stays.map((s, i) => {
     if (!rateIds[i]) return s;
-    const { hotel, rate, query } = rateHit(String(rateIds[i]));
+    const { hotel, rate, query, exp } = rateHit(String(rateIds[i])); holds.push(exp);
     if (query.city !== s.city || query.checkIn !== s.checkIn || query.checkOut !== s.checkOut) fail(400, `The hotel chosen for ${s.cityName} does not match the tour dates. Please choose it again.`);
     return { ...s, hotel, rate: { ...rate, room: rate.room, price: { ...rate.price, total: round(rate.price.total + hmk(rate.price.total)) } } };
   });
@@ -800,13 +802,14 @@ on('POST', '/api/packages/compose', (c) => {
     visa: visa ? { id: visa.id, country: visa.country, visaType: visa.visaType, processingDays: visa.processingDays, fee: visa.fee } : null,
     visaHeld: !!b.hasVisa && d.region === 'international', insurance, vaccinations: !!b.vaccinations, charge: db.packageCharge, guideRate: db.packageGuideRate || 9000 });
   pkg.id = rid() + rid();
-  pkOptions.set(pkg.id, { pkg, query: { ...q, scope: 'custom', budget: null } });
-  return { id: pkg.id, price: pkg.price };
+  const exp = Math.min(...holds); // held only as long as its ticket and hotel prices are
+  pkOptions.set(pkg.id, { pkg, query: { ...q, scope: 'custom', budget: null }, exp });
+  return { id: pkg.id, price: pkg.price, heldUntil: new Date(exp).toISOString() };
 });
-on('GET', '/api/packages/options/:id', (c) => { const hit = pkOptions.get(c.params.id) || fail(410, 'This package option has expired. Package prices are held for 30 minutes; please perform a new search.'); return { package: pkCustomer(hit.pkg), query: hit.query, generalNotes: PK_NOTES }; });
+on('GET', '/api/packages/options/:id', (c) => { const hit = pkOptions.get(c.params.id); if (!hit || (hit.exp && hit.exp < Date.now())) fail(410, 'The ticket and hotel prices for this tour are no longer held. Please choose them again.'); return { package: pkCustomer(hit.pkg), query: hit.query, generalNotes: PK_NOTES, heldUntil: new Date(hit.exp || Date.now() + HOLD).toISOString() }; });
 on('POST', '/api/packages/bookings', (c) => {
   const u = me(c);
-  const hit = pkOptions.get(String(c.body.optionId || '')) || fail(410, 'This package option has expired. Package prices are held for 30 minutes; please perform a new search.');
+  const hit = pkOptions.get(String(c.body.optionId || '')); if (!hit || (hit.exp && hit.exp < Date.now())) fail(410, 'The ticket and hotel prices for this tour are no longer held. Please choose them again.');
   const p = hit.pkg;
   if (c.body.declaration !== true) fail(400, 'Please confirm the declaration to proceed.');
   const intl = p.destination.region === 'international';

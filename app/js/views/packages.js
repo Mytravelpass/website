@@ -1,6 +1,6 @@
 import { icon } from '../icons.js';
 import { api, state, openFile } from '../api.js';
-import { $, $$, esc, money, time, date, dateTime, duration, todayISO, toast, busy, loading, empty, errorBox, badge, payBadge, stars, crumbs, progress, countryOptions, confirmSheet } from '../ui.js';
+import { $, $$, esc, money, time, date, dateTime, duration, todayISO, toast, busy, loading, empty, errorBox, badge, payBadge, stars, crumbs, progress, countryOptions, confirmSheet, countdown } from '../ui.js';
 import { go, needLogin } from '../nav.js';
 
 // Tour Packages: budget planner → package options (Economy to Premium) → package detail and traveller details → payment →
@@ -225,7 +225,7 @@ export async function results(view, _p, q, alive) {
 function sliceHtml(sl, label) {
   return `<div class="pkg-slice"><h5>${esc(label)} · ${longDate(sl.departAt)}</h5>
     ${sl.segments.map((g, j) => `${j > 0 ? `<div class="layover">Connection at ${esc(g.origin)} · ${duration(Math.round((Date.parse(g.departAt) - Date.parse(sl.segments[j - 1].arriveAt)) / 60000))} layover</div>` : ''}
-    <div class="seg-row"><div class="seg-times"><strong>${time(g.departAt)}</strong><span class="dot"></span><strong>${time(g.arriveAt)}</strong></div>
+    <div class="seg-row"><div class="seg-times"><strong>${time(g.departAt)}</strong><span class="dot"></span><strong>${time(g.arriveAt)}${g.arriveAt.slice(0, 10) > sl.departAt.slice(0, 10) ? '<sup class="next-day" title="Arrives the next day">+1</sup>' : ''}</strong></div>
     <div class="seg-info"><strong>${esc(g.origin)}</strong><small>${esc(g.carrierName || g.carrier)} · ${esc(g.flightNumber)} · ${duration(g.durationMin)}</small><strong>${esc(g.destination)}</strong></div></div>`).join('')}</div>`;
 }
 function itineraryHtml(days) {
@@ -315,6 +315,7 @@ export async function detail(view, { id }, _q, alive) {
     ${crumbs([['Make Your Tour', '#/packages'], [p.custom ? 'Your Choices' : 'Tour Options', 'javascript:history.back()'], [`${p.destination.name} · ${p.tierLabel}`]])}
     <div class="results-head"><a href="javascript:history.back()" class="back" aria-label="Back">‹</a><div><h2>${esc(p.destination.name)}</h2><small>${esc(p.tierLabel)} · ${esc(p.scopeLabel || 'Complete Package')} · ${p.nights} nights · ${shortDate(p.startDate)} to ${shortDate(p.endDate)}</small></div><span class="tier-tag tier-${p.tier}">${esc(p.tierLabel)}</span></div>
     ${progress('package', 2)}
+    ${d.heldUntil ? `<div class="hold" id="hold">${icon('clock')}<p>Your ticket and hotel prices are held for <time class="clock" id="hold-clock"></time>. Complete your details and payment before the timer ends.</p></div>` : ''}
     <div class="card"><div class="facts">
       <div><small>${p.custom ? 'Tour' : 'Package Level'}</small><strong>${esc(p.custom ? 'Made by you' : p.tierLabel)}</strong></div><div><small>Duration</small><strong>${p.nights} Nights / ${p.nights + 1} Days</strong></div>
       <div><small>Travel Dates</small><strong>${shortDate(p.startDate)} to ${shortDate(p.endDate)}</strong></div><div><small>Travellers</small><strong>${paxText(p.travellers.adults, p.travellers.children)}</strong></div>
@@ -354,6 +355,12 @@ export async function detail(view, { id }, _q, alive) {
     try { if (navigator.share) { await navigator.share({ title: `${p.destination.name} package`, text }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(`${text} ${location.href}`); toast('Tour details copied. Paste them anywhere to share.'); } catch { toast('Sharing is not available in this browser.', 'error'); }
   };
+  if (d.heldUntil) {
+    countdown($('#hold-clock', view), d.heldUntil, () => {
+      const h = $('#hold', view); if (h) { h.classList.add('hold-out'); h.querySelector('p').innerHTML = 'These prices are no longer held. <a href="#/packages">Make your tour again</a> to see the current prices.'; }
+      $$('button[type=submit]', view).forEach((b) => { b.disabled = true; });
+    });
+  }
   const form = $('#pkg-book', view);
   if (!form) return;
   const collect = () => ({

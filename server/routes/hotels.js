@@ -85,7 +85,7 @@ module.exports = (r) => {
     const q = parseQuery(ctx.body);
     rateLimit(`hsearch:${ctx.ip}`, 40, 60000);
     const { hotels, partial } = await H.search(q);
-    return { query: publicQuery(q), hotels: hotels.map((h) => publicHotel(h, q, { rooms: false })), provider: H.info().name, partial: partial.length > 0 };
+    return { query: publicQuery(q), hotels: hotels.map((h) => publicHotel(h, q, { rooms: false })), provider: H.info().name, partial: partial.length > 0, heldUntil: new Date(Date.now() + 30 * 60 * 1000).toISOString() };
   });
 
   r.get('/api/hotels/hotel/:id', (ctx) => {
@@ -101,7 +101,7 @@ module.exports = (r) => {
     const before = hit.rate.price.total;
     const priced = await H.price(hit.hotel, hit.rate, hit.query);
     H.updateRate(hit.rate.id, { ...priced, priceConfirmed: true });
-    return { hotel: publicHotel(hit.hotel, hit.query, { rooms: false }), rate: publicRate(priced, hit.query), query: publicQuery(hit.query), priceChanged: Math.abs(priced.price.total - before) > 0.5 };
+    return { hotel: publicHotel(hit.hotel, hit.query, { rooms: false }), rate: publicRate(priced, hit.query), query: publicQuery(hit.query), priceChanged: Math.abs(priced.price.total - before) > 0.5, heldUntil: new Date(H.recallRate(ctx.params.id)?.exp || Date.now() + 30 * 60 * 1000).toISOString() };
   });
 
   // Creates a hotel booking awaiting payment. The reservation is confirmed with the supplier by staff once paid.

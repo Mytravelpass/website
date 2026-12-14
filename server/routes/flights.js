@@ -113,7 +113,8 @@ module.exports = (r) => {
     const provider = F.getProvider();
     const { offers, partial } = await provider.search(q);
     // connections of under 8 hours only
-    return { query: q, offers: offers.filter((o) => pkLayoverOk(o)).map(publicOffer), provider: provider.name, partial: partial.length > 0 };
+    // fares are held for 30 minutes from the search: the app shows a countdown
+    return { query: q, offers: offers.filter((o) => pkLayoverOk(o)).map(publicOffer), provider: provider.name, partial: partial.length > 0, heldUntil: new Date(Date.now() + 30 * 60 * 1000).toISOString() };
   });
 
   // Re-checks the fare with the airline before the customer enters passenger details
@@ -123,7 +124,7 @@ module.exports = (r) => {
     const priced = await F.getProvider().price(hit.offer);
     F.update(priced.id, priced);
     const changed = Math.abs(priced.price.total - hit.offer.price.total) > 0.5;
-    return { offer: publicOffer(priced), query: hit.query, priceChanged: changed, international: isInternational(priced) };
+    return { offer: publicOffer(priced), query: hit.query, priceChanged: changed, international: isInternational(priced), heldUntil: new Date(hit.exp).toISOString() };
   });
 
   // Creates the reservation (PNR on hold) and a booking awaiting payment

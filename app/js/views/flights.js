@@ -1,6 +1,6 @@
 import { icon } from '../icons.js';
 import { api, state } from '../api.js';
-import { routeText, $, $$, esc, money, time, date, duration, dayDiff, todayISO, toast, sheet, busy, loading, empty, errorBox, formData, countryOptions, crumbs, progress } from '../ui.js';
+import { routeText, $, $$, esc, money, time, date, duration, dayDiff, todayISO, toast, sheet, busy, loading, empty, errorBox, formData, countryOptions, crumbs, progress, countdown } from '../ui.js';
 import { go, needLogin } from '../nav.js';
 
 const SEARCH_KEY = 'tp_search';
@@ -381,10 +381,11 @@ export async function review(view, { id }, _q, alive) {
     ${crumbs([['Flights', '#/'], ['Search Results', 'javascript:history.back()'], ['Itinerary Review']])}
     <div class="results-head"><a href="javascript:history.back()" class="back" aria-label="Back">‹</a><div><h2>Itinerary Review</h2><small>${esc(routeText(offer.slices))}</small></div></div>
     ${progress('flight', 2)}
+    ${d.heldUntil ? `<div class="hold" id="hold">${icon('clock')}<p>Your ticket price is held for <time class="clock" id="hold-clock"></time>. Complete your details and payment before the timer ends.</p></div>` : ''}
     ${priceChanged ? '<div class="alert alert-warn">Please note: the airline has revised this fare. The updated amount is shown below.</div>' : ''}
     ${offer.slices.map((sl, i) => `<div class="card itinerary"><h4>${offer.slices.length > 2 || query.tripType === 'multi' ? `Flight ${i + 1} · ${esc(sl.origin)} → ${esc(sl.destination)}` : i === 0 ? 'Outbound Flight' : 'Return Flight'} · ${date(sl.departAt)}</h4>
       ${sl.segments.map((g, j) => `${j > 0 ? `<div class="layover">Connection at ${esc(g.origin)} · ${duration(Math.round((Date.parse(g.departAt) - Date.parse(sl.segments[j - 1].arriveAt)) / 60000))} layover</div>` : ''}
-      <div class="seg-row"><div class="seg-times"><strong>${time(g.departAt)}</strong><span class="dot"></span><strong>${time(g.arriveAt)}</strong></div>
+      <div class="seg-row"><div class="seg-times"><strong>${time(g.departAt)}</strong><span class="dot"></span><strong>${time(g.arriveAt)}${dayDiff(sl.departAt, g.arriveAt) > 0 ? `<sup class="next-day" title="Arrives the next day">+${dayDiff(sl.departAt, g.arriveAt)}</sup>` : ''}</strong></div>
       <div class="seg-info"><strong>${esc(g.origin)}</strong><small>${esc(g.carrierName)} · ${esc(g.flightNumber)}${g.aircraft ? ' · ' + esc(g.aircraft) : ''} · ${esc(CABIN_LABEL[g.cabin] || g.cabin || '')} · ${duration(g.durationMin)}</small><strong>${esc(g.destination)}</strong></div></div>`).join('')}
     </div>`).join('')}
     <div class="card fare"><h4>Fare Summary</h4>
@@ -404,6 +405,12 @@ export async function review(view, { id }, _q, alive) {
         <button class="btn btn-primary btn-lg" type="submit">${state.user ? 'Proceed to Payment' : 'Log In to Continue'}</button></div>
     </form></div>`;
 
+  if (d.heldUntil) {
+  countdown($('#hold-clock', view), d.heldUntil, () => {
+      const h = $('#hold', view); if (h) { h.classList.add('hold-out'); h.querySelector('p').innerHTML = 'This price is no longer held. <a href="#/">Search again</a> to see the current prices.'; }
+      $$('button[type=submit]', view).forEach((b) => { b.disabled = true; });
+    });
+  }
   const form = $('#pax-form', view);
   const collect = () => ({
     passengers: $$('.pax', form).map((fs) => {

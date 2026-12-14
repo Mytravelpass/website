@@ -362,11 +362,13 @@ module.exports = (r) => {
     const b = ctx.body || {};
     const { d, q, roadTrip, stays, tours, transferTour, visas, insurance } = tourPlan(b);
     let flight = null;
+    const holds = [];
     if (b.flightId && !roadTrip) {
       const hit = F.recall(String(b.flightId));
       if (!hit) fail(410, 'The selected flight is no longer available. Please choose your flight again.');
       if (!core.pkLayoverOk(hit.offer)) fail(400, 'Please choose a flight with connections of under 8 hours.');
       flight = withFlightMarkup(hit.offer);
+      holds.push(hit.exp);
     }
     const rateIds = Array.isArray(b.rateIds) ? b.rateIds : [];
     const chosen = stays.map((st, i) => {
@@ -374,6 +376,7 @@ module.exports = (r) => {
       const hit = H.recallRate(String(rateIds[i]));
       if (!hit) fail(410, `The room chosen for ${st.cityName} is no longer available. Please choose it again.`);
       if (hit.query.city !== st.city || hit.query.checkIn !== st.checkIn || hit.query.checkOut !== st.checkOut) fail(400, `The hotel chosen for ${st.cityName} does not match the tour dates. Please choose it again.`);
+      holds.push(hit.exp);
       return { ...st, hotel: hit.hotel, rate: { ...hit.rate, price: { ...hit.rate.price, total: round(hit.rate.price.total + hotelMarkup(hit.rate.price.total)) } } };
     });
     const ids = new Set((Array.isArray(b.tourIds) ? b.tourIds : []).map(Number));
@@ -385,13 +388,15 @@ module.exports = (r) => {
     const pkg = core.pkCompose({ dest: { ...d, roadTrip }, q, flight, stays: chosen, tours: chosenTours, conveyance: conv, guide: !!b.guide && chosenTours.length > 0,
       visa, visaHeld: !!b.hasVisa && d.region === 'international', insurance, vaccinations: !!b.vaccinations, charge: getSetting('packageCharge', { percent: 0, fixed: 0 }), vaccineFee: extras.vaccineFee, guideRate: extras.guideRate });
     remember(pkg, { ...q, scope: 'custom', budget: null, destination: d.key });
-    return { id: pkg.id, price: pkg.price };
+    // the tour is held only as long as its ticket and hotel prices are
+    const held = options.get(pkg.id); held.exp = Math.min(held.exp, ...holds.filter(Boolean));
+    return { id: pkg.id, price: pkg.price, heldUntil: new Date(held.exp).toISOString() };
   });
 
   r.get('/api/packages/options/:id', (ctx) => {
     const hit = recall(ctx.params.id);
     if (!hit) fail(410, 'This package option has expired. Package prices are held for 30 minutes; please perform a new search.');
-    return { package: customerPackage(hit.pkg), query: publicQuery(hit.query), generalNotes: GENERAL_NOTES };
+    return { package: customerPackage(hit.pkg), query: publicQuery(hit.query), generalNotes: GENERAL_NOTES, heldUntil: new Date(hit.exp).toISOString() };
   });
 
   r.post('/api/packages/bookings', (ctx) => {

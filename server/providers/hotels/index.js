@@ -45,7 +45,7 @@ function recallRate(id) {
   const hit = rates.get(id);
   if (!hit || hit.exp < Date.now()) { rates.delete(id); return null; }
   const h = recallHotel(hit.hotelId);
-  return h ? { hotel: h.hotel, rate: hit.rate, query: h.query } : null;
+  return h ? { hotel: h.hotel, rate: hit.rate, query: h.query, exp: Math.min(hit.exp, h.exp || hit.exp) } : null;
 }
 function updateRate(id, rate) { const hit = rates.get(id); if (hit) Object.assign(hit.rate, rate, { id }); }
 setInterval(() => {

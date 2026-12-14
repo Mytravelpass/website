@@ -170,3 +170,23 @@ export function progress(flow, n) {
   return `<div class="progress-steps" role="group" aria-label="Application progress"><p class="ps-caption">Step ${n} of ${list.length}<span>${esc(list[n - 1])}</span></p>
     <ol>${list.map((s, i) => `<li class="${i + 1 < n ? 'done' : i + 1 === n ? 'now' : ''}"${i + 1 === n ? ' aria-current="step"' : ''}><b>${i + 1 < n ? '✓' : i + 1}</b><span>${esc(s)}</span></li>`).join('')}</ol></div>`;
 }
+
+// Reverse clock: how long a ticket or hotel price is still held. Updates every second while the element is on
+// screen, turns amber in the last 5 minutes and calls onExpire once at zero.
+export function countdown(el, until, onExpire) {
+  if (!el) return;
+  const end = typeof until === 'number' ? until : Date.parse(until);
+  if (!end) return;
+  const tick = () => {
+    if (!document.contains(el)) { clearInterval(timer); return; }
+    const left = Math.max(0, end - Date.now());
+    const s = Math.floor(left / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    el.textContent = h ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+    el.setAttribute('datetime', `PT${s}S`);
+    el.classList.toggle('clock-low', left > 0 && left < 5 * 60000);
+    el.classList.toggle('clock-out', left === 0);
+    if (!left) { clearInterval(timer); if (onExpire) onExpire(); }
+  };
+  const timer = setInterval(tick, 1000);
+  tick();
+}

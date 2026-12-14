@@ -1,6 +1,6 @@
 import { icon } from '../icons.js';
 import { api } from '../api.js';
-import { $, $$, esc, money, date, todayISO, toast, busy, loading, empty, errorBox, stars, crumbs } from '../ui.js';
+import { $, $$, esc, money, date, todayISO, toast, busy, loading, empty, errorBox, stars, crumbs, countdown } from '../ui.js';
 import { go } from '../nav.js';
 import { offerCard } from './flights.js';
 
@@ -151,9 +151,16 @@ export async function build(view, _p, params, alive) {
   function renderBar() {
     const t = totals();
     const ready = step === 'flights' ? done.flights || pick.flight !== undefined : step === 'hotels' ? pick.rates.every((r) => r !== null) : true;
-    $('#tb-bar', view).innerHTML = `<div><small>Your tour so far · ${paxText(q.adults, q.children)}</small><strong>${money(t.total)}</strong></div>
+    const holds = [pick.flight?.heldUntil && ['Ticket price held', pick.flight.heldUntil, 'flight'], ...pick.rates.map((r, i) => r?.heldUntil && [`${plan.stays.length > 1 ? `${plan.stays[i].cityName} room` : 'Room price'} held`, r.heldUntil, `rate-${i}`])].filter(Boolean);
+    $('#tb-bar', view).innerHTML = `<div><small>Your tour so far · ${paxText(q.adults, q.children)}</small><strong>${money(t.total)}</strong>${holds.length ? `<span class="tb-holds">${holds.map(([l, , k]) => `<span>${l} <time class="clock" data-hold="${k}"></time></span>`).join('')}</span>` : ''}</div>
       ${next ? `<button class="btn btn-primary btn-lg" id="tb-next" ${ready ? '' : 'disabled'}>${step === 'transport' ? 'Review My Tour' : `<span class="tb-long">Next: </span>${next[1]}`}</button>`
     : '<button class="btn btn-primary btn-lg" id="tb-make"><span class="tb-long">See My Tour and Itinerary</span><span class="tb-short">See My Tour</span></button>'}`;
+    holds.forEach(([, until, k]) => countdown($(`[data-hold="${k}"]`, view), until, () => {
+      // a hold ran out: the choice has to be made again
+      if (k === 'flight') { delete pick.flight; flightLists.delete(key); toast('The ticket price is no longer held. Please choose your flight again.', 'error'); }
+      else { const i = Number(k.split('-')[1]); pick.rates[i] = null; hotelLists.delete(`${key}|${i}`); toast(`The room price in ${plan.stays[i].cityName} is no longer held. Please choose your room again.`, 'error'); }
+      save();
+    }));
     const nx = $('#tb-next', view);
     if (nx) nx.onclick = () => {
       if (step === 'flights' && pick.flight === undefined && !plan.roadTrip) return toast('Please choose a flight, or select "I will arrange my own flights".', 'error');
@@ -235,7 +242,7 @@ export async function build(view, _p, params, alive) {
     $('input[name=flight]', body).onchange = () => { pick.flight = null; save(); $$('.tb-flight', body).forEach((x) => x.classList.remove('sel')); $('.tb-own', body).classList.add('sel'); };
     let offers = flightLists.get(key);
     if (!offers) {
-      try { offers = (await api('/api/flights/search', { method: 'POST', body: plan.flightSearch })).offers; flightLists.set(key, offers); }
+      try { const r = await api('/api/flights/search', { method: 'POST', body: plan.flightSearch }); offers = r.offers; offers.heldUntil = r.heldUntil; flightLists.set(key, offers); }
       catch (e) { if (alive()) $('#tb-flights', body).innerHTML = errorBox(e.message); return; }
     }
     if (!alive()) return;
@@ -249,7 +256,7 @@ export async function build(view, _p, params, alive) {
         : empty('No Flights Available', 'No fares are available for these dates. You may change the dates or arrange your own flights.', '', 'plane');
       $$('.tb-choose', body).forEach((b) => { b.onclick = () => {
         const o = offers.find((x) => x.id === b.dataset.id);
-        pick.flight = { id: o.id, price: o.price.total, carrier: o.slices[0].segments[0].carrierName, stops: o.slices.map((s) => s.stops) };
+        pick.flight = { id: o.id, price: o.price.total, carrier: o.slices[0].segments[0].carrierName, stops: o.slices.map((s) => s.stops), heldUntil: offers.heldUntil };
         save(); $('input[name=flight]', body).checked = false; $('.tb-own', body).classList.remove('sel'); draw();
       }; });
     };
@@ -274,7 +281,7 @@ export async function build(view, _p, params, alive) {
       const hk = `${key}|${i}`;
       let hotels = hotelLists.get(hk);
       if (!hotels) {
-        try { hotels = (await api('/api/hotels/search', { method: 'POST', body: s.search })).hotels; hotelLists.set(hk, hotels); }
+        try { const r = await api('/api/hotels/search', { method: 'POST', body: s.search }); hotels = r.hotels; hotels.heldUntil = r.heldUntil; hotelLists.set(hk, hotels); }
         catch (e) { if (alive()) $('.tb-hotels', sec).innerHTML = errorBox(e.message); return; }
       }
       if (!alive()) return;
@@ -307,7 +314,7 @@ export async function build(view, _p, params, alive) {
         }; });
         $$('.tb-rate', sec).forEach((b) => { b.onclick = () => {
           const h = hotelRooms.get(b.dataset.h), rate = h.rooms.flatMap((r) => r.rates.map((x) => ({ ...x, room: r.name }))).find((x) => x.id === b.dataset.rate);
-          pick.rates[i] = { id: rate.id, hotelId: h.id, hotel: h.name, stars: h.stars, room: rate.room, board: rate.board, price: rate.price.total };
+          pick.rates[i] = { id: rate.id, hotelId: h.id, hotel: h.name, stars: h.stars, room: rate.room, board: rate.board, price: rate.price.total, heldUntil: hotels.heldUntil };
           save(); drawHotels();
         }; });
       }
