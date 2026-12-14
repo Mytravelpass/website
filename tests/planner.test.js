@@ -43,7 +43,8 @@ test('each level uses its hotel class, meal plan, flight rule and tours', () => 
   const e = build('economy'), s = build('standard'), su = build('superior'), p = build('premium');
   assert.strictEqual(e.stays[0].hotel.stars, 2);
   assert.strictEqual(s.stays[0].hotel.stars, 3);
-  assert.strictEqual(s.stays[0].board, 'Bed & Breakfast');
+  // meals are not included: the room-only rate is chosen where the hotel offers one
+  assert.strictEqual(s.stays[0].board, 'Room Only');
   assert.strictEqual(su.stays[0].hotel.stars, 4);
   assert.strictEqual(su.stays[0].hotel.distanceMeters ?? 300, 300); // nearest of the best-priced
   assert.strictEqual(p.stays[0].hotel.stars, 5);
@@ -82,8 +83,14 @@ test('no package when a level has no hotel; road travel has no flight', () => {
 test('itinerary: one day per night plus the departure day, excursions placed on full days', () => {
   const p = build('premium');
   assert.strictEqual(p.itinerary.length, 6);
-  assert.match(p.itinerary[0].title, /arrival in Dubai/);
-  assert.match(p.itinerary[5].title, /Departure/);
+  assert.match(p.itinerary[0].title, /to Dubai: arrival/);
+  assert.match(p.itinerary[5].title, /departure/);
+  // every night has its hotel; the last day has none
+  assert.ok(p.itinerary.slice(0, 5).every((d) => d.overnight && d.overnight.includes('Dubai')));
+  assert.strictEqual(p.itinerary[5].overnight, null);
+  // timed flights on the first and last day
+  assert.ok(p.itinerary[0].items.some((x) => /^\d\d:\d\d Depart/.test(x)));
+  assert.ok(p.itinerary[5].items.some((x) => /^\d\d:\d\d Arrive/.test(x)));
   const placed = p.itinerary.slice(1, 5).filter((d) => d.items.some((x) => /City tour|Safari|Cruise|Abu Dhabi/.test(x)));
   assert.strictEqual(placed.length, 4);
 });

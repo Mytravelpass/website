@@ -1868,3 +1868,7 @@ a.offer:hover, a.trip:hover, .pkg-card:hover { border-color: var(--hair); box-sh
 .hero, .hero.hero-travel { padding: 0 !important; min-height: 0 !important; }
 .hero-inner { padding-top: 28px; }
 @media (max-width: 640px) { .hero-inner { padding-top: 18px; } .demo-banner { font-size: 11.5px; padding: 6px 14px; } }
+
+/* Itinerary: overnight line under each day */
+.itin-night { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 13px; color: var(--label-2); }
+.itin-night .ic { width: 15px; height: 15px; flex: none; }

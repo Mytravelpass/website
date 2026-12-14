@@ -4,10 +4,10 @@
 // Pure functions, no require(): the browser demo uses this same code (scripts/gen_demo_services.js).
 
 const PK_RULES = {
-  economy: { rank: 1, stars: [1, 2, 3], boards: [], flight: 'cheapest', pick: 'cheapest' },
-  standard: { rank: 2, stars: [3], boards: ['Bed & Breakfast', 'Room Only'], flight: 'cheapest', pick: 'cheapest' },
-  superior: { rank: 3, stars: [4], boards: ['Bed & Breakfast', 'Half Board', 'Room Only'], flight: 'fewestStops', pick: 'nearest' },
-  premium: { rank: 4, stars: [5], boards: ['Half Board', 'Bed & Breakfast', 'Room Only'], flight: 'fewestStops', pick: 'nearest' },
+  economy: { rank: 1, stars: [1, 2, 3], boards: ['Room Only'], flight: 'cheapest', pick: 'cheapest' },
+  standard: { rank: 2, stars: [3], boards: ['Room Only'], flight: 'cheapest', pick: 'cheapest' },
+  superior: { rank: 3, stars: [4], boards: ['Room Only'], flight: 'fewestStops', pick: 'nearest' },
+  premium: { rank: 4, stars: [5], boards: ['Room Only'], flight: 'fewestStops', pick: 'nearest' },
 };
 const PK_LABEL = { economy: 'Economy', standard: 'Standard', superior: 'Superior', premium: 'Premium' };
 
@@ -92,8 +92,10 @@ function pkTours(tours, tier, nights) {
 
 const pkMoney = (n) => Math.round(n);
 
-// Day-by-day programme
+// Day-by-day programme: every day of the trip with times, transfers, tours, a suggested plan for free days
+// and the hotel for each night. Meals are not included in any package.
 function pkItinerary(p) {
+  const full = p.scope !== 'essentials';
   const days = [];
   const free = [];
   const stayOfDay = [];
@@ -101,34 +103,63 @@ function pkItinerary(p) {
   p.stays.forEach((s, si) => { for (let i = 0; i < s.nights; i++) stayOfDay[d++] = si; });
   stayOfDay[d] = p.stays.length - 1; // departure day
   const fl = p.flight;
-  const legText = (sl) => sl ? `${sl.segments.map((g) => `${g.carrierName || g.carrier} ${g.flightNumber}`).join(' and ')}: ${sl.origin} ${sl.departAt.slice(11, 16)} → ${sl.destination} ${sl.arriveAt.slice(11, 16)}${sl.segments.length > 1 ? ` (${sl.segments.length - 1} stop${sl.segments.length > 2 ? 's' : ''})` : ''}` : '';
+  const hhmm = (iso) => String(iso || '').slice(11, 16);
+  const flightNos = (sl) => sl.segments.map((g) => `${g.carrierName || g.carrier} ${g.flightNumber}`).join(' and ');
+  const via = (sl) => sl.segments.slice(0, -1).map((g) => g.destination);
+  const nextDay = (sl) => (sl.arriveAt.slice(0, 10) > sl.departAt.slice(0, 10) ? ' (next day)' : '');
+  const areas = (s) => (s.areas && s.areas.length ? s.areas : []);
+  const suggestions = new Map(); // rotates through each city's sights so free days differ
+  const suggest = (s) => {
+    const n = suggestions.get(s.cityName) || 0; suggestions.set(s.cityName, n + 1);
+    const a = areas(s);
+    const plans = [
+      s.landmark ? `Morning: visit ${s.landmark}.` : `Morning: explore the centre of ${s.cityName}.`,
+      a.length ? `Afternoon: walk around ${a[(n * 2) % a.length]}${a.length > 1 ? ` and ${a[(n * 2 + 1) % a.length]}` : ''} for shopping and local life.` : 'Afternoon: shopping and local markets.',
+      'Evening: free to relax at the hotel or go out on your own.',
+    ];
+    return n === 0 ? plans : [plans[1], 'Optional: our team can book an extra excursion or a car with driver for the day.', plans[2]];
+  };
   for (let i = 0; i <= p.nights; i++) {
     const s = p.stays[stayOfDay[i]];
-    const day = { day: i + 1, date: pkAddDays(p.startDate, i), city: s.cityName, title: '', items: [] };
+    const day = { day: i + 1, date: pkAddDays(p.startDate, i), city: s.cityName, title: '', items: [], overnight: i < p.nights ? `${s.hotel.name}, ${s.cityName}` : null };
     if (i === 0) {
-      day.title = `Departure from ${p.originCity} and arrival in ${s.cityName}`;
-      if (fl) day.items.push(`Flight ${legText(fl.slices[0])}.`);
-      else day.items.push(p.transportNote || `Travel by road from ${p.originCity}.`);
-      day.items.push(`Transfer to ${s.hotel.name} and check-in.`);
-      day.items.push('Remainder of the day at leisure.');
+      day.title = `${p.originCity} to ${s.cityName}: arrival`;
+      if (fl) {
+        const sl = fl.slices[0];
+        day.items.push(`${hhmm(sl.departAt)} Depart ${p.originCity} (${sl.origin}) on ${flightNos(sl)}.`);
+        if (via(sl).length) day.items.push(`Change planes at ${via(sl).join(' and ')}.`);
+        day.items.push(`${hhmm(sl.arriveAt)} Arrive in ${s.cityName} (${sl.destination})${nextDay(sl)} and clear immigration.`);
+        day.items.push(full ? `Our representative meets you at arrivals; private transfer to ${s.hotel.name}.` : `Make your own way to ${s.hotel.name} (transfer not included).`);
+      } else {
+        day.items.push(p.transportNote || `Travel by road from ${p.originCity}.`);
+      }
+      day.items.push('Check in at the hotel (rooms are usually ready from 14:00).');
+      day.items.push(areas(s).length ? `Evening: settle in and take a first walk around ${areas(s)[0]}.` : 'Evening: settle in and rest after the journey.');
     } else if (i === p.nights) {
-      day.title = `Departure from ${s.cityName}`;
-      day.items.push('Check-out from the hotel.');
-      if (fl) { day.items.push('Transfer to the airport.'); day.items.push(`Return flight ${legText(fl.slices[fl.slices.length - 1])}.`); }
-      else day.items.push(`Return journey by road to ${p.originCity}.`);
+      day.title = `${s.cityName} to ${p.originCity}: departure`;
+      day.items.push('Morning at leisure; check out of the hotel by 12:00 (luggage can be left at reception).');
+      if (fl) {
+        const sl = fl.slices[fl.slices.length - 1];
+        day.items.push(full ? 'Private transfer to the airport, about three hours before the flight.' : 'Make your way to the airport about three hours before the flight.');
+        day.items.push(`${hhmm(sl.departAt)} Depart ${s.cityName} (${sl.origin}) on ${flightNos(sl)}.`);
+        if (via(sl).length) day.items.push(`Change planes at ${via(sl).join(' and ')}.`);
+        day.items.push(`${hhmm(sl.arriveAt)} Arrive in ${p.originCity} (${sl.destination})${nextDay(sl)}. End of the tour.`);
+      } else day.items.push(`Return journey by road to ${p.originCity}. End of the tour.`);
     } else {
       if (stayOfDay[i] !== stayOfDay[i - 1]) {
         const prev = p.stays[stayOfDay[i - 1]];
         day.title = `${prev.cityName} to ${s.cityName}`;
-        day.items.push(`Check-out from ${prev.hotel.name} and transfer to ${s.cityName}.`, `Check-in at ${s.hotel.name}.`);
+        day.items.push(`Check out of ${prev.hotel.name} by 12:00.`, full ? `Private transfer to ${s.cityName}.` : `Travel to ${s.cityName} (transport not included).`, `Check in at ${s.hotel.name}; the rest of the day is free.`);
         day.transition = true;
       }
+      day.stay = s;
       free.push(day);
     }
     days.push(day);
   }
   // place each excursion on a day in its city (an excursion naming two cities goes on the travel day between them)
-  const sights = p.tours.filter((t) => t.kind !== 'transfer');
+  const sights = (p.tours || []).filter((t) => t.kind !== 'transfer');
+  const start = (t) => { const x = String(t.duration || '').toLowerCase(); return x.includes('evening') ? '18:30' : x.includes('full') ? '08:30' : '09:30'; };
   sights.forEach((t) => {
     const cities = p.stays.filter((s) => t.name.includes(s.cityName)).map((s) => s.cityName);
     let target;
@@ -136,13 +167,19 @@ function pkItinerary(p) {
     if (!target && cities.length) target = free.find((x) => x.city === cities[0] && !x.tour && !x.transition);
     if (!target) target = free.find((x) => !x.tour && !x.transition) || free.find((x) => !x.tour);
     if (target) {
-      target.tour = t.name; target.items.push(`${t.name} (${t.duration.toLowerCase()}).`);
-      if (p.guide && p.guide.price) target.items.push('Accompanied by your private guide.');
+      target.tour = t.name;
+      const evening = start(t) === '18:30', halfDay = !evening && !String(t.duration || '').toLowerCase().includes('full');
+      if (evening) target.items.push('Day free to explore on your own.');
+      target.items.push(`${start(t)} Pick-up from the hotel for the ${t.name} (${String(t.duration || '').toLowerCase()})${t.description ? `: ${t.description.replace(/\.$/, '')}` : ''}.`);
+      if (p.guide && p.guide.price) target.items.push('Your private guide accompanies you throughout.');
+      else if (p.guide) target.items.push('Guided by the tour\'s local guide.');
+      target.items.push(evening ? 'Return to the hotel after the evening programme.' : halfDay ? 'Return to the hotel; the afternoon is free.' : 'Return to the hotel in the evening.');
     }
   });
   free.forEach((x) => {
-    if (!x.title) x.title = x.tour || `${x.city} at leisure`;
-    if (!x.tour && !x.transition) x.items.push('Day at leisure for independent activities and shopping.');
+    if (!x.title) x.title = x.tour || `${x.city}: free day`;
+    if (!x.tour && !x.transition) x.items.push(...suggest(x.stay));
+    delete x.stay;
   });
   days.forEach((x) => { delete x.tour; delete x.transition; });
   return days;
@@ -150,8 +187,8 @@ function pkItinerary(p) {
 
 // Package types: the complete package, or flights + visa + hotel only (the traveller arranges the rest)
 const PK_SCOPES = {
-  complete: { label: 'Complete Package', note: 'Flights, visa, hotel, travel insurance, vaccinations, transfers, excursions, tours and tour guide.' },
-  essentials: { label: 'Flight + Visa + Hotel', note: 'Flights, visa and hotel only. Transfers, excursions, tours, guide, insurance and vaccinations are arranged by you.' },
+  complete: { label: 'Complete Package', note: 'Flights, visa, hotel, tours, excursions and transfers with a tour guide, plus travel insurance and vaccinations. Meals are not included.' },
+  essentials: { label: 'Flight + Visa + Hotel', note: 'Flights, visa and hotel only. Tours, excursions, transfers, guide, insurance, vaccinations and meals are arranged by you.' },
 };
 
 // Insurance plan suited to the destination (plan names come from Admin › Insurance plans)
@@ -209,6 +246,7 @@ function pkBuild({ tier, dest, q, flights, stays, tours, visa, insurance, charge
     const h = pick.hotel;
     pickedStays.push({
       city: s.city, cityName: s.cityName, checkIn: s.checkIn, checkOut: s.checkOut, nights: s.nights, rooms: s.rooms,
+      landmark: s.landmark || null, areas: s.areas || [],
       hotel: { name: h.name, stars: h.stars, address: h.address, area: h.area, distance: h.distance, amenities: h.amenities || [], provider: h.provider, code: h.code },
       room: pick.room, board: pick.rate.board, refundable: !!pick.rate.refundable, cancellation: pick.rate.cancellation,
       price: pkMoney(pick.rate.price.total), rateKey: pick.rate.key || null,

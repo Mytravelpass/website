@@ -1,6 +1,6 @@
 // In-browser stand-in for the Travel Pass server, used only by the online demo.
 // It answers the same API calls with sample data and keeps it in this browser.
-import { AIRPORTS, CARRIERS, VISAS, INTEGRATIONS, VISA_GENERAL_NOTES } from './demo-data.js';
+import { AIRPORTS, CARRIERS, VISAS, INTEGRATIONS, VISA_GENERAL_NOTES, COORDS } from './demo-data.js';
 import { HOTEL_CITIES, mockHotelsFor, insDays, insAge, insPremium, insQuote, SAMPLE_PLANS, pkAddDays, pkSplitNights, pkRooms, pkBuild, pkSort, pkInsuranceFits, PK_SCOPES, TOUR_TIERS, TOUR_THEMES, TOUR_DESTINATIONS } from './demo-services.js';
 
 const KEY = 'tp_demo_db_v2';
@@ -60,58 +60,104 @@ function rng(seed) {
   return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 }
 const AP = new Map(AIRPORTS.map((a) => [a.code, a]));
-const LONG = new Set(['US', 'CA', 'AU', 'NZ', 'JP', 'KR', 'ZA']);
-const EU = new Set(['GB', 'FR', 'DE', 'NL', 'ES', 'IT', 'CH', 'AT', 'DK', 'NO', 'SE', 'GR', 'IE']);
+// Sample flights shaped like live airline content: flying times from the real distance, local clock times,
+// each airline's own aircraft, non-stop only where the airline flies the route, otherwise via its home hub.
 const HUB = { EK: 'DXB', QR: 'DOH', EY: 'AUH', TK: 'IST', SV: 'JED', GF: 'BAH', WY: 'MCT', FZ: 'DXB', G9: 'SHJ' };
-const region = (c) => { const k = AP.get(c)?.countryCode; return k === 'PK' ? 'PK' : LONG.has(k) ? 'LONG' : EU.has(k) ? 'EU' : 'ASIA'; };
+const HOME = { EK: 'AE', FZ: 'AE', EY: 'AE', G9: 'AE', QR: 'QA', TK: 'TR', SV: 'SA', GF: 'BH', WY: 'OM', PK: 'PK', PA: 'PK', ER: 'PK', PF: 'PK', '9P': 'PK' };
+const FLEET = { EK: ['B777-300ER', 'A380'], FZ: ['B737 MAX 8'], G9: ['A320'], EY: ['B787-9', 'A321'], QR: ['A350-900', 'B787-8', 'A320'], TK: ['A321neo', 'A330-300', 'B777-300ER'],
+  SV: ['B777-300ER', 'A320'], GF: ['A320neo', 'B787-9'], WY: ['B737 MAX 8', 'B787-9'], PK: ['A320', 'B777-200ER'], PA: ['A320'], ER: ['B737-800'], PF: ['A320'], '9P': ['A320neo'] };
+const NARROW = new Set(['FZ', 'G9', 'PA', 'ER', 'PF', '9P']); // single-aisle fleets: shorter routes only
+const GULF = new Set(['AE', 'SA', 'QA', 'BH', 'OM', 'KW']);
+const PK_ABROAD = new Set(['AE', 'SA', 'QA', 'BH', 'OM', 'KW', 'GB', 'FR', 'NO', 'CN', 'MY', 'TH', 'TR', 'AZ']); // countries PIA serves non-stop
+const PRICE_LEVEL = { EK: 1.15, QR: 1.15, EY: 1.08, TK: 1.05, SV: 1, GF: 0.98, WY: 0.95, PK: 0.95, FZ: 0.86, G9: 0.82, PA: 0.85, ER: 0.85, PF: 0.84, '9P': 0.8 };
+const TZ = { PK: 5, AE: 4, OM: 4, AZ: 4, GE: 4, AM: 4, SA: 3, QA: 3, BH: 3, KW: 3, TR: 3, IQ: 3, JO: 3, RU: 3, IR: 3.5, AF: 4.5, IN: 5.5, LK: 5.5, NP: 5.75, BD: 6, MV: 5,
+  UZ: 5, KZ: 5, TH: 7, VN: 7, KH: 7, ID: 7, MY: 8, SG: 8, CN: 8, HK: 8, PH: 8, JP: 9, KR: 9, AU: 10, NZ: 13, GB: 0, IE: 0, PT: 0, IS: 0, MA: 1, EG: 2, ZA: 2, KE: 3,
+  GR: 2, FI: 2, RO: 2, BG: 2, CY: 2, UA: 2, US: -5, CA: -5, BR: -3, AR: -3, MX: -6 };
+const TZ_AIRPORT = { LAX: -8, SFO: -8, YVR: -8, SEA: -8, ORD: -6, IAH: -6, DFW: -6, PER: 8, URC: 6 };
+const tzOf = (code) => { const a = AP.get(code); if (code in TZ_AIRPORT) return TZ_AIRPORT[code]; if (a && a.countryCode in TZ) return TZ[a.countryCode]; const c = COORDS[code]; return c ? (c[1] > -30 && c[1] < 40 && c[0] > 35 ? 1 : Math.round(c[1] / 15)) : 0; };
+const km = (a, b) => {
+  const p = COORDS[a], q = COORDS[b]; if (!p || !q) return 2500;
+  const R = Math.PI / 180, dLat = (q[0] - p[0]) * R, dLon = (q[1] - p[1]) * R;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(p[0] * R) * Math.cos(q[0] * R) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+};
+const blockMin = (d) => Math.round((d / 800) * 60 + 35);
+const country = (code) => AP.get(code)?.countryCode;
 const pad = (n) => String(n).padStart(2, '0');
-const addMin = (date, hhmm, m) => { const d = new Date(`${date}T${hhmm}:00Z`); d.setUTCMinutes(d.getUTCMinutes() + m); return d.toISOString().slice(0, 16); };
+// local departure (date + HH:MM at the origin) plus flying minutes → local arrival at the destination
+const localArrive = (depLocal, fromTz, m, toTz) => new Date(Date.parse(depLocal + ':00Z') - fromTz * 3600e3 + m * 60e3 + toTz * 3600e3).toISOString().slice(0, 16);
+const addLocal = (local, m) => new Date(Date.parse(local + ':00Z') + m * 60e3).toISOString().slice(0, 16);
 
-function slice(r, o, d, date, cabin, direct) {
-  const reg = [region(o), region(d)].sort().join('-');
-  const base = { 'PK-PK': 100, 'ASIA-PK': 200, 'EU-PK': 480, 'LONG-PK': 900, 'ASIA-ASIA': 300, 'ASIA-EU': 420, 'EU-EU': 150 }[reg] || 600;
-  const dom = reg === 'PK-PK';
-  const pool = dom ? ['PK', 'PA', 'ER', 'PF', '9P'] : ['EK', 'QR', 'EY', 'TK', 'PK', 'FZ', 'SV', 'G9', 'GF', 'WY'];
-  const c = pool[Math.floor(r() * pool.length)];
-  const hub = HUB[c];
-  const t = `${pad(1 + Math.floor(r() * 22))}:${pad(Math.floor(r() * 12) * 5)}`;
-  const fn = () => `${c}${100 + Math.floor(r() * 800)}`;
-  const ac = dom ? 'A320' : ['B777', 'A350', 'B787', 'A320', 'B737'][Math.floor(r() * 5)];
-  const seg = (a, b, dep, arr, m) => ({ carrier: c, carrierName: CARRIERS[c] || c, flightNumber: fn(), origin: a, destination: b, departAt: dep, arriveAt: arr, durationMin: m, cabin, bookingClass: 'Y', aircraft: ac });
-  let segs;
-  if (!dom && hub && hub !== o && hub !== d && !direct && base > 250) {
-    const l1 = Math.round(base * 0.4 + r() * 40), lay = 70 + Math.floor(r() * 180), l2 = Math.round(base * 0.6 + r() * 40);
-    segs = [seg(o, hub, `${date}T${t}`, addMin(date, t, l1), l1), seg(hub, d, addMin(date, t, l1 + lay), addMin(date, t, l1 + lay + l2), l2)];
-  } else {
-    const m = Math.round(base + r() * 30);
-    segs = [seg(o, d, `${date}T${t}`, addMin(date, t, m), m)];
-  }
+// How a carrier flies o → d: non-stop, via its hub, or not at all
+function routing(c, o, d) {
+  const co = country(o), cd = country(d), home = HOME[c], dist = km(o, d), hub = HUB[c];
+  const pkCarrier = home === 'PK';
+  if (co === 'PK' && cd === 'PK') return pkCarrier ? { via: null } : null;
+  if (pkCarrier && c !== 'PK') return (GULF.has(co) || GULF.has(cd)) && dist < 3500 ? { via: null } : null;
+  if (c === 'PK') return PK_ABROAD.has(co === 'PK' ? cd : co) ? { via: null } : null;
+  const range = NARROW.has(c) ? 4800 : 15000;
+  if ((co === home || cd === home) && dist <= range) return { via: null };
+  if (!hub || o === hub || d === hub) return null;
+  const l1 = km(o, hub), l2 = km(hub, d);
+  if (l1 > range || l2 > range || l1 + l2 > dist * 1.45 + 600) return null; // too long a detour
+  return { via: hub };
+}
+function carriersFor(o, d) {
+  const dom = country(o) === 'PK' && country(d) === 'PK';
+  const pool = dom ? ['PK', 'PA', 'ER', 'PF', '9P'] : ['EK', 'QR', 'EY', 'TK', 'PK', 'FZ', 'SV', 'G9', 'GF', 'WY', 'PA', 'ER', 'PF', '9P'];
+  return pool.filter((c) => routing(c, o, d));
+}
+
+function slice(r, c, o, d, date, cabin) {
+  const route = routing(c, o, d) || { via: null };
+  const fleet = FLEET[c] || ['A320'];
+  const t = `${pad(Math.floor(r() * 24))}:${pad(Math.floor(r() * 12) * 5)}`;
+  const seg = (a, b, depLocal) => {
+    const dist = km(a, b), m = blockMin(dist) + Math.floor(r() * 12);
+    const ac = dist > 4500 ? fleet[fleet.length > 1 ? 1 + Math.floor(r() * (fleet.length - 1)) : 0] : fleet[0];
+    return { carrier: c, carrierName: CARRIERS[c] || c, flightNumber: `${c}${100 + Math.floor(r() * 800)}`, origin: a, destination: b,
+      departAt: depLocal, arriveAt: localArrive(depLocal, tzOf(a), m, tzOf(b)), durationMin: m, cabin, bookingClass: 'Y', aircraft: ac };
+  };
+  const segs = [];
+  const first = seg(o, route.via || d, `${date}T${t}`);
+  segs.push(first);
+  if (route.via) segs.push(seg(route.via, d, addLocal(first.arriveAt, 75 + Math.floor(r() * 30) * 5)));
   const f = segs[0], l = segs[segs.length - 1];
-  return { origin: o, destination: d, departAt: f.departAt, arriveAt: l.arriveAt, durationMin: Math.round((Date.parse(l.arriveAt + 'Z') - Date.parse(f.departAt + 'Z')) / 60000), stops: segs.length - 1, segments: segs, _c: c, _b: base };
+  const total = Math.round((Date.parse(l.arriveAt + ':00Z') - tzOf(d) * 3600e3 - (Date.parse(f.departAt + ':00Z') - tzOf(o) * 3600e3)) / 60000);
+  return { origin: o, destination: d, departAt: f.departAt, arriveAt: l.arriveAt, durationMin: total, stops: segs.length - 1, segments: segs, _c: c, _km: km(o, d) };
 }
 
 const offers = new Map();
 function search(q) {
   const r = rng(`${q.legs.map((l) => l.origin + l.destination + l.date).join('')}${q.cabin}`);
-  const n = 8 + Math.floor(r() * 6);
-  const mult = { Economy: 1, PremiumEconomy: 1.6, Business: 3.2, First: 5 }[q.cabin] || 1;
+  const cab = String(q.cabin || 'economy').toLowerCase().replace(/\s+/g, '_');
+  const mult = { economy: 1, premium_economy: 1.6, premiumeconomy: 1.6, business: 3.2, first: 5 }[cab] || 1;
+  const CAB_LABEL = { premium_economy: 'Premium Economy', premiumeconomy: 'Premium Economy', business: 'Business', first: 'First' };
+  const L0 = q.legs[0];
+  let pool = carriersFor(L0.origin, L0.destination).filter((c) => q.legs.every((l) => routing(c, l.origin, l.destination)));
+  if (!pool.length) pool = carriersFor(L0.origin, L0.destination);
+  if (!pool.length) pool = ['EK', 'QR', 'TK'].filter((c) => HUB[c] !== L0.origin && HUB[c] !== L0.destination);
+  const n = Math.min(14, Math.max(6, pool.length * 2));
   const out = [];
   for (let i = 0; i < n; i++) {
-    const sl = q.legs.map((l) => slice(r, l.origin, l.destination, l.date, q.cabin, i % 3 === 0));
-    const per = sl.reduce((s, x) => s + x._b * (95 + r() * 60), 0) * mult * (sl[0].stops ? 0.85 : 1);
+    const c = pool[i % pool.length];
+    const sl = q.legs.map((l) => slice(r, routing(c, l.origin, l.destination) ? c : pool[0], l.origin, l.destination, l.date, q.cabin));
+    const per = sl.reduce((s2, x) => s2 + (x._km * 15 + 13000) * (x.stops ? 0.9 : 1), 0) * (PRICE_LEVEL[c] || 1) * (0.92 + r() * 0.4) * mult;
     const total = Math.round(per * (q.adults + q.children * 0.75 + q.infants * 0.1) / 100) * 100;
     const taxes = Math.round(total * 0.22 / 100) * 100;
+    const brands = NARROW.has(c) ? ['Value', 'Flex', 'Extra'] : ['Economy Saver', 'Economy Classic', 'Economy Flex'];
+    const bi = Math.floor(r() * 3);
     const o = {
-      id: crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2), provider: 'mock', validatingCarrier: sl[0]._c,
+      id: crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2), provider: 'mock', validatingCarrier: c,
       price: { base: total - taxes, taxes, total, currency: 'PKR' },
-      slices: sl.map(({ _c, _b, ...s }) => s),
-      baggage: q.cabin === 'Economy' ? `${[20, 25, 30, 35][Math.floor(r() * 4)]} kg` : '40 kg',
-      refundable: r() > 0.6, fareBrand: q.cabin === 'Economy' ? ['Economy Saver', 'Economy Classic', 'Economy Flex'][Math.floor(r() * 3)] : q.cabin,
+      slices: sl.map(({ _c, _km, ...x }) => x),
+      baggage: cab === 'economy' ? (NARROW.has(c) ? ['20 kg', '30 kg', '40 kg'][bi] : ['25 kg', '30 kg', '35 kg'][bi]) : '40 kg',
+      refundable: bi === 2, fareBrand: cab === 'economy' ? brands[bi] : (CAB_LABEL[cab] || 'Economy'),
     };
     offers.set(o.id, { offer: o, query: q });
     out.push(o);
   }
-  return out.sort((a, b) => a.price.total - b.price.total);
+  return out.sort((a, b2) => a.price.total - b2.price.total);
 }
 const markup = (t) => round(t * (Number(db.markup.percent) || 0) / 100 + (Number(db.markup.fixed) || 0));
 const withMarkup = (o) => { const m = markup(o.price.total); return { ...o, price: { ...o.price, taxes: round(o.price.taxes + m), total: round(o.price.total + m) } }; };
@@ -582,7 +628,7 @@ function pkBuildFor(d, q) {
     if (!cityInfo) return null;
     const hq = { city: cityInfo.code, cityInfo, checkIn, checkOut: cursor, nights: split[i], rooms: room.rooms, adults: room.adults, children: room.children, childAges: Array(room.children).fill(8) };
     const hotels = mockHotelsFor(cityInfo, hq, today()).map((h) => ({ ...h, rooms: h.rooms.map((r) => ({ name: r.name, rates: r.rates.map((x) => ({ ...x, price: { ...x.price, total: round(x.price.total + hmk(x.price.total)) } })) })) }));
-    return { city: st.city, cityName: cityLabel(st.city), checkIn, checkOut: cursor, nights: split[i], rooms: room.rooms, hotels };
+    return { city: st.city, cityName: cityLabel(st.city), landmark: cityInfo?.landmark || null, areas: cityInfo?.areas || [], checkIn, checkOut: cursor, nights: split[i], rooms: room.rooms, hotels };
   });
   if (stays.some((x) => !x || !x.hotels.length)) return { packages: [] };
   let visa = null;
@@ -622,7 +668,9 @@ const getPkg = (r) => db.packages.find((k) => k.ref === r) || fail(404, 'No tour
 const pkAdmin = (k) => ({ ...pkView(k, true, true), customer: customer(k.user_id), adminNotes: k.notes || '' });
 const pkMsg = (k, u, role, body) => db.messages.push({ id: id(), item_type: 'package', item_id: k.id, author_id: u.id, author_role: role, body, created_at: now() });
 
-const isCountry = (d) => d.key.startsWith('country-');
+// Countries shown with the featured destinations (Europe and the Americas); every other country is searched when picked
+const FEATURED_COUNTRIES = new Set(['country-gb', 'country-de', 'country-it', 'country-es', 'country-ch', 'country-nl', 'country-us', 'country-ca']);
+const isCountry = (d) => d.key.startsWith('country-') && !FEATURED_COUNTRIES.has(d.key);
 on('GET', '/api/packages/meta', () => ({ departures: PK_DEPARTURES, tiers: TOUR_TIERS, themes: TOUR_THEMES.map(([key, label]) => ({ key, label })), generalNotes: PK_NOTES,
   scopes: Object.entries(PK_SCOPES).map(([key, v]) => ({ key, ...v })),
   destinations: db.destinations.filter((d) => d.active && !isCountry(d)).sort((a, b) => a.sort - b.sort).map((d) => ({ key: d.key, name: d.name, country: d.country, region: d.region, summary: d.summary, months: d.months, minNights: d.minNights, maxNights: d.maxNights })),
@@ -658,7 +706,7 @@ on('POST', '/api/packages/search', (c) => {
   const within = pkSort(all.filter((p) => p.budget.within));
   const fits = new Set(within.map((p) => p.destKey)); const cheapest = new Map();
   all.filter((p) => !fits.has(p.destKey)).forEach((p) => { const x = cheapest.get(p.destKey); if (!x || p.price.perPerson < x.price.perPerson) cheapest.set(p.destKey, p); });
-  const above = [...cheapest.values()].sort((a, b2) => a.price.perPerson - b2.price.perPerson).slice(0, 4);
+  const above = q.destination ? pkSort(all.filter((p) => !p.budget.within)) : [...cheapest.values()].sort((a, b2) => a.price.perPerson - b2.price.perPerson).slice(0, 8);
   if (pkOptions.size > 600) [...pkOptions.keys()].slice(0, pkOptions.size - 600).forEach((k) => pkOptions.delete(k)); // keep memory small
   return { query: { budget: q.budget, origin: q.origin, originCity: q.originCity, startDate: q.startDate, endDate: pkAddDays(q.startDate, q.nights), nights: q.nights, adults: q.adults, children: q.children, theme: q.theme, region: q.region, scope: q.scope, destination: q.destination },
     packages: within.map(pkCard), above: above.map(pkCard), notices, tiers: TOUR_TIERS, searched: eligible.length };

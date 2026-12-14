@@ -51,6 +51,22 @@ function refreshData(text) {
   try { if (cur) extra = JSON.parse(cur.slice('export const INTEGRATIONS='.length).replace(/;$/, '')).filter((s) => !SCHEMA.some((x) => x.id === s.id)); } catch {}
   const merged = [...SCHEMA];
   extra.forEach((s) => { const at = merged.findLastIndex((x) => x.group === s.group); merged.splice(at >= 0 ? at + 1 : merged.length, 0, s); });
+  // Airport coordinates and time zones for the sample flights (realistic flying times and local clock times)
+  const { CITIES } = require(path.join(SRV, 'lib/hotel-cities'));
+  const { WORLD } = require(path.join(SRV, 'lib/world'));
+  const EXTRA = { PEW: [34.01, 71.58], MUX: [30.2, 71.42], LYP: [31.36, 72.99], SKT: [32.53, 74.36], UET: [30.25, 66.94], GIL: [35.92, 74.33], GWD: [25.23, 62.33],
+    DMM: [26.47, 49.8], BHX: [52.45, -1.75], GLA: [55.87, -4.43], FRA: [50.04, 8.56], MUC: [48.35, 11.79], MAD: [40.47, -3.57], MXP: [45.63, 8.72],
+    EWR: [40.69, -74.17], ORD: [41.97, -87.91], IAD: [38.95, -77.46], IAH: [29.99, -95.34], LAX: [33.94, -118.41], SFO: [37.62, -122.38],
+    YUL: [45.47, -73.74], YVR: [49.19, -123.18], CGK: [-6.13, 106.66], PVG: [31.14, 121.81], CAN: [23.39, 113.3], URC: [43.91, 87.47],
+    MEL: [-37.67, 144.84], PER: [-31.94, 115.97], JNB: [-26.14, 28.25], CMN: [33.37, -7.59], NJF: [31.99, 44.4], MHD: [36.24, 59.64] };
+  const byCity = new Map(CITIES.map((c) => [c.city.toLowerCase(), [c.lat, c.lng]]));
+  const COORDS = {};
+  AIRPORTS.forEach((a) => {
+    const w = WORLD.find((x) => x[3] === a.code) || WORLD.find((x) => x[0] === a.countryCode);
+    const c = EXTRA[a.code] || byCity.get(a.city.toLowerCase().replace(/ \(.*\)$/, '')) || (WORLD.find((x) => x[3] === a.code) && [w[4], w[5]]) || (w && [w[4], w[5]]);
+    if (c) COORDS[a.code] = c.map((n) => Math.round(n * 100) / 100);
+  });
+  set('COORDS', COORDS);
   set('AIRPORTS', AIRPORTS); set('VISAS', VISAS); set('INTEGRATIONS', merged); set('VISA_GENERAL_NOTES', GENERAL_NOTES);
   return lines.join('\n');
 }

@@ -220,7 +220,7 @@ const TOUR_DESTINATIONS = [
         ['Return airport transfers (private)', 'transfer', 'Arrival and departure', 'economy', p(7000), p(7000), `Transfers between ${airport} airport and the hotel.`],
         [`${name} city tour with local guide`, 'tour', 'Half day', 'standard', p(8000), p(6000), `The principal sights of ${name} with a licensed local guide.`],
         [`Full-day excursion from ${name}`, 'tour', 'Full day', 'superior', p(16000), p(12000), `A day trip to the best-known attraction near ${name}, with transport and guide.`],
-        [`${name} cultural evening with dinner`, 'tour', 'Evening', 'premium', p(14000), p(10000), 'Traditional dinner with local music or a cultural performance.'],
+        [`${name} cultural evening show`, 'tour', 'Evening', 'premium', p(9000), p(7000), 'An evening of local music, dance or a cultural performance.'],
       ],
     });
   });

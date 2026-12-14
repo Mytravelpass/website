@@ -87,7 +87,9 @@ const publicQuery = (q) => ({ budget: q.budget, origin: q.origin, originCity: q.
 // "All destinations" searches the featured destinations only; a country is searched when the customer picks it.
 // Each destination has a time limit, at most four are searched at once, and identical searches within
 // three minutes share one result, so a slow supplier or a burst of visitors cannot slow the app down.
-const isCountry = (d) => d.key.startsWith('country-');
+// Countries shown with the featured destinations (Europe and the Americas); every other country is searched when picked
+const FEATURED_COUNTRIES = new Set(['country-gb', 'country-de', 'country-it', 'country-es', 'country-ch', 'country-nl', 'country-us', 'country-ca']);
+const isCountry = (d) => d.key.startsWith('country-') && !FEATURED_COUNTRIES.has(d.key);
 const DEST_TIMEOUT = 25000;
 const withTimeout = (promise, ms, label) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(`${label}: the suppliers did not respond in time.`)), ms).unref?.())]);
 async function mapLimit(list, limit, fn) {
@@ -143,7 +145,7 @@ async function buildFor(d, q, charge) {
   if (split.some((n) => n < 1)) return { packages: [] };
   const room = core.pkRooms(q.adults, q.children);
   let cursor = q.startDate;
-  const plan = d.stays.map((s, i) => { const checkIn = cursor; cursor = core.pkAddDays(cursor, split[i]); return { ...s, checkIn, checkOut: cursor, nights: split[i] }; });
+  const plan = d.stays.map((s, i) => { const checkIn = cursor; cursor = core.pkAddDays(cursor, split[i]); return { ...s, landmark: byCity.get(s.city)?.landmark || null, areas: byCity.get(s.city)?.areas || [], checkIn, checkOut: cursor, nights: split[i] }; });
   const stays = await Promise.all(plan.map(async (s) => {
     const cityInfo = byCity.get(s.city);
     if (!cityInfo) return null;
@@ -282,7 +284,8 @@ module.exports = (r) => {
     const fits = new Set(within.map((p) => p.destKey));
     const cheapestByDest = new Map();
     everything.filter((p) => !fits.has(p.destKey)).forEach((p) => { const c = cheapestByDest.get(p.destKey); if (!c || p.price.perPerson < c.price.perPerson) cheapestByDest.set(p.destKey, p); });
-    const above = [...cheapestByDest.values()].sort((a, b) => a.price.perPerson - b.price.perPerson).slice(0, 4);
+    // a picked destination shows every option above the budget; otherwise the closest destination of each
+    const above = q.destination ? core.pkSort(everything.filter((p) => !p.budget.within)) : [...cheapestByDest.values()].sort((a, b) => a.price.perPerson - b.price.perPerson).slice(0, 8);
     const value = { query: publicQuery(q), packages: within.map(cardView), above: above.map(cardView), notices, tiers: TOUR_TIERS, searched: eligible.length };
     if (everything.length) searchCache.set(cacheKey, { value, exp: Date.now() + Math.min(SEARCH_TTL, TTL) });
     return value;

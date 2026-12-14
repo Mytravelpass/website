@@ -32,7 +32,7 @@ export async function home(view) {
   <section class="hero hero-travel"><div class="hero-inner">
     <span class="overline">Tour Planner</span>
     <h1>Make Your Tour</h1>
-    <p>Pick a country, your budget and dates. We put the whole trip together, from flights and visa to hotel and tours.</p>
+    <p>Pick a country, your budget and dates. We put the whole trip together: flights, visa, hotel, then tours. Meals are not included.</p>
   </div></section>
   <div class="page page-overlap">
     <form class="card search-card pkg-form" id="pkg-form" novalidate>
@@ -106,22 +106,23 @@ function includes(p) {
   const rows = [
     ['plane', p.flight ? `Return flights · ${esc(p.flight.carrierName)} · ${p.flight.stops ? plural(p.flight.stops, 'stop') : 'Non-stop'}` : 'Road travel by private car with driver'],
     ['passport', p.visa ? `Visa: ${esc(p.visa.visaType)}` : p.visaByTeam ? 'Visa arranged by our team (quoted separately)' : intl ? 'No advance visa required' : 'No visa required (CNIC)'],
-    ['hotel', p.stays.map((st) => `${plural(st.nights, 'night')} ${esc(st.cityName)}, ${st.hotel.stars}-star, ${esc(st.board)}`).join('; ')],
+    ['hotel', p.stays.map((st) => `${plural(st.nights, 'night')} ${esc(st.cityName)}, ${st.hotel.stars}-star, ${st.board === 'Room Only' ? 'room only' : esc(st.board)}`).join('; ')],
+    ['info', 'Meals not included'],
   ];
-  if (p.insurance) rows.push(['shield', 'Travel insurance']);
-  if (p.vaccinations) rows.push(['syringe', 'Vaccination assistance and certificates']);
   if (p.scope !== 'essentials') {
     rows.push(['pin', tours.length ? `${plural(tours.length, 'excursion')}: ${esc(tours.slice(0, 2).join(', '))}${tours.length > 2 ? ` and ${tours.length - 2} more` : ''}` : (p.transfers ? 'Airport transfers; no excursions at this level' : 'No excursions at this level')]);
     rows.push(['guide', p.guide ? esc(p.guide) : 'Self-guided']);
   }
+  if (p.insurance) rows.push(['shield', 'Travel insurance']);
+  if (p.vaccinations) rows.push(['syringe', 'Vaccination assistance and certificates']);
   return `<ul class="pkg-incl">${rows.map(([ic, t]) => `<li>${icon(ic, 'sm')}<span>${t}</span></li>`).join('')}</ul>
     ${p.selfArranged?.length ? `<p class="pkg-self">You arrange: ${esc(p.selfArranged.join(', ').toLowerCase())}</p>` : ''}`;
 }
 
 // While the planner works: each part of the package appears as it is added, then the options are shown
 const BUILD_STEPS = {
-  complete: [['plane', 'Searching return flights'], ['passport', 'Arranging the visa'], ['hotel', 'Selecting hotels'], ['shield', 'Adding travel insurance'],
-    ['syringe', 'Checking vaccinations'], ['pin', 'Planning excursions and tours'], ['guide', 'Assigning your tour guide'], ['sparkle', 'Comparing Economy to Premium']],
+  complete: [['plane', 'Searching return flights'], ['passport', 'Arranging the visa'], ['hotel', 'Selecting hotels'], ['pin', 'Planning excursions and tours'],
+    ['guide', 'Assigning your tour guide'], ['shield', 'Adding travel insurance'], ['syringe', 'Checking vaccinations'], ['sparkle', 'Comparing Economy to Premium']],
   essentials: [['plane', 'Searching return flights'], ['passport', 'Arranging the visa'], ['hotel', 'Selecting hotels'], ['sparkle', 'Comparing Economy to Premium']],
 };
 function builder(scope, where) {
@@ -206,8 +207,9 @@ export async function results(view, _p, q, alive) {
       </section>`).join('')}`
     : (!d.above.length && d.notices.length && Q.destination)
       ? empty('Not Available for These Dates', d.notices.join(' '), '<a class="btn btn-primary" href="#/packages">Modify Search</a>', 'calendar')
+      : (Q.destination && d.above.length) ? `<div class="alert alert-warn"><strong>No ${esc(d.above[0].destination?.name || 'tour')} package fits ${money(Q.budget)} per person</strong> for these dates. Every level is listed below from the most economical, with the amount above your budget. You can raise the budget or shorten the stay.</div>`
       : empty('No Package Within This Budget', `No complete package could be prepared within ${money(Q.budget)} per person for the selected dates. You may increase the budget, shorten the duration or change the travel dates.${d.above.length ? ' The closest options are shown below.' : ''}`, '<a class="btn btn-primary" href="#/packages">Modify Search</a>', 'suitcase')}
-    ${d.above.length ? `<section class="tier-sec above-sec"><div class="tier-head"><h3>Closest Options Above Your Budget</h3><p>Destinations for which no package fits the budget, with the most economical option for each.</p></div>
+    ${d.above.length ? `<section class="tier-sec above-sec"><div class="tier-head"><h3>${Q.destination ? 'Options Above Your Budget' : 'Closest Options Above Your Budget'}</h3><p>${Q.destination ? 'Higher levels for this destination, from the most economical.' : 'Destinations for which no package fits the budget, with the most economical option for each.'}</p></div>
       <div class="pkg-list">${d.above.map((p) => `<div class="pkg-cell">${card(p, pax)}</div>`).join('')}</div></section>` : ''}
     ${d.notices.length ? `<details class="card notices"><summary>Destinations not included in these results (${d.notices.length})</summary><ul>${d.notices.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></details>` : ''}
   </div>`;
@@ -228,14 +230,17 @@ function sliceHtml(sl, label) {
 }
 function itineraryHtml(days) {
   return `<ol class="itin">${days.map((d) => `<li><div class="itin-day"><strong>Day ${d.day}</strong><small>${date(d.date, { weekday: 'short', day: 'numeric', month: 'short' })}</small></div>
-    <div class="itin-body"><strong>${esc(d.title)}</strong><ul>${d.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></li>`).join('')}</ol>`;
+    <div class="itin-body"><strong>${esc(d.title)}</strong><ul>${d.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+    ${d.overnight ? `<p class="itin-night">${icon('hotel', 'sm')}<span>Overnight: ${esc(d.overnight)}</span></p>` : ''}</div></li>`).join('')}</ol>
+    <p class="small muted">Meals are not included. Times are local and may change with airline schedules; final timings are confirmed with your travel documents.</p>`;
 }
 function priceHtml(p, pax) {
   const pr = p.price;
   const row = (k, v) => (v ? `<div class="kv"><span>${k}</span><span>${money(v, pr.currency)}</span></div>` : '');
   return `${row(p.flight ? `Return flights (${plural(pax, 'traveller')})` : '', pr.flights)}
-    ${row('Hotel accommodation', pr.hotels)}${row('Excursions, tours and transfers', pr.tours)}${row(p.guide ? `Tour guide (${plural(p.guide.days, 'day')})` : '', pr.guide)}
-    ${row(p.visa ? `Visa fees (${pax} × ${money(p.visa.feePerPerson, pr.currency)})` : '', pr.visa)}${row('Travel insurance', pr.insurance)}
+    ${row(p.visa ? `Visa fees (${pax} × ${money(p.visa.feePerPerson, pr.currency)})` : '', pr.visa)}
+    ${row('Hotel accommodation (room only)', pr.hotels)}${row('Excursions, tours and transfers', pr.tours)}${row(p.guide ? `Tour guide (${plural(p.guide.days, 'day')})` : '', pr.guide)}
+    ${row('Travel insurance', pr.insurance)}
     ${row(p.vaccinations ? `Vaccination assistance (${pax} × ${money(p.vaccinations.feePerPerson, pr.currency)})` : '', pr.vaccinations)}${row('Service charges', pr.serviceCharge)}
     <div class="kv total"><span>Total for ${plural(pax, 'traveller')}</span><span>${money(pr.total, pr.currency)}</span></div>
     <div class="kv"><span>Price per person</span><span><strong>${money(pr.perPerson, pr.currency)}</strong></span></div>`;
@@ -245,22 +250,23 @@ function componentsHtml(p) {
     ${p.flight ? `<div class="card"><h4>Flights</h4>${p.flight.slices.map((sl, i) => sliceHtml(sl, i === 0 ? 'Outbound Flight' : 'Return Flight')).join('')}
       <p class="muted small">${p.flight.baggage ? `Checked baggage allowance: ${esc(p.flight.baggage)}. ` : ''}Economy class. Airline fare rules apply.</p></div>`
       : `<div class="card"><h4>Ground Transport</h4><p>${esc(p.transportNote || 'Travel by road.')}</p></div>`}
-    <div class="card"><h4>Hotel Accommodation</h4>${p.stays.map((s) => `<div class="pkg-stay"><h5>${esc(s.hotel.name)} ${stars(s.hotel.stars)}</h5>
-      <p class="muted small">${esc(s.hotel.address || s.cityName)}${s.hotel.distance ? ` · ${esc(s.hotel.distance)}` : ''}</p>
-      <div class="kv"><span>Check-in</span><span>${longDate(s.checkIn)}</span></div><div class="kv"><span>Check-out</span><span>${longDate(s.checkOut)}</span></div>
-      <div class="kv"><span>Nights</span><span>${s.nights}</span></div><div class="kv"><span>Rooms</span><span>${s.rooms} × ${esc(s.room)}</span></div>
-      <div class="kv"><span>Meal plan</span><span>${esc(s.board)}</span></div><div class="kv"><span>Cancellation</span><span>${esc(s.cancellation || '')}</span></div></div>`).join('')}</div>
-    ${p.scope === 'essentials' ? `<div class="card self-card"><h4>Arranged by You</h4><p>This is a Flight + Visa + Hotel package. The following are not included and are arranged by you: ${esc((p.selfArranged || []).join(', ').toLowerCase())}.</p>
-      <p class="small muted">Prefer everything taken care of? Search again and choose Complete Package.</p></div>` : `<div class="card"><h4>Excursions, Tours and Transfers</h4><ul class="tour-list">${p.tours.map((t) => `<li><div><strong>${esc(t.name)}</strong><span class="req-tag ${t.kind === 'transfer' ? '' : 'req-tag-must'}">${t.kind === 'transfer' ? 'Transfer' : 'Excursion'}</span></div>
-      <small>${esc(t.duration || '')}${t.description ? ` · ${esc(t.description)}` : ''}</small></li>`).join('') || '<li><small>No tours are included at this package level.</small></li>'}</ul></div>
-    <div class="card"><h4>Tour Guide</h4>${p.guide ? `<div class="kv"><span>Guide</span><span>${esc(p.guide.label)}</span></div><p class="small muted">${esc(p.guide.detail)}</p>` : '<p>Self-guided: no guide is included at the Economy level. A guide can be added on request.</p>'}</div>`}
     <div class="card"><h4>Visa</h4>${p.visa ? `<div class="kv"><span>Visa</span><span>${esc(p.visa.country)}: ${esc(p.visa.visaType)}</span></div>
       <div class="kv"><span>Processing time</span><span>${esc(p.visa.processingDays || '')}</span></div><div class="kv"><span>Fee per person</span><span>${money(p.visa.feePerPerson)}</span></div>
       <p class="small mt">After booking, the documents required for the visa are uploaded for each traveller. <a href="#/visa/${p.visa.productId}">View the document checklist</a>.</p>`
       : `<p>${esc(p.visaNote || 'No visa is required for this package.')}</p>`}</div>
+    <div class="card"><h4>Hotel Accommodation</h4>${p.stays.map((s) => `<div class="pkg-stay"><h5>${esc(s.hotel.name)} ${stars(s.hotel.stars)}</h5>
+      <p class="muted small">${esc(s.hotel.address || s.cityName)}${s.hotel.distance ? ` · ${esc(s.hotel.distance)}` : ''}</p>
+      <div class="kv"><span>Check-in</span><span>${longDate(s.checkIn)}</span></div><div class="kv"><span>Check-out</span><span>${longDate(s.checkOut)}</span></div>
+      <div class="kv"><span>Nights</span><span>${s.nights}</span></div><div class="kv"><span>Rooms</span><span>${s.rooms} × ${esc(s.room)}</span></div>
+      <div class="kv"><span>Meals</span><span>${s.board === 'Room Only' ? 'Not included (room only)' : esc(s.board)}</span></div><div class="kv"><span>Cancellation</span><span>${esc(s.cancellation || '')}</span></div></div>`).join('')}</div>
+    ${p.scope === 'essentials' ? `<div class="card self-card"><h4>Arranged by You</h4><p>This is a Flight + Visa + Hotel package. The following are not included and are arranged by you: ${esc((p.selfArranged || []).join(', ').toLowerCase())}.</p>
+      <p class="small muted">Prefer everything taken care of? Search again and choose Complete Package.</p></div>` : `<div class="card"><h4>Excursions, Tours and Transfers</h4><ul class="tour-list">${p.tours.map((t) => `<li><div><strong>${esc(t.name)}</strong><span class="req-tag ${t.kind === 'transfer' ? '' : 'req-tag-must'}">${t.kind === 'transfer' ? 'Transfer' : 'Excursion'}</span></div>
+      <small>${esc(t.duration || '')}${t.description ? ` · ${esc(t.description)}` : ''}</small></li>`).join('') || '<li><small>No tours are included at this package level.</small></li>'}</ul></div>
+    <div class="card"><h4>Tour Guide</h4>${p.guide ? `<div class="kv"><span>Guide</span><span>${esc(p.guide.label)}</span></div><p class="small muted">${esc(p.guide.detail)}</p>` : '<p>Self-guided: no guide is included at the Economy level. A guide can be added on request.</p>'}</div>`}
+    ${p.insurance ? `<div class="card"><h4>Travel Insurance</h4><div class="kv"><span>Plan</span><span>${esc(p.insurance.name)}</span></div>${p.insurance.coverage ? `<div class="kv"><span>Cover</span><span>${esc(p.insurance.coverage)}</span></div>` : ''}</div>` : ''}
     ${p.vaccinations ? `<div class="card"><h4>Vaccinations</h4><ul class="doc-details">${p.vaccinations.items.map((v) => `<li>${esc(v)}</li>`).join('')}</ul>
       <p class="small muted">${p.vaccinations.included ? 'Our team confirms the requirements for your dates, books the vaccination appointments and checks the certificates before travel.' : 'Not included in a Flight + Visa + Hotel package: please make sure these are in place before travel.'}</p></div>` : ''}
-    ${p.insurance ? `<div class="card"><h4>Travel Insurance</h4><div class="kv"><span>Plan</span><span>${esc(p.insurance.name)}</span></div>${p.insurance.coverage ? `<div class="kv"><span>Cover</span><span>${esc(p.insurance.coverage)}</span></div>` : ''}</div>` : ''}`;
+`;
 }
 function travellerFields(i, type, d = {}, intl) {
   const titles = type === 'adult' ? ['MR', 'MRS', 'MS'] : ['MSTR', 'MISS'];
