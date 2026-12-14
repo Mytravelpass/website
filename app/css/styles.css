@@ -2198,3 +2198,5 @@ figure.visa-img img, figure.visa-banner img, figure.tb-dest-img img, figure.tb-t
 
 .tb-opt > .tb-conv-ic { flex: none !important; display: inline-grid !important; flex-direction: row; width: 42px; height: 42px; }
 @media (max-width: 560px) { .tb-check .tb-tour-img { grid-column: 2; width: 100%; height: 96px; } }
+.air-mark.air-logo { background: #FFFFFF; padding: 2px; }
+.air-mark.air-logo img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }

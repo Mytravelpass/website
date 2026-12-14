@@ -17,7 +17,7 @@ const SCHEMA = [
   {
     id: 'flights', group: 'Flights', title: 'Flight content sources', icon: 'plane',
     description: 'Tick every source to search. All ticked sources are searched together, results are merged, and the cheapest copy of each flight is shown. Untick Demo when you go live.',
-    fields: [F('provider', 'Sources', { type: 'multi', env: 'FLIGHT_PROVIDER', def: 'mock', options: [['travelport_json', 'Travelport JSON API (Travelport+): 470+ airlines incl. PIA'], ['travelport_uapi', 'Travelport Universal API (uAPI)'], ['duffel', 'Duffel: 300+ airlines incl. low-cost and NDC'], ['mock', 'Demo flights (sample data)']] }), F('airlineLogoUrl', 'Airline logos (optional)', { env: 'AIRLINE_LOGO_URL', def: '', placeholder: 'https://logo-service.example/{code}.png', help: 'Web address of a licensed airline-logo service. {code} is replaced by the airline code (e.g. EK). Leave empty to show coloured airline badges. Logos sent by the flight supplier are always shown.' })],
+    fields: [F('provider', 'Sources', { type: 'multi', env: 'FLIGHT_PROVIDER', def: 'mock', options: [['travelport_json', 'Travelport JSON API (Travelport+): 470+ airlines incl. PIA'], ['travelport_uapi', 'Travelport Universal API (uAPI)'], ['duffel', 'Duffel: 300+ airlines incl. low-cost and NDC'], ['mock', 'Demo flights (sample data)']] }), F('airlineLogoUrl', 'Airline logos (optional)', { env: 'AIRLINE_LOGO_URL', def: 'https://pics.avs.io/120/120/{code}.png', placeholder: 'https://logo-service.example/{code}.png', help: 'Web address of a licensed airline-logo service. {code} is replaced by the airline code (e.g. EK). Leave empty to show coloured airline badges. Logos sent by the flight supplier are always shown.' })],
     testable: true,
   },
   {
