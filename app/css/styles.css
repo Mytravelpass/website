@@ -2204,3 +2204,72 @@ figure.visa-img img, figure.visa-banner img, figure.tb-dest-img img, figure.tb-t
 .air-mark.air-logo { width: 84px; height: 34px; padding: 0; background: transparent; box-shadow: none; border-radius: 0; }
 .air-mark.air-logo img { border-radius: 0; object-fit: contain; object-position: left center; }
 .seg-air .air-mark.air-logo { width: 54px; height: 22px; }
+
+/* ===== COLOUR FINISH: logo navy and coral, with sky, lagoon and sunrise as helpers =====
+   night  #0A2342  titles, header band          coral  #E5472A  actions (logo orange)
+   sky    #2B6CB8  routes, travel facts, info   lagoon #0E7C6B  confirmed, refundable
+   sun    #F2A93B  notices                      page   #F5F8FC  background behind white cards */
+:root, :root[data-theme=dark], :root[data-theme=light] {
+  --night: #0A2342; --horizon: #1B4A85; --coral: #E5472A; --coral-ink: #C2381B;
+  --sky: #2B6CB8; --sky-soft: #EAF2FC; --lagoon: #0E7C6B; --lagoon-soft: #E2F4EF;
+  --sun: #F2A93B; --sun-soft: #FFF3DE; --sun-ink: #8A4F00; --coral-soft: #FDEDE8;
+  --page: #F5F8FC; --hair-2: #E3E9F2;
+  --ink-navy: var(--night); --signal: var(--coral); --paper: var(--page); --graphite: var(--night);
+  --tint: var(--coral-ink); --ok: var(--lagoon); --ok-bg: var(--lagoon-soft); --info: var(--sky); --info-bg: var(--sky-soft);
+  --label: var(--night); --ink: var(--night); --ink-2: #5B6B82;
+}
+body { background: var(--page); color: var(--night); }
+
+/* the title band: a dusk sky, deep at the top, a coral glow at the horizon */
+.hero.hero-travel { background: linear-gradient(180deg, #081C36 0%, #0F2F59 55%, var(--horizon) 100%) !important; }
+.hero.hero-travel::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 55%; z-index: -1; pointer-events: none;
+  background: radial-gradient(90% 100% at 50% 100%, rgba(229, 71, 42, .26) 0%, rgba(242, 169, 59, .08) 45%, rgba(27, 74, 133, 0) 75%); }
+.hero.hero-travel p { color: #D3DEEE; }
+.demo-banner { background: #081C36 !important; color: #C9D6EA !important; }
+
+/* header and section navigation */
+.subnav a { color: #4A5B74; }
+.subnav a.active { color: var(--night); }
+.topnav a:hover, .topnav a.active { background: var(--sky-soft); color: var(--night); }
+
+/* actions */
+.btn-primary { background: linear-gradient(180deg, #EC5534 0%, var(--coral) 100%); border-color: var(--coral); box-shadow: 0 10px 24px -12px rgba(229, 71, 42, .75); }
+.btn-ghost { background: var(--sky-soft); color: var(--night); }
+.btn-ghost:hover { background: #DCE9F9; }
+a { color: var(--coral-ink); }
+
+/* surfaces: white cards on the soft page */
+.card, .tb-hotel, .offer, .pay-mc-grid > div, .how-steps li, .dest-item, .features > div { border-color: var(--hair-2); }
+.section-head h2, .tb-intro h3, .results-head h2 { color: var(--night); }
+.search-card .field input, .search-card .field select, .search-card .field-btn, .search-card .leg, .tb-form .field select, .tb-form .field input { background: #F1F5FA; }
+.search-card .field input:hover, .search-card .field select:hover, .search-card .field-btn:hover { background: #E8EFF8; }
+.field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible, .field-btn:focus-visible { border-color: var(--sky); box-shadow: 0 0 0 4px rgba(43, 108, 184, .16); }
+
+/* frequently searched routes */
+.routes .route:hover { background: var(--sky-soft); }
+.route .r-codes { color: var(--sky); font-weight: 600; }
+.route .r-go { color: var(--coral-ink); }
+
+/* icon tiles: one colour per idea, repeated in the same order */
+.features > div:nth-child(4n+1) .fi, .pay-mc-grid > div:nth-child(4n+1) .fi, .how-steps li:nth-child(4n+1) .fi { background: var(--coral-soft) !important; color: var(--coral-ink) !important; }
+.features > div:nth-child(4n+2) .fi, .pay-mc-grid > div:nth-child(4n+2) .fi, .how-steps li:nth-child(4n+2) .fi { background: var(--sky-soft) !important; color: var(--sky) !important; }
+.features > div:nth-child(4n+3) .fi, .pay-mc-grid > div:nth-child(4n+3) .fi, .how-steps li:nth-child(4n+3) .fi { background: var(--lagoon-soft) !important; color: var(--lagoon) !important; }
+.features > div:nth-child(4n+4) .fi, .pay-mc-grid > div:nth-child(4n+4) .fi, .how-steps li:nth-child(4n+4) .fi { background: var(--sun-soft) !important; color: var(--sun-ink) !important; }
+
+/* status colours */
+.badge-ok { background: var(--lagoon-soft); color: #0A5E51; }
+.badge-info { background: var(--sky-soft); color: #1D4F8C; }
+.badge-warn, .pill-soon { background: var(--sun-soft); color: var(--sun-ink); }
+.price { color: var(--night); }
+
+/* builder progress */
+.tb-step.on { background: var(--night); }
+.tb-step.done { color: var(--lagoon); }
+.tb-opt.sel, .tb-hotel.sel, .tb-flight.sel .card.offer, .scope-opt input:checked + span { border-color: var(--sky) !important; box-shadow: 0 0 0 4px rgba(43, 108, 184, .12) !important; }
+
+/* footer: a soft blue ground with a coral rule on top, so it closes the page */
+.site-footer { background: #EAF0F8; border-top: 3px solid var(--coral); }
+.site-footer h5 { color: var(--night); }
+.site-footer .footer-col a { color: #3E5170; }
+.site-footer .footer-col a:hover { color: var(--coral-ink); }
+.footer-notice { background: #FFFFFF; border: 1px solid var(--hair-2); }
