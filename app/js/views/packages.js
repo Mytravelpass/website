@@ -249,23 +249,24 @@ function componentsHtml(p) {
   return `
     ${p.flight ? `<div class="card"><h4>Flights</h4>${p.flight.slices.map((sl, i) => sliceHtml(sl, i === 0 ? 'Outbound Flight' : 'Return Flight')).join('')}
       <p class="muted small">${p.flight.baggage ? `Checked baggage allowance: ${esc(p.flight.baggage)}. ` : ''}Economy class. Airline fare rules apply.</p></div>`
-      : `<div class="card"><h4>Ground Transport</h4><p>${esc(p.transportNote || 'Travel by road.')}</p></div>`}
+      : `<div class="card"><h4>${/road/i.test(p.transportNote || 'road') ? 'Ground Transport' : 'Flights'}</h4><p>${esc(p.transportNote || 'Travel by road.')}</p></div>`}
     <div class="card"><h4>Visa</h4>${p.visa ? `<div class="kv"><span>Visa</span><span>${esc(p.visa.country)}: ${esc(p.visa.visaType)}</span></div>
       <div class="kv"><span>Processing time</span><span>${esc(p.visa.processingDays || '')}</span></div><div class="kv"><span>Fee per person</span><span>${money(p.visa.feePerPerson)}</span></div>
       <p class="small mt">After booking, the documents required for the visa are uploaded for each traveller. <a href="#/visa/${p.visa.productId}">View the document checklist</a>.</p>`
       : `<p>${esc(p.visaNote || 'No visa is required for this package.')}</p>`}</div>
-    <div class="card"><h4>Hotel Accommodation</h4>${p.stays.map((s) => `<div class="pkg-stay"><h5>${esc(s.hotel.name)} ${stars(s.hotel.stars)}</h5>
+    <div class="card"><h4>Hotel Accommodation</h4>${p.stays.map((s) => s.own ? `<div class="pkg-stay"><h5>${esc(s.cityName)}: your own accommodation</h5><p class="muted small">${longDate(s.checkIn)} to ${longDate(s.checkOut)} · ${plural(s.nights, 'night')}. Arranged by you.</p></div>` : `<div class="pkg-stay"><h5>${esc(s.hotel.name)} ${stars(s.hotel.stars)}</h5>
       <p class="muted small">${esc(s.hotel.address || s.cityName)}${s.hotel.distance ? ` · ${esc(s.hotel.distance)}` : ''}</p>
       <div class="kv"><span>Check-in</span><span>${longDate(s.checkIn)}</span></div><div class="kv"><span>Check-out</span><span>${longDate(s.checkOut)}</span></div>
       <div class="kv"><span>Nights</span><span>${s.nights}</span></div><div class="kv"><span>Rooms</span><span>${s.rooms} × ${esc(s.room)}</span></div>
       <div class="kv"><span>Meals</span><span>${s.board === 'Room Only' ? 'Not included (room only)' : esc(s.board)}</span></div><div class="kv"><span>Cancellation</span><span>${esc(s.cancellation || '')}</span></div></div>`).join('')}</div>
+    ${p.custom && p.selfArranged?.length ? `<div class="card self-card"><h4>Arranged by You</h4><p>You chose to arrange these yourself: ${esc(p.selfArranged.join(', ').toLowerCase())}.</p></div>` : ''}
     ${p.scope === 'essentials' ? `<div class="card self-card"><h4>Arranged by You</h4><p>This is a Flight + Visa + Hotel package. The following are not included and are arranged by you: ${esc((p.selfArranged || []).join(', ').toLowerCase())}.</p>
       <p class="small muted">Prefer everything taken care of? Search again and choose Complete Package.</p></div>` : `<div class="card"><h4>Excursions, Tours and Transfers</h4><ul class="tour-list">${p.tours.map((t) => `<li><div><strong>${esc(t.name)}</strong><span class="req-tag ${t.kind === 'transfer' ? '' : 'req-tag-must'}">${t.kind === 'transfer' ? 'Transfer' : 'Excursion'}</span></div>
-      <small>${esc(t.duration || '')}${t.description ? ` · ${esc(t.description)}` : ''}</small></li>`).join('') || '<li><small>No tours are included at this package level.</small></li>'}</ul></div>
-    <div class="card"><h4>Tour Guide</h4>${p.guide ? `<div class="kv"><span>Guide</span><span>${esc(p.guide.label)}</span></div><p class="small muted">${esc(p.guide.detail)}</p>` : '<p>Self-guided: no guide is included at the Economy level. A guide can be added on request.</p>'}</div>`}
+      <small>${esc(t.duration || '')}${t.description ? ` · ${esc(t.description)}` : ''}</small></li>`).join('') || (p.custom ? '<li><small>No excursions or transport chosen.</small></li>' : '<li><small>No tours are included at this package level.</small></li>')}</ul></div>
+    <div class="card"><h4>Tour Guide</h4>${p.guide ? `<div class="kv"><span>Guide</span><span>${esc(p.guide.label)}</span></div><p class="small muted">${esc(p.guide.detail || p.guide.description || '')}</p>` : (p.custom ? '<p>No private guide chosen. Excursions include their own local guide where stated.</p>' : '<p>Self-guided: no guide is included at the Economy level. A guide can be added on request.</p>')}</div>`}
     ${p.insurance ? `<div class="card"><h4>Travel Insurance</h4><div class="kv"><span>Plan</span><span>${esc(p.insurance.name)}</span></div>${p.insurance.coverage ? `<div class="kv"><span>Cover</span><span>${esc(p.insurance.coverage)}</span></div>` : ''}</div>` : ''}
     ${p.vaccinations ? `<div class="card"><h4>Vaccinations</h4><ul class="doc-details">${p.vaccinations.items.map((v) => `<li>${esc(v)}</li>`).join('')}</ul>
-      <p class="small muted">${p.vaccinations.included ? 'Our team confirms the requirements for your dates, books the vaccination appointments and checks the certificates before travel.' : 'Not included in a Flight + Visa + Hotel package: please make sure these are in place before travel.'}</p></div>` : ''}
+      <p class="small muted">${p.vaccinations.included ? 'Our team confirms the requirements for your dates, books the vaccination appointments and checks the certificates before travel.' : (p.custom ? 'Vaccination assistance was not chosen: please make sure these are in place before travel.' : 'Not included in a Flight + Visa + Hotel package: please make sure these are in place before travel.')}</p></div>` : ''}
 `;
 }
 function travellerFields(i, type, d = {}, intl) {
@@ -307,19 +308,20 @@ export async function detail(view, { id }, _q, alive) {
   const u = state.user, dc = draft.contact || {};
   const contact = { name: dc.name || u?.name || '', email: dc.email || u?.email || '', phone: dc.phone || u?.phone || '' };
   const types = [...Array(p.travellers.adults).fill('adult'), ...Array(p.travellers.children).fill('child')];
-  const diff = Math.round(Math.abs(p.budget.difference) / pax);
+  const diff = p.budget ? Math.round(Math.abs(p.budget.difference) / pax) : 0;
 
   view.innerHTML = `<div class="page narrow">
-    ${crumbs([['Make Your Tour', '#/packages'], ['Tour Options', 'javascript:history.back()'], [`${p.destination.name} · ${p.tierLabel}`]])}
+    ${crumbs([['Make Your Tour', '#/packages'], [p.custom ? 'Your Choices' : 'Tour Options', 'javascript:history.back()'], [`${p.destination.name} · ${p.tierLabel}`]])}
     <div class="results-head"><a href="javascript:history.back()" class="back" aria-label="Back">‹</a><div><h2>${esc(p.destination.name)}</h2><small>${esc(p.tierLabel)} · ${esc(p.scopeLabel || 'Complete Package')} · ${p.nights} nights · ${shortDate(p.startDate)} to ${shortDate(p.endDate)}</small></div><span class="tier-tag tier-${p.tier}">${esc(p.tierLabel)}</span></div>
     ${progress('package', 2)}
     <div class="card"><div class="facts">
-      <div><small>Package Level</small><strong>${esc(p.tierLabel)}</strong></div><div><small>Duration</small><strong>${p.nights} Nights / ${p.nights + 1} Days</strong></div>
+      <div><small>${p.custom ? 'Tour' : 'Package Level'}</small><strong>${esc(p.custom ? 'Made by you' : p.tierLabel)}</strong></div><div><small>Duration</small><strong>${p.nights} Nights / ${p.nights + 1} Days</strong></div>
       <div><small>Travel Dates</small><strong>${shortDate(p.startDate)} to ${shortDate(p.endDate)}</strong></div><div><small>Travellers</small><strong>${paxText(p.travellers.adults, p.travellers.children)}</strong></div>
     </div>${p.destination.summary ? `<p class="visa-desc">${esc(p.destination.summary)}</p>` : ''}</div>
     <div class="card"><div class="row between"><h4>Package Price</h4><button type="button" class="btn btn-ghost btn-sm" id="pkg-share">${icon('chat', 'sm')} Share</button></div>${priceHtml(p, pax)}
       <p class="small muted">This is the full price for the components listed. Nothing is added at checkout.</p>
-      <p class="small ${p.budget.within ? 'ok-text' : 'warn-text'}">${p.budget.within ? `${money(diff)} per person within your budget of ${money(p.budget.perPerson)}.` : `${money(diff)} per person above your budget of ${money(p.budget.perPerson)}.`}</p></div>
+      ${p.budget ? `<p class="small ${p.budget.within ? 'ok-text' : 'warn-text'}">${p.budget.within ? `${money(diff)} per person within your budget of ${money(p.budget.perPerson)}.` : `${money(diff)} per person above your budget of ${money(p.budget.perPerson)}.`}</p>` : ''}
+      ${p.custom ? '<p class="small"><a class="link-arrow" href="javascript:history.back()">Change my choices</a></p>' : ''}</div>
     ${componentsHtml(p)}
     <div class="card"><h4>Day-by-Day Programme</h4>${itineraryHtml(p.itinerary)}</div>
     <div class="card"><h4>Cancellation and Changes</h4><p>Hotel cancellation terms are shown with each hotel above. Airline fare rules apply to the flights, and visa fees are not refundable once the application is submitted. Our team confirms the exact terms with you before anything is booked.</p></div>

@@ -95,7 +95,7 @@ const pkMoney = (n) => Math.round(n);
 // Day-by-day programme: every day of the trip with times, transfers, tours, a suggested plan for free days
 // and the hotel for each night. Meals are not included in any package.
 function pkItinerary(p) {
-  const full = p.scope !== 'essentials';
+  const full = p.transfersIncluded ?? (p.scope !== 'essentials');
   const days = [];
   const free = [];
   const stayOfDay = [];
@@ -183,6 +183,88 @@ function pkItinerary(p) {
   });
   days.forEach((x) => { delete x.tour; delete x.transition; });
   return days;
+}
+
+// Every flight offered has connections of under 8 hours (no long layovers anywhere in the app or on the website)
+const PK_MAX_LAYOVER_MIN = 8 * 60;
+function pkLayoverOk(offer, maxMin = PK_MAX_LAYOVER_MIN) {
+  return (offer.slices || []).every((sl) => (sl.segments || []).every((g, i, segs) => {
+    if (!i) return true;
+    const wait = (Date.parse(`${g.departAt}:00Z`) - Date.parse(`${segs[i - 1].arriveAt}:00Z`)) / 60000;
+    return !(wait >= maxMin);
+  }));
+}
+
+// Conveyance choices for a tour the customer puts together (prices in PKR for the whole group)
+function pkConveyance(dest, q, transferTour) {
+  const pax = q.adults + q.children;
+  const cars = Math.max(1, Math.ceil(pax / 4));
+  const transfer = transferTour ? pkMoney(transferTour.priceAdult * q.adults + transferTour.priceChild * q.children) : pkMoney(7000 * cars + 1500 * pax);
+  const carDay = (dest.region === 'domestic' ? 11000 : 16000) * cars;
+  const list = [
+    { key: 'transfers', label: 'Private airport transfers', detail: transferTour ? transferTour.description || 'Arrival and departure transfers between the airport and your hotel.' : 'Arrival and departure transfers between the airport and your hotel.', price: transfer },
+    { key: 'car', label: 'Car with driver for the whole trip', detail: `Air-conditioned car with driver every day (${q.nights + 1} days), including airport transfers and travel between cities.`, price: pkMoney(carDay * (q.nights + 1)) },
+    { key: 'none', label: 'I will arrange my own transport', detail: 'Taxi, public transport or your own car. Nothing is added.', price: 0 },
+  ];
+  return list;
+}
+
+// A tour the customer puts together step by step: flight, hotel for each city, excursions, conveyance and extras.
+// Produces the same shape as pkBuild, so the tour page, itinerary and booking work unchanged.
+function pkCompose({ dest, q, flight = null, stays, tours = [], conveyance = null, guide = false, visa = null, insurance = null, vaccinations = false, charge, vaccineFee = 2500, guideRate = 9000 }) {
+  const pax = q.adults + q.children;
+  const pickedStays = stays.map((s) => {
+    const base = { city: s.city, cityName: s.cityName, checkIn: s.checkIn, checkOut: s.checkOut, nights: s.nights, rooms: s.rooms, landmark: s.landmark || null, areas: s.areas || [] };
+    if (!s.hotel || !s.rate) return { ...base, own: true, hotel: { name: 'Your own accommodation', stars: 0, address: '', area: '', distance: '', amenities: [] }, room: '', board: '', refundable: true, cancellation: '', price: 0, rateKey: null };
+    const h = s.hotel;
+    return { ...base, hotel: { name: h.name, stars: h.stars, address: h.address, area: h.area, distance: h.distance, amenities: h.amenities || [], provider: h.provider, code: h.code },
+      room: s.rate.room || s.room || '', board: s.rate.board, refundable: !!s.rate.refundable, cancellation: s.rate.cancellation, price: pkMoney(s.rate.price.total), rateKey: s.rate.key || null };
+  });
+  const chosenTours = tours.map((t) => ({ id: t.id, name: t.name, kind: t.kind, duration: t.duration, description: t.description, minTier: t.minTier, price: pkMoney(t.priceAdult * q.adults + t.priceChild * q.children) }));
+  if (conveyance && conveyance.key !== 'none') chosenTours.unshift({ id: `conv-${conveyance.key}`, name: conveyance.label, kind: 'transfer', duration: conveyance.key === 'car' ? 'Throughout' : 'Arrival and departure', description: conveyance.detail, price: pkMoney(conveyance.price) });
+  const sightDays = chosenTours.filter((t) => t.kind !== 'transfer').length;
+  const guideObj = guide && sightDays ? { label: 'Private guide', days: sightDays, description: 'Your own licensed guide on each excursion day.', price: pkMoney(guideRate * sightDays) } : null;
+  const vaccineList = pkVaccines(dest);
+  const vacc = vaccineList.length ? { items: vaccineList, included: !!vaccinations, feePerPerson: vaccinations ? pkMoney(vaccineFee) : 0, total: vaccinations ? pkMoney(vaccineFee * pax) : 0 } : null;
+  const price = {
+    flights: flight ? pkMoney(flight.price.total) : 0,
+    hotels: pickedStays.reduce((a, s) => a + s.price, 0),
+    tours: chosenTours.reduce((a, t) => a + t.price, 0),
+    guide: guideObj ? guideObj.price : 0,
+    visa: visa ? pkMoney(visa.fee * pax) : 0,
+    insurance: insurance ? pkMoney(insurance.total) : 0,
+    vaccinations: vacc ? vacc.total : 0,
+  };
+  const sub = price.flights + price.hotels + price.tours + price.guide + price.visa + price.insurance + price.vaccinations;
+  price.serviceCharge = pkMoney(sub * (Number(charge?.percent) || 0) / 100 + (Number(charge?.fixed) || 0) * pax);
+  price.total = sub + price.serviceCharge;
+  price.perPerson = pkMoney(price.total / pax);
+  price.currency = 'PKR';
+  const own = [
+    !flight && !dest.roadTrip && 'Flights', pickedStays.some((s) => s.own) && 'Accommodation', !sightDays && 'Excursions and tours',
+    (!conveyance || conveyance.key === 'none') && 'Transport and transfers', !insurance && 'Travel insurance', vacc && !vaccinations && 'Vaccinations', 'Meals',
+  ].filter(Boolean);
+  const pkg = {
+    destKey: dest.key, tier: 'custom', tierLabel: 'Your Tour', tierRank: 0, scope: 'custom', scopeLabel: 'Made by you', custom: true,
+    transfersIncluded: !!(conveyance && conveyance.key !== 'none'), selfArranged: own,
+    destination: { name: dest.name, country: dest.country, countryCode: dest.countryCode, region: dest.region, summary: dest.summary, themes: dest.themes || [] },
+    origin: q.origin, originCity: q.originCity, startDate: q.startDate, endDate: pkAddDays(q.startDate, q.nights), nights: q.nights,
+    travellers: { adults: q.adults, children: q.children },
+    flight: flight ? { id: flight.id, provider: flight.provider, slices: flight.slices, stops: pkStops(flight), baggage: flight.baggage || null, refundable: !!flight.refundable, carrierName: flight.slices[0].segments[0].carrierName, price: pkMoney(flight.price.total) } : null,
+    transportNote: flight ? null : dest.roadTrip ? `Travel by road from ${q.originCity}.` : `Flights arranged by you to ${dest.name}.`,
+    stays: pickedStays,
+    tours: chosenTours,
+    visa: visa ? { productId: visa.id, country: visa.country, visaType: visa.visaType, processingDays: visa.processingDays, feePerPerson: pkMoney(visa.fee), total: price.visa } : null,
+    visaNote: visa ? null : (dest.visaNote || (dest.region === 'domestic' ? 'No visa is required. Travellers must carry their original CNIC (B-Form for children).' : '')),
+    insurance: insurance || null,
+    guide: guideObj,
+    vaccinations: vacc,
+    notes: dest.notes || [],
+    price,
+    budget: null,
+  };
+  pkg.itinerary = pkItinerary(pkg);
+  return pkg;
 }
 
 // Package types: the complete package, or flights + visa + hotel only (the traveller arranges the rest)
@@ -304,4 +386,4 @@ function pkSort(list) {
   return list.slice().sort((a, b) => a.tierRank - b.tierRank || a.price.perPerson - b.price.perPerson);
 }
 
-module.exports = { PK_RULES, PK_LABEL, PK_SCOPES, pkInsuranceFits, pkVaccines, pkGuide, pkAddDays, pkSplitNights, pkRooms, pkStops, pkPickFlight, pkRateFor, pkPickHotel, pkTours, pkMoney, pkItinerary, pkBuild, pkSort };
+module.exports = { PK_MAX_LAYOVER_MIN, pkLayoverOk, pkConveyance, pkCompose, PK_RULES, PK_LABEL, PK_SCOPES, pkInsuranceFits, pkVaccines, pkGuide, pkAddDays, pkSplitNights, pkRooms, pkStops, pkPickFlight, pkRateFor, pkPickHotel, pkTours, pkMoney, pkItinerary, pkBuild, pkSort };

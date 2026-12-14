@@ -6,6 +6,7 @@ import * as visa from './views/visa.js';
 import * as hotels from './views/hotels.js';
 import * as insurance from './views/insurance.js';
 import * as packages from './views/packages.js';
+import * as tourBuilder from './views/tour-builder.js';
 import * as requirements from './views/requirements.js';
 import * as trips from './views/trips.js';
 import * as account from './views/account.js';
@@ -24,8 +25,8 @@ const routes = [
   ['/hotel-rate/:id', hotels.review, 'hotels'],
   ['/hotel-request', hotels.request, 'hotels'],
   ['/hotel-booking/:ref', hotels.booking, 'trips'],
-  ['/packages', packages.home, 'packages'],
-  ['/packages/results', packages.results, 'packages'],
+  ['/packages', tourBuilder.home, 'packages'],
+  ['/packages/build', tourBuilder.build, 'packages'],
   ['/package/:id', packages.detail, 'packages'],
   ['/package-booking/:ref', packages.booking, 'trips'],
   ['/insurance', insurance.home, 'insurance'],

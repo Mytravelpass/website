@@ -14,9 +14,12 @@
 - `index.html` must not contain inline `<script>` blocks (the public site's security policy blocks them).
 - Company details for the website: `demo/site.json`. Never commit `.env`, API keys or passwords.
 - Before pushing: `npm test` and `node scripts/build-demo.js --public dist-site` must both succeed.
-- Tour Packages: every country has a destination (`server/lib/world.js`, keys `country-xx`). "All featured
-  destinations" searches only the hand-made destinations; a country is searched when the customer picks it,
-  so a search never fans out to 200 suppliers. Server searches are time-limited, run four at a time and are
-  cached for three minutes. Package types: Complete Package and Flight + Visa + Hotel (`PK_SCOPES`).
+- Make Your Tour (`app/js/views/tour-builder.js`): the customer builds the tour step by step: flights (every fare,
+  connections under 8 hours, `pkLayoverOk`), hotels (every hotel in each city, room-only rates), excursions and a
+  private guide, getting around (`pkConveyance`), then visa choice, required travel insurance (not optional for
+  international tours) and optional vaccination help. `POST /api/packages/plan` gives the steps; `POST
+  /api/packages/compose` prices the choices with `pkCompose` (planner-core.js, shared with the website) and returns
+  an option id that the existing tour page (`/package/:id`: price, day-by-day itinerary, travellers) uses.
+  Meals are never included. Every country has a destination (`server/lib/world.js`, keys `country-xx`).
 - Design: the final layer of `app/css/styles.css` ("SLEEK FINISH") sets the look. Add new styles there
   rather than in the older layers above it.

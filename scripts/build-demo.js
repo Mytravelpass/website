@@ -67,7 +67,7 @@ function enquiryMode(page) {
 // (sample data). Only the final step (creating a booking or paying) is held until online booking opens.
 {
   const keep = new Set(['/', '/flights', '/flight/:id', '/hotels', '/hotels/results', '/hotel/:id', '/hotel-rate/:id',
-    '/packages', '/packages/results', '/package/:id', '/insurance', '/insurance/buy', '/requirements', '/visa', '/visa/:id', '/visa/:id/apply']);
+    '/packages', '/packages/build', '/package/:id', '/insurance', '/insurance/buy', '/requirements', '/visa', '/visa/:id', '/visa/:id/apply']);
   for (let i = routes.length - 1; i >= 0; i--) if (!keep.has(routes[i][0])) routes.splice(i, 1);
 }
 

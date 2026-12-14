@@ -134,3 +134,30 @@ test('every country destination has a gateway airport and a hotel city', () => {
   assert.strictEqual(new Set(TOUR_DESTINATIONS.map((d) => d.key)).size, TOUR_DESTINATIONS.length);
   countries.forEach((d) => { assert.ok(byCode.get(d.airport), d.key); d.stays.forEach(([c]) => assert.ok(byCity.get(c), d.key)); });
 });
+
+test('Make Your Tour: a tour composed from the chosen parts, with layovers under 8 hours', () => {
+  const d0 = build('standard');
+  const offer = { id: 'f1', provider: 'mock', baggage: '30 kg', refundable: false, price: { total: 100000 },
+    slices: [{ origin: 'KHI', destination: 'DXB', departAt: '2027-01-18T10:00', arriveAt: '2027-01-18T11:30', durationMin: 150, stops: 0,
+      segments: [{ carrier: 'EK', carrierName: 'Emirates', flightNumber: 'EK601', origin: 'KHI', destination: 'DXB', departAt: '2027-01-18T10:00', arriveAt: '2027-01-18T11:30' }] }] };
+  const longWait = { slices: [{ segments: [{ departAt: '2027-01-18T01:00', arriveAt: '2027-01-18T03:00' }, { departAt: '2027-01-18T11:30', arriveAt: '2027-01-18T15:00' }] }] };
+  assert.ok(core.pkLayoverOk(offer));
+  assert.strictEqual(core.pkLayoverOk(longWait), false); // 8h30 connection is refused
+  const q = { origin: 'KHI', originCity: 'Karachi', startDate: d0.startDate, nights: 5, adults: 2, children: 0 };
+  const dest = { key: 'dubai', name: 'Dubai', country: 'United Arab Emirates', countryCode: 'AE', region: 'international' };
+  const stays = [{ city: 'DXB', cityName: 'Dubai', checkIn: d0.startDate, checkOut: d0.endDate, nights: 5, rooms: 1,
+    hotel: { name: 'Test Hotel', stars: 4 }, rate: { room: 'Deluxe Room', board: 'Room Only', refundable: true, cancellation: 'Free', price: { total: 80000 } } }];
+  const tour = { id: 7, name: 'Dubai city tour', kind: 'tour', duration: 'Half day', description: 'Sights', priceAdult: 6000, priceChild: 4000 };
+  const conv = { key: 'transfers', label: 'Private airport transfers', detail: 'Arrival and departure', price: 12000 };
+  const p = core.pkCompose({ dest, q, flight: offer, stays, tours: [tour], conveyance: conv, guide: true, visa: { id: 1, country: 'UAE', visaType: 'Tourist', processingDays: '3 days', fee: 38000 },
+    insurance: { planId: 1, name: 'Asia', total: 4200 }, vaccinations: false, charge: { percent: 0, fixed: 0 }, guideRate: 9000 });
+  assert.strictEqual(p.custom, true);
+  assert.strictEqual(p.price.total, 100000 + 80000 + 12000 + 12000 + 9000 + 76000 + 4200);
+  assert.ok(p.selfArranged.includes('Meals') && p.selfArranged.includes('Vaccinations'));
+  assert.strictEqual(p.itinerary.length, 6);
+  assert.ok(p.itinerary[0].items.some((x) => /representative meets you/.test(x))); // transfers chosen
+  // nothing chosen: own flights, own hotel, own transport
+  const bare = core.pkCompose({ dest, q, stays: [{ ...stays[0], hotel: null, rate: null }], conveyance: { key: 'none', price: 0 }, insurance: { planId: 1, name: 'Asia', total: 4200 }, charge: {} });
+  assert.strictEqual(bare.price.total, 4200);
+  assert.ok(bare.stays[0].own && bare.selfArranged.includes('Flights') && bare.selfArranged.includes('Accommodation'));
+});

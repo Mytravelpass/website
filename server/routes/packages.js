@@ -137,7 +137,7 @@ async function buildFor(d, q, charge) {
       origin: q.origin, destination: d.airport, departDate: q.startDate, returnDate: ret, adults: q.adults, children: q.children, infants: 0, cabin: 'Economy',
     };
     const { offers } = await F.getProvider().search(fq);
-    flights = offers.filter((o) => o.price.currency === config.currency).map(withFlightMarkup);
+    flights = offers.filter((o) => o.price.currency === config.currency && core.pkLayoverOk(o)).map(withFlightMarkup);
     if (!flights.length) return { packages: [], reason: `${d.name}: no flights are available on the selected dates.` };
   }
   // hotels for each city of the stay
@@ -239,6 +239,50 @@ const GENERAL_NOTES = [
   'Passports must be valid for at least six (6) months from the date of departure. Names must be entered exactly as they appear in the passport.',
 ];
 
+
+// ---- Make Your Tour: the customer chooses each part (flight, hotels, excursions, conveyance), then the tour is composed ----
+function tourPlan(b = {}) {
+  const d0 = one('SELECT * FROM tour_destinations WHERE key = ? AND active = 1', String(b.destination || ''));
+  if (!d0) fail(400, 'Please select a destination.');
+  const d = destView(d0);
+  const dep = DEPARTURES.find((x) => x.code === String(b.origin || '').toUpperCase()) || fail(400, 'Please select the city of departure.');
+  if (!isDate(b.startDate) || b.startDate < todayISO()) fail(400, 'Please select a departure date from today onwards.');
+  const q = { origin: dep.code, originCity: dep.city, startDate: b.startDate, nights: Math.min(21, Math.max(2, Number(b.nights) || 5)),
+    adults: Math.min(9, Math.max(1, Number(b.adults) || 1)), children: Math.min(4, Math.max(0, Number(b.children) || 0)) };
+  if (q.adults + q.children > 9) fail(400, 'A maximum of nine (9) travellers is permitted per tour. Please contact our office for group tours.');
+  if (d.region === 'international' && q.origin === d.airport) fail(400, 'Please choose a different city of departure for this destination.');
+  const month = Number(q.startDate.slice(5, 7)), ahead = Math.round((Date.parse(q.startDate) - Date.parse(todayISO())) / 86400000);
+  if (d.months.length && !d.months.includes(month)) fail(400, `${d.name} is not offered for travel in ${MONTHS[month - 1]}. Please choose other dates.`);
+  if (q.nights < d.minNights || q.nights > d.maxNights) fail(400, `${d.name} can be planned for ${d.minNights} to ${d.maxNights} nights.`);
+  if (ahead < d.leadDays) fail(400, `${d.name} must be planned at least ${d.leadDays} days before departure${d.visaProductId ? ' to allow for visa processing' : ''}. Please choose a later date.`);
+  if (d.stays.length > q.nights) fail(400, `${d.name} needs at least ${d.stays.length} nights.`);
+  const roadTrip = d.region === 'domestic' && (d.roadFrom.includes(q.origin) || q.origin === d.airport);
+  const split = core.pkSplitNights(q.nights, d.stays.map((x) => x.share));
+  const room = core.pkRooms(q.adults, q.children);
+  let cursor = q.startDate;
+  const stays = d.stays.map((st, i) => {
+    const info = byCity.get(st.city);
+    const checkIn = cursor; cursor = core.pkAddDays(cursor, split[i]);
+    return { city: st.city, cityName: st.cityName, landmark: info?.landmark || null, areas: info?.areas || [], checkIn, checkOut: cursor, nights: split[i], rooms: room.rooms,
+      search: { city: st.city, checkIn, checkOut: cursor, rooms: room.rooms, adults: room.adults, children: room.children, childAges: Array(room.children).fill(8) } };
+  });
+  const allTours = all('SELECT * FROM local_tours WHERE destination_id = ? AND active = 1 ORDER BY priority, id', d.id).map(tourView);
+  const transferTour = allTours.find((t) => t.kind === 'transfer');
+  const tours = allTours.filter((t) => t.kind !== 'transfer');
+  const own = d.visaProductId ? one('SELECT * FROM visa_products WHERE id = ? AND active = 1', d.visaProductId) : null;
+  const visas = own ? [own, ...all('SELECT * FROM visa_products WHERE active = 1 AND country_code = ? AND id <> ? ORDER BY sort, id', own.country_code, own.id)]
+    .filter((v) => v.currency === config.currency).map((v) => ({ id: v.id, country: v.country, visaType: v.visa_type, processingDays: v.processing_days, stay: v.stay, fee: v.fee })) : [];
+  // travel insurance: required for every international tour (the most economical plan that suits the destination)
+  let insurance = null;
+  if (d.region === 'international' || d.insuranceRequired) {
+    const plans = all('SELECT * FROM insurance_plans WHERE active = 1 ORDER BY sort, id').filter((p) => p.currency === config.currency);
+    const preferred = plans.filter((p) => core.pkInsuranceFits(p, d.countryCode));
+    const quotes = (preferred.length ? preferred : plans).map((p) => ({ p, qt: insQuote(parse(p.pricing, { bands: [] }), q.nights + 1, q.adults + q.children, 0) })).filter((x) => x.qt.ok).sort((a, b2) => a.qt.total - b2.qt.total);
+    if (quotes.length) insurance = { planId: quotes[0].p.id, name: quotes[0].p.name, coverage: quotes[0].p.coverage, total: round(quotes[0].qt.total) };
+  }
+  return { d, q, roadTrip, stays, tours, transferTour, visas, insurance };
+}
+
 module.exports = (r) => {
   r.get('/api/packages/meta', () => ({
     departures: DEPARTURES, tiers: TOUR_TIERS, themes: TOUR_THEMES.map(([key, label]) => ({ key, label })), generalNotes: GENERAL_NOTES,
@@ -291,6 +335,58 @@ module.exports = (r) => {
     return value;
   });
 
+  r.post('/api/packages/plan', (ctx) => {
+    rateLimit(`pplan:${ctx.ip}`, 30, 60000);
+    const { d, q, roadTrip, stays, tours, transferTour, visas, insurance } = tourPlan(ctx.body);
+    const n = q.adults + q.children;
+    const extras = getSetting('packageExtras', { vaccineFee: 2500, guideRate: 9000 });
+    const vacc = core.pkVaccines(d);
+    return {
+      destination: { key: d.key, name: d.name, country: d.country, countryCode: d.countryCode, region: d.region, summary: d.summary, airport: d.airport },
+      query: { ...q, endDate: core.pkAddDays(q.startDate, q.nights) }, roadTrip,
+      flightSearch: roadTrip ? null : { origin: q.origin, destination: d.airport, departDate: q.startDate, returnDate: core.pkAddDays(q.startDate, q.nights), adults: q.adults, children: q.children, infants: 0, cabin: 'Economy' },
+      stays: stays.map(({ landmark, areas, ...s2 }) => s2),
+      tours: tours.map((t) => ({ id: t.id, name: t.name, duration: t.duration, description: t.description, priceAdult: t.priceAdult, priceChild: t.priceChild, price: round(t.priceAdult * q.adults + t.priceChild * q.children) })),
+      conveyance: core.pkConveyance({ ...d, roadTrip }, q, transferTour).filter((x) => !(roadTrip && x.key !== 'car')),
+      guidePerDay: extras.guideRate,
+      visas: visas.map((v) => ({ ...v, total: round(v.fee * n) })),
+      visaNote: visas.length ? null : (d.visaNote || (d.region === 'domestic' ? 'No visa is required. Travellers must carry their original CNIC (B-Form for children).' : 'No visa needs to be arranged in advance.')),
+      insurance,
+      vaccinations: vacc.length ? { items: vacc, feePerPerson: extras.vaccineFee, total: extras.vaccineFee * n } : null,
+    };
+  });
+
+  r.post('/api/packages/compose', (ctx) => {
+    rateLimit(`pcompose:${ctx.ip}`, 30, 60000);
+    const b = ctx.body || {};
+    const { d, q, roadTrip, stays, tours, transferTour, visas, insurance } = tourPlan(b);
+    let flight = null;
+    if (b.flightId && !roadTrip) {
+      const hit = F.recall(String(b.flightId));
+      if (!hit) fail(410, 'The selected flight is no longer available. Please choose your flight again.');
+      if (!core.pkLayoverOk(hit.offer)) fail(400, 'Please choose a flight with connections of under 8 hours.');
+      flight = withFlightMarkup(hit.offer);
+    }
+    const rateIds = Array.isArray(b.rateIds) ? b.rateIds : [];
+    const chosen = stays.map((st, i) => {
+      if (!rateIds[i]) return st;
+      const hit = H.recallRate(String(rateIds[i]));
+      if (!hit) fail(410, `The room chosen for ${st.cityName} is no longer available. Please choose it again.`);
+      if (hit.query.city !== st.city || hit.query.checkIn !== st.checkIn || hit.query.checkOut !== st.checkOut) fail(400, `The hotel chosen for ${st.cityName} does not match the tour dates. Please choose it again.`);
+      return { ...st, hotel: hit.hotel, rate: { ...hit.rate, price: { ...hit.rate.price, total: round(hit.rate.price.total + hotelMarkup(hit.rate.price.total)) } } };
+    });
+    const ids = new Set((Array.isArray(b.tourIds) ? b.tourIds : []).map(Number));
+    const chosenTours = tours.filter((t) => ids.has(t.id));
+    const conv = core.pkConveyance({ ...d, roadTrip }, q, transferTour).find((x) => x.key === String(b.conveyance || 'none')) || fail(400, 'Please choose how you will get around.');
+    if (roadTrip && conv.key !== 'car') fail(400, 'This tour travels by road: a car with driver is included.');
+    const visa = visas.length ? (visas.find((v) => v.id === Number(b.visaId)) || visas[0]) : null;
+    const extras = getSetting('packageExtras', { vaccineFee: 2500, guideRate: 9000 });
+    const pkg = core.pkCompose({ dest: { ...d, roadTrip }, q, flight, stays: chosen, tours: chosenTours, conveyance: conv, guide: !!b.guide && chosenTours.length > 0,
+      visa, insurance, vaccinations: !!b.vaccinations, charge: getSetting('packageCharge', { percent: 0, fixed: 0 }), vaccineFee: extras.vaccineFee, guideRate: extras.guideRate });
+    remember(pkg, { ...q, scope: 'custom', budget: null, destination: d.key });
+    return { id: pkg.id, price: pkg.price };
+  });
+
   r.get('/api/packages/options/:id', (ctx) => {
     const hit = recall(ctx.params.id);
     if (!hit) fail(410, 'This package option has expired. Package prices are held for 30 minutes; please perform a new search.');
@@ -318,7 +414,7 @@ module.exports = (r) => {
       const res = run(`INSERT INTO package_bookings(ref, user_id, status, destination, tier, start_date, end_date, package, travellers, contact, requests, budget_per_person, total_amount, currency)
                        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         ref, ctx.user.id, 'pending_payment', pkg.destination.name, pkg.tier, pkg.startDate, pkg.endDate, json(pkg), json(travellers), json(contact), requests || null,
-        pkg.budget.perPerson, pkg.price.total, pkg.price.currency);
+        pkg.budget ? pkg.budget.perPerson : pkg.price.perPerson, pkg.price.total, pkg.price.currency);
       const out = [];
       if (pkg.visa) {
         const product = one('SELECT * FROM visa_products WHERE id = ?', pkg.visa.productId);

@@ -25,8 +25,8 @@ function servicesSource() {
   ['mhHash', 'mhAddDays', 'mhLongDate', 'mockHotelsFor'].forEach((n) => { out += fn(n, mock[n].toString(), n === 'mockHotelsFor'); });
   ['insDays', 'insAge', 'insPremium', 'insQuote'].forEach((n) => { out += fn(n, ins[n].toString()); });
   out += plansSrc.replace('const SAMPLE_PLANS', 'export const SAMPLE_PLANS');
-  out += `export const PK_RULES = ${JSON.stringify(core.PK_RULES)};\nexport const PK_LABEL = ${JSON.stringify(core.PK_LABEL)};\nexport const PK_SCOPES = ${JSON.stringify(core.PK_SCOPES)};\n`;
-  ['pkInsuranceFits', 'pkVaccines', 'pkGuide', 'pkAddDays', 'pkSplitNights', 'pkRooms', 'pkStops', 'pkPickFlight', 'pkRateFor', 'pkPickHotel', 'pkTours', 'pkMoney', 'pkItinerary', 'pkBuild', 'pkSort'].forEach((n) => { out += fn(n, core[n].toString()); });
+  out += `export const PK_RULES = ${JSON.stringify(core.PK_RULES)};\nexport const PK_LABEL = ${JSON.stringify(core.PK_LABEL)};\nexport const PK_SCOPES = ${JSON.stringify(core.PK_SCOPES)};\nconst PK_MAX_LAYOVER_MIN = ${core.PK_MAX_LAYOVER_MIN};\n`;
+  ['pkInsuranceFits', 'pkVaccines', 'pkGuide', 'pkAddDays', 'pkSplitNights', 'pkRooms', 'pkStops', 'pkPickFlight', 'pkRateFor', 'pkPickHotel', 'pkTours', 'pkMoney', 'pkItinerary', 'pkBuild', 'pkSort', 'pkConveyance', 'pkCompose', 'pkLayoverOk'].forEach((n) => { out += fn(n, core[n].toString()); });
   out += `export const TOUR_TIERS = ${JSON.stringify(cat.TOUR_TIERS)};\nexport const TOUR_THEMES = ${JSON.stringify(cat.TOUR_THEMES)};\nexport const TOUR_DESTINATIONS = ${JSON.stringify(cat.TOUR_DESTINATIONS)};\n`;
   return out;
 }

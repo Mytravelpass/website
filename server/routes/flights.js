@@ -1,4 +1,5 @@
 'use strict';
+const { pkLayoverOk } = require('../lib/planner-core');
 const { one, all, run, json, parse, getSetting } = require('../db');
 const { fail } = require('../lib/http');
 const { requireUser, rateLimit } = require('../lib/auth');
@@ -111,7 +112,8 @@ module.exports = (r) => {
     rateLimit(`search:${ctx.ip}`, 40, 60000);
     const provider = F.getProvider();
     const { offers, partial } = await provider.search(q);
-    return { query: q, offers: offers.map(publicOffer), provider: provider.name, partial: partial.length > 0 };
+    // connections of under 8 hours only
+    return { query: q, offers: offers.filter((o) => pkLayoverOk(o)).map(publicOffer), provider: provider.name, partial: partial.length > 0 };
   });
 
   // Re-checks the fare with the airline before the customer enters passenger details
