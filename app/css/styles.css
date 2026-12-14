@@ -2399,3 +2399,7 @@ figure.is-photo > img { animation: photo-in .5s var(--ease) both; }
 /* title band text keeps its side padding on tablets and phones (the inset band needs it) */
 @media (max-width: 1100px) { .hero.hero-travel .hero-inner { padding-left: 28px; padding-right: 28px; } }
 @media (max-width: 640px) { .hero.hero-travel .hero-inner { padding: 30px 20px 40px; } .hero.hero-travel:has(+ .page-overlap) .hero-inner { padding-bottom: 96px; } }
+/* a photograph fills the picture's frame and never sets its height */
+figure[data-cc] { aspect-ratio: 16 / 9; }
+figure.visa-img[data-cc] { aspect-ratio: auto; min-height: 150px; }
+figure[data-cc].is-photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
