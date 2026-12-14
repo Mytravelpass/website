@@ -604,10 +604,10 @@ const PK_DEPARTURES = ['KHI', 'LHE', 'ISB', 'PEW', 'MUX', 'LYP', 'SKT', 'UET'].m
 const PK_STATUS_LABEL = { visa_payment_pending: 'Visa and Insurance Payment Pending', visa_processing: 'Visa Application in Process', visa_approved: 'Visa Approved – Balance Payment Pending', pending_payment: 'Payment Pending', payment_review: 'Payment Under Verification', paid: 'Paid – Under Review by Our Team', in_progress: 'Arrangements in Progress', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' };
 const PK_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const PK_NOTES = [
-  'Payment confirms your order only. It does not confirm the flights, hotel, tours or visa. Every component is reviewed and confirmed by our team, and you are notified once the package is confirmed.',
-  'Prices are calculated from the fares and hotel rates available at the time of the search and are subject to availability until confirmed by our team. Should a component become unavailable, our team will contact you with an alternative of a similar standard before proceeding.',
+  'The tour is paid in full when you book. As soon as your payment is received, we book your flights, hotel, excursions and transport at the prices shown, so they cannot rise.',
+  'Prices are those available at the time of your search. If a fare or room is no longer available when your payment is received, we book the closest alternative of the same standard and show it in My Bookings.',
   'Visa issuance is at the sole discretion of the embassy or issuing authority. The visa fee is payable for the processing of the application and does not guarantee a visa.',
-  'For international packages, the documents required for the visa must be uploaded for each traveller after booking. Processing begins once payment is received and the mandatory documents are complete.',
+  'For international tours, the documents required for the visa are uploaded for each traveller after booking, and the visa is applied for straight away. Flights and hotels booked on receipt of payment follow their own cancellation terms if a visa is refused.',
   'Passports must be valid for at least six (6) months from the date of departure. Names must be entered exactly as they appear in the passport.',
 ];
 const pkOptions = new Map();
@@ -823,7 +823,7 @@ on('POST', '/api/packages/bookings', (c) => {
   if (travellers.filter((t) => t.type === 'adult').length !== p.travellers.adults || travellers.filter((t) => t.type === 'child').length !== p.travellers.children) fail(400, 'The number of adult and child travellers does not match the package.');
   const contact = contactOf(c.body.contact);
   p.payPlan = pkPayPlan(p);
-  const k = { id: id(), ref: ref('TPK'), user_id: u.id, status: p.payPlan.stages === 2 ? 'visa_payment_pending' : 'pending_payment', destination: p.destination.name, tier: p.tier, startDate: p.startDate, endDate: p.endDate, package: p, travellers, contact,
+  const k = { id: id(), ref: ref('TPK'), user_id: u.id, status: 'pending_payment', destination: p.destination.name, tier: p.tier, startDate: p.startDate, endDate: p.endDate, package: p, travellers, contact,
     requests: c.body.requests || '', budgetPerPerson: p.budget ? p.budget.perPerson : p.price.perPerson, total: p.price.total, currency: 'PKR', created_at: now(), updated_at: now() };
   db.packages.push(k);
   if (p.visa) travellers.forEach((t) => db.apps.push({ id: id(), ref: ref('TPV'), user_id: u.id, product_id: p.visa.productId, status: 'package_pending', package_id: k.id,
@@ -847,14 +847,6 @@ on('PATCH', '/api/admin/packages/:ref', (c) => {
   if (status === 'cancelled') db.apps.filter((a) => a.package_id === k.id && a.status === 'package_pending').forEach((a) => { a.status = 'cancelled'; });
   if (status !== prev || b.message) pkMsg(k, u, 'staff', `${status !== prev ? `Package status updated to: ${PK_STATUS_LABEL[status]}.` : ''}${b.message ? ` ${b.message}` : ''}`.trim());
   return { booking: pkAdmin(k) };
-});
-on('POST', '/api/admin/packages/:ref/visa-decision', (c) => {
-  staff(c); const k = getPkg(c.params.ref);
-  if (k.status !== 'visa_processing') fail(400, 'A visa decision can only be recorded while the visa application is in process.');
-  const approved = c.body.decision === 'approved'; if (!approved && c.body.decision !== 'refused') fail(400, 'Please choose Approved or Refused.');
-  k.status = approved ? 'visa_approved' : 'cancelled'; k.updated_at = now();
-  db.apps.filter((a) => a.package_id === k.id && !['cancelled', 'approved', 'rejected'].includes(a.status)).forEach((a) => { a.status = approved ? 'approved' : 'rejected'; });
-  return { booking: pkAdmin(k), emailed: approved };
 });
 on('POST', '/api/admin/packages/:ref/messages', (c) => { const u = staff(c); const k = getPkg(c.params.ref); pkMsg(k, u, 'staff', req(c.body.body, 'Message')); return { booking: pkAdmin(k) }; });
 on('POST', '/api/admin/packages/:ref/attachments', (c) => { staff(c); const k = getPkg(c.params.ref); addAttachment('package', k.id, c.body, 'Travel Document'); return { booking: pkAdmin(k) }; });

@@ -195,13 +195,10 @@ function pkLayoverOk(offer, maxMin = PK_MAX_LAYOVER_MIN) {
   }));
 }
 
-// Payment in two stages when the tour needs a visa: first the visa and the travel insurance; once the visa is
-// approved, the balance (flights, hotels, excursions and the rest). Without a visa the tour is paid in full at once.
+// Every tour is paid in full when it is booked: everything is booked as soon as the payment is received, so prices
+// cannot rise while a visa is processed.
 function pkPayPlan(p) {
-  const pr = p.price || {};
-  if (!p.visa) return { stages: 1, first: pr.total, balance: 0 };
-  const first = Math.round((pr.visa || 0) + (pr.insurance || 0));
-  return { stages: 2, first, balance: Math.max(0, Math.round(pr.total - first)) };
+  return { stages: 1, first: (p.price || {}).total, balance: 0 };
 }
 
 // Conveyance choices for a tour the customer puts together (prices in PKR for the whole group)

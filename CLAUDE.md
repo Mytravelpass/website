@@ -21,11 +21,9 @@
   steps; `POST /api/packages/compose` prices the choices with `pkCompose` (planner-core.js, shared with the website)
   and returns an option id for the tour page (`/package/:id`: price, day-by-day itinerary, travellers).
   Meals are never included. Every country and territory has a destination (`server/lib/world.js`, keys `country-xx`).
-- Two-stage payment (`pkPayPlan`): a tour that needs a visa is booked as `visa_payment_pending`; the customer pays
-  the visa and travel insurance first, which assigns an application number (`package.applicationNo`) and moves the
-  order to `visa_processing`. Staff record the decision (`POST /api/admin/packages/:ref/visa-decision`): approved →
-  `visa_approved` and the customer is emailed a congratulations note with the link to pay the balance (the only email
-  the app sends; set up Email in Admin › Integrations); refused → cancelled. Paying the balance moves it to `paid`.
-- No email, WhatsApp, SMS, phone, contact links or message threads with customers anywhere, except that approval email.
+- Payment: every tour is paid in full when it is booked (`pkPayPlan` always returns one stage). As soon as the
+  payment is received the team books flights, hotel, excursions and transport at the prices shown, so prices cannot
+  rise while the visa is processed. The visa is applied for straight away.
+- No email, WhatsApp, SMS, phone, contact links or message threads with customers anywhere in the app or on the website.
 - Design: the final layer of `app/css/styles.css` ("SLEEK FINISH") sets the look. Add new styles there
   rather than in the older layers above it.

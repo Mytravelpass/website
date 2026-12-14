@@ -12,7 +12,7 @@ const { byCode } = require('../lib/airports');
 const { byCity, CITIES } = require('../lib/hotel-cities');
 const { insQuote } = require('../lib/insurance');
 const { saveUpload } = require('../lib/files');
-const { notify, emit, sendEmail } = require('../lib/notify');
+const { notify, emit } = require('../lib/notify');
 const core = require('../lib/planner-core');
 const { TOUR_TIERS, TOUR_THEMES } = require('../lib/tour-catalogue');
 const F = require('../providers/flights');
@@ -233,10 +233,10 @@ function packageView(b, { withDetail = false, staff = false } = {}) {
 }
 
 const GENERAL_NOTES = [
-  'Payment confirms your order only. It does not confirm the flights, hotel, tours or visa. Every component is reviewed and confirmed by our team, and you are notified once the package is confirmed.',
-  'Prices are calculated from the fares and hotel rates available at the time of the search and are subject to availability until confirmed by our team. Should a component become unavailable, our team will contact you with an alternative of a similar standard before proceeding.',
+  'The tour is paid in full when you book. As soon as your payment is received, we book your flights, hotel, excursions and transport at the prices shown, so they cannot rise.',
+  'Prices are those available at the time of your search. If a fare or room is no longer available when your payment is received, we book the closest alternative of the same standard and show it in My Bookings.',
   'Visa issuance is at the sole discretion of the embassy or issuing authority. The visa fee is payable for the processing of the application and does not guarantee a visa.',
-  'For international packages, the documents required for the visa must be uploaded for each traveller after booking. Processing begins once payment is received and the mandatory documents are complete.',
+  'For international tours, the documents required for the visa are uploaded for each traveller after booking, and the visa is applied for straight away. Flights and hotels booked on receipt of payment follow their own cancellation terms if a visa is refused.',
   'Passports must be valid for at least six (6) months from the date of departure. Names must be entered exactly as they appear in the passport.',
 ];
 
@@ -415,7 +415,7 @@ module.exports = (r) => {
     const visaRefs = transaction(() => {
       const res = run(`INSERT INTO package_bookings(ref, user_id, status, destination, tier, start_date, end_date, package, travellers, contact, requests, budget_per_person, total_amount, currency)
                        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        ref, ctx.user.id, pkg.payPlan.stages === 2 ? 'visa_payment_pending' : 'pending_payment', pkg.destination.name, pkg.tier, pkg.startDate, pkg.endDate, json(pkg), json(travellers), json(contact), requests || null,
+        ref, ctx.user.id, 'pending_payment', pkg.destination.name, pkg.tier, pkg.startDate, pkg.endDate, json(pkg), json(travellers), json(contact), requests || null,
         pkg.budget ? pkg.budget.perPerson : pkg.price.perPerson, pkg.price.total, pkg.price.currency);
       const out = [];
       if (pkg.visa) {
@@ -479,33 +479,6 @@ module.exports = (r) => {
     return { bookings: rows.map((b) => ({ ...packageView(b), customer: customer(b.user_id) })) };
   });
   r.get('/api/admin/packages/:ref', (ctx) => { requireStaff(ctx); return { booking: adminView(getPkg(ctx.params.ref)) }; });
-  // The visa decision for a tour paid in two stages. Approval emails the customer a congratulations note with the
-  // link to pay the balance; refusal closes the order (the balance is never charged).
-  r.post('/api/admin/packages/:ref/visa-decision', (ctx) => {
-    requireStaff(ctx);
-    const b = getPkg(ctx.params.ref);
-    if (b.status !== 'visa_processing') fail(400, 'A visa decision can only be recorded while the visa application is in process.');
-    const approved = ctx.body.decision === 'approved';
-    if (!approved && ctx.body.decision !== 'refused') fail(400, 'Please choose Approved or Refused.');
-    const pkg = parse(b.package, {});
-    transaction(() => {
-      run(`UPDATE package_bookings SET status = ?, updated_at = datetime('now') WHERE id = ?`, approved ? 'visa_approved' : 'cancelled', b.id);
-      run(`UPDATE visa_applications SET status = ?, updated_at = datetime('now') WHERE package_id = ? AND status NOT IN ('cancelled', 'approved', 'rejected')`, approved ? 'approved' : 'rejected', b.id);
-    });
-    const user = one('SELECT * FROM users WHERE id = ?', b.user_id);
-    if (approved) {
-      const balance = pkg.payPlan ? pkg.payPlan.balance : b.total_amount;
-      const link = `${config.appUrl.replace(/\/$/, '')}/#/package-booking/${encodeURIComponent(b.ref)}`;
-      const text = [`Dear ${user.name || 'Traveller'},`, '',
-        `Congratulations! Your visa for ${b.destination} has been approved (application number ${pkg.applicationNo || b.ref}).`, '',
-        `To proceed with your tour (${b.start_date} to ${b.end_date}), please pay the balance of ${b.currency} ${Number(balance).toLocaleString('en-US')} here:`, link, '',
-        'Once the balance is paid, your flights, hotel and the rest of your tour are confirmed and your travel documents are issued.', '', `${config.appName}`].join('\n');
-      setImmediate(() => sendEmail(user.email, `Congratulations, your visa is approved · ${b.ref}`, text).catch((e) => console.error('[packages] approval email:', e.message)));
-    }
-    emit('package.visa_decision', { ref: b.ref, decision: approved ? 'approved' : 'refused' });
-    return { booking: adminView(getPkg(b.ref)) };
-  });
-
   r.patch('/api/admin/packages/:ref', (ctx) => {
     requireStaff(ctx);
     const b = getPkg(ctx.params.ref);

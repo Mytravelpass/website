@@ -75,7 +75,7 @@ export async function home(view) {
         <small>${esc(regionText(d))} · ${d.minNights} to ${d.maxNights} nights${d.months.length ? ' · seasonal' : ''}</small><p>${esc(d.summary)}</p></div>`).join('')}</div>
       ${(m.countries || []).length ? `<p class="muted small mt">Packages are also available for ${m.countries.length} more countries: choose one under Destination.</p>` : ''}
     </section>
-    <p class="inset-note">Package prices are calculated from current airline fares and hotel rates and remain subject to availability until confirmed by our team. Payment confirms the order only; every arrangement is confirmed by our team before travel documents are issued.</p>
+    <p class="inset-note">Package prices are calculated from current airline fares and hotel rates. Tours are paid in full when booked, and everything is booked as soon as the payment is received, so prices cannot rise.</p>
   </div>`;
 
   const form = $('#pkg-form', view);
@@ -342,7 +342,7 @@ export async function detail(view, { id }, _q, alive) {
         <label class="field"><small>Special Requests (optional)</small><textarea name="requests" rows="3" placeholder="e.g. adjoining rooms, wheelchair assistance, dietary requirements">${esc(draft.requests || '')}</textarea></label>
       </fieldset>
       <label class="card declare"><input type="checkbox" name="declaration" ${draft.declaration ? 'checked' : ''} required>
-        <span>I confirm that the details provided are correct. I understand that payment confirms the order only, that all arrangements are subject to confirmation by My Travel Pass${intl && p.visa ? ', and that visa issuance is at the sole discretion of the embassy or issuing authority' : ''}.</span></label>
+        <span>I confirm that the details provided are correct. I understand that the tour is paid in full now and that My Travel Pass books everything as soon as my payment is received${intl && p.visa ? ', and that visa issuance is at the sole discretion of the embassy or issuing authority' : ''}.</span></label>
       ${twoStage ? `<div class="paybar"><div><small>Pay now: visa and travel insurance</small><strong>${money(plan.first, p.price.currency)}</strong></div>
         <button class="btn btn-primary btn-lg" type="submit">${state.user ? 'Proceed to Visa Payment' : 'Log In to Continue'}</button></div>`
     : `<div class="paybar"><div><small>Total for ${plural(pax, 'traveller')}</small><strong>${money(p.price.total, p.price.currency)}</strong></div>
@@ -400,8 +400,8 @@ function tracker(b) {
     ['Order Received', true],
     [b.status === 'payment_review' ? 'Payment Under Verification' : 'Payment Received', paid],
     ...(intl ? [['Visa Documents Submitted', docsDone]] : []),
-    ['Review and Confirmation by Our Team', confirmed],
-    ['Package Confirmed', confirmed],
+    ['Booked by Our Team', ['in_progress', 'confirmed', 'completed'].includes(b.status)],
+    ['Tour Confirmed', confirmed],
   ];
   const cur = steps.findIndex(([, done]) => !done);
   return `<ol class="tracker">${steps.map(([label, done], i) => `<li class="${done ? 'done' : i === cur ? 'now' : ''}"><b>${done ? '✓' : i + 1}</b><span>${esc(label)}</span></li>`).join('')}</ol>`;
@@ -422,9 +422,9 @@ export async function booking(view, { ref }) {
       ${b.status === 'visa_payment_pending' ? `<div class="alert alert-warn"><strong>Step 1 of 2: visa and travel insurance.</strong> Pay ${money(plan.first, b.currency)} now. An application number is assigned as soon as it is paid and your visa is applied for. The balance of ${money(plan.balance, b.currency)} is paid only after your visa is approved.</div>` : ''}
       ${b.status === 'visa_processing' ? `<div class="alert alert-info"><strong>Visa application number: ${esc(p.applicationNo || b.ref)}</strong><br>Your visa and travel insurance are paid and the visa application is in process. Once your visa is approved, we email you with a link to pay the balance of ${money(plan.balance, b.currency)}.</div>` : ''}
       ${b.status === 'visa_approved' ? `<div class="alert alert-ok"><strong>Congratulations! Your visa has been approved.</strong> Pay the balance of ${money(plan.balance, b.currency)} to proceed with your flights, hotel and the rest of your tour.</div>` : ''}
-      ${b.status === 'pending_payment' ? `<div class="alert alert-warn">Payment of ${money(b.total, b.currency)} is required to place this order. Payment confirms the order only; every arrangement is then reviewed and confirmed by our team.</div>` : ''}
+      ${b.status === 'pending_payment' ? `<div class="alert alert-warn">Pay ${money(b.total, b.currency)} to place this order. As soon as your payment is received, we book your flights, hotel and the rest of your tour at the prices shown.</div>` : ''}
       ${b.status === 'payment_review' ? '<div class="alert alert-info">Your payment is being verified. You will be notified once it has been received.</div>' : ''}
-      ${['paid', 'in_progress'].includes(b.status) ? `<div class="alert alert-info">Payment received. Our team is reviewing and confirming the ${p.flight ? 'flights, ' : ''}hotel${p.visa ? ', visa' : ''} and tours. You will be notified once the package is confirmed.</div>` : ''}
+      ${['paid', 'in_progress'].includes(b.status) ? `<div class="alert alert-info">Payment received. We are booking your ${p.flight ? 'flights, ' : ''}hotel and tours at the prices shown${p.visa ? ', and your visa is being applied for' : ''}. Your confirmations and travel documents appear here.</div>` : ''}
       ${['confirmed', 'completed'].includes(b.status) ? '<div class="alert alert-ok">Your tour has been confirmed. Travel documents issued by our team are available below.</div>' : ''}
       ${b.status === 'cancelled' ? '<div class="alert alert-info">This order has been cancelled.</div>' : ''}
       ${open && outstanding.length ? `<div class="alert alert-warn">Visa documents are outstanding for ${plural(outstanding.length, 'traveller')}. Please upload them using the links in the Visa Documents section below.</div>` : ''}

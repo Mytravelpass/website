@@ -684,12 +684,8 @@ async function packageOrder(view, ref) {
         <div class="card"><h4>Money</h4>
           ${[['Flights', pr.flights], ['Hotels', pr.hotels], ['Tours and transfers', pr.tours], ['Visa fees', pr.visa], ['Insurance', pr.insurance], ['Service charge', pr.serviceCharge]].filter(([, v]) => v).map(([k, v]) => `<div class="kv"><span>${k}</span><span>${money(v)}</span></div>`).join('')}
           <div class="kv total"><span>Customer pays</span><span>${money(b.total, b.currency)}</span></div>
-          ${p.payPlan && p.payPlan.stages === 2 ? `<div class="kv"><span>Stage 1: visa and insurance</span><span>${money(p.payPlan.first)}</span></div><div class="kv"><span>Stage 2: balance after visa approval</span><span>${money(p.payPlan.balance)}</span></div>` : ''}
-          ${p.applicationNo ? `<div class="kv"><span>Application number</span><span><strong>${esc(p.applicationNo)}</strong></span></div>` : ''}
           ${p.budget ? `<p class="muted small">Customer budget: ${money(b.budgetPerPerson)} per person.</p>` : ''}
           ${b.payments.map((x) => `<div class="kv"><span>${esc(x.method)} · ${esc(x.ref)}</span><span>${payBadge(x.status)}</span></div>`).join('')}</div>
-        ${b.status === 'visa_processing' ? `<div class="card"><h4>Visa Decision</h4><p class="small">Application ${esc(p.applicationNo || b.ref)}. When the embassy decides, record it here. Approved emails the customer a congratulations note with the link to pay the balance of ${money(p.payPlan?.balance || 0)}. Refused cancels the order; the balance is never charged.</p>
-          <div class="row gap"><button class="btn btn-primary" data-visa="approved">Visa Approved</button><button class="btn btn-ghost" data-visa="refused">Visa Refused</button></div></div>` : ''}
         <form class="card" id="pupd"><h4>Confirmation</h4>
           <label class="field"><small>Status</small><select name="status">${pkgOpts(b.status)}</select></label>
           <label class="field"><small>Flight booking reference (PNR)</small><input name="flightPnr" value="${esc(b.flightPnr || '')}" ${p.flight ? '' : 'placeholder="Not applicable (road travel)"'}></label>
@@ -707,11 +703,6 @@ async function packageOrder(view, ref) {
     e.preventDefault();
     await busy(e.submitter, async () => { try { await api(`/api/admin/packages/${b.ref}`, { method: 'PATCH', body: formData(e.target) }); toast('Saved', 'success'); reload(); } catch (err) { toast(err.message, 'error'); } });
   });
-  $$('[data-visa]', view).forEach((btn) => { btn.onclick = async () => {
-    const approved = btn.dataset.visa === 'approved';
-    if (!(await confirmSheet(approved ? 'Record the visa as approved? The customer is emailed a congratulations note with the link to pay the balance.' : 'Record the visa as refused? The order is cancelled and the balance is not charged.', { ok: approved ? 'Visa Approved' : 'Visa Refused', danger: !approved }))) return;
-    await busy(btn, async () => { try { await api(`/api/admin/packages/${b.ref}/visa-decision`, { method: 'POST', body: { decision: btn.dataset.visa } }); toast(approved ? 'Visa approved. The customer has been emailed the link to pay the balance.' : 'Visa refused. The order has been cancelled.', 'success'); reload(); } catch (err) { toast(err.message, 'error'); } });
-  }; });
   $('#p-up', view).addEventListener('change', async (e) => {
     const file = e.target.files[0]; if (!file) return;
     try { const up = await prepareUpload(file); await api(`/api/admin/packages/${b.ref}/attachments`, { method: 'POST', body: { label: $('#att-label', view).value, ...up } }); toast('Document attached', 'success'); reload(); }
