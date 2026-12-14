@@ -49,9 +49,15 @@ export async function checkout(view, { type, ref }, _q, alive) {
     <div class="card pay-summary"><div><strong>${esc(title)}</strong><small>${esc(sub)}</small></div><div class="price">${money(amount, currency, { exact: true })}</div></div>
     <h3 class="mt">Select Payment Method</h3>
     <form id="pm">${methods.map((m, i) => `<label class="card method"><input type="radio" name="method" value="${m.id}" ${i === 0 ? 'checked' : ''}><div><strong>${esc(m.label)}</strong><small>${esc(m.description)}</small></div></label>`).join('') || errorBox('No payment methods are available at the moment. Please try again later.')}
-    ${methods.length ? `<button class="btn btn-primary btn-lg block mt" type="submit">Proceed to Pay ${money(amount, currency, { exact: true })}</button>` : ''}</form>
+    ${methods.length ? `<button class="btn btn-primary btn-lg block mt" type="submit" id="pay-go">Proceed to Pay ${money(amount, currency, { exact: true })}</button><p class="muted small center" id="pay-fee" hidden>Includes the 2% crypto fee.</p>` : ''}</form>
     <p class="muted small center">${icon('lock', 'sm')} Card details are entered on the payment provider's secure page and are not accessible to My Travel Pass.</p>
   </div>`;
+
+  // a method with a surcharge (crypto: 2%) shows the full amount on the button before the customer continues
+  const dueWith = (id) => { const s = methods.find((m) => m.id === id)?.surcharge || 0; return Math.round((Number(amount) + Math.round(Number(amount) * s * 100) / 100) * 100) / 100; };
+  const label = () => { const id = new FormData($('#pm', view)).get('method'); const b = $('#pay-go', view); if (b) b.textContent = `Proceed to Pay ${money(dueWith(id), currency, { exact: true })}`; const n = $('#pay-fee', view); if (n) n.hidden = id !== 'crypto'; };
+  $('#pm', view)?.addEventListener('change', label);
+  if (methods.length) label();
 
   $('#pm', view)?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -62,6 +68,7 @@ export async function checkout(view, { type, ref }, _q, alive) {
         if (action.action === 'test') testSheet(payment, type, ref);
         else if (action.action === 'redirect') redirect(view, action.url, payment, type, ref);
         else if (action.action === 'manual') bankSheet(action.instructions, payment, type, ref);
+        else if (action.action === 'crypto') cryptoSheet(action.instructions, payment, type, ref);
       } catch (err) { toast(err.message, 'error'); }
     });
   });
@@ -136,3 +143,59 @@ function bankSheet(ins, payment, type, ref) {
   });
 }
 
+
+// Crypto: choose a coin, send to the address on the network shown (XRP: with the memo), then submit the transaction hash.
+// Addresses come from the server (server/providers/payments/crypto.js); QR codes are in img/pay/.
+function cryptoSheet(ins, payment, type, ref) {
+  const coins = ins.coins || [];
+  let cur = coins[0];
+  const s = sheet(`<h3>Pay with Crypto</h3>
+    <div class="bank">
+      <div class="kv"><span>Booking amount</span><strong>${money(ins.base, ins.currency, { exact: true })}</strong></div>
+      <div class="kv"><span>Crypto fee (${esc(ins.feePercent)}%)</span><strong>${money(ins.fee, ins.currency, { exact: true })}</strong></div>
+      <div class="kv total"><span>Amount to pay</span><strong>${money(ins.amount, ins.currency, { exact: true })}</strong></div>
+      <div class="kv"><span>Reference</span><strong>${esc(ins.reference)}</strong></div>
+    </div>
+    <div class="seg seg-tabs crypto-tabs" role="tablist" aria-label="Coin">${coins.map((c) => `<button type="button" role="tab" data-coin="${esc(c.id)}">${esc(c.code)}</button>`).join('')}</div>
+    <div id="crypto-coin"></div>
+    <p class="muted small">${esc(ins.note)} Network fees are paid by the sender. Crypto payments cannot be reversed once sent.</p>
+    <form id="cryptoref"><label class="field"><small>Transaction hash (TxID)</small><input name="transactionId" required autocomplete="off" spellcheck="false"></label>
+    <label class="field"><small>Sent from (wallet or exchange, optional)</small><input name="paidFrom"></label>
+    <button class="btn btn-primary block" type="submit">Submit Payment Details</button></form>`);
+  const box = $('#crypto-coin', s.el);
+  const copyRow = (label, value, what) => `<div class="kv crypto-kv"><span>${esc(label)}</span><strong><code>${esc(value)}</code></strong></div>
+    <button type="button" class="btn btn-ghost btn-sm crypto-copy" data-copy="${esc(value)}" data-what="${esc(what)}">Copy ${esc(what)}</button>`;
+  const draw = () => {
+    $$('[data-coin]', s.el).forEach((b) => { const on = b.dataset.coin === cur.id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    box.innerHTML = `<div class="crypto-qrs">
+        <div class="crypto-qr"><img src="img/pay/${esc(cur.id)}.svg" width="180" height="180" alt="QR code for the My Travel Pass ${esc(cur.name)} address"><span class="crypto-cap">Address</span></div>
+        ${cur.memo ? `<div class="crypto-qr"><img src="img/pay/${esc(cur.id)}-memo.svg" width="180" height="180" alt="QR code for the XRP memo"><span class="crypto-cap">Memo</span></div>` : ''}
+      </div>
+      <div class="kv"><span>Coin</span><strong>${esc(cur.name === cur.code ? cur.name : `${cur.name} (${cur.code})`)}</strong></div>
+      <div class="kv"><span>Network</span><strong>${esc(cur.network)}</strong></div>
+      <div class="kv"><span>Account</span><strong>My Travel Pass</strong></div>
+      ${copyRow('Address', cur.address, 'address')}
+      ${cur.memo ? copyRow('Memo / destination tag (required)', cur.memo, 'memo') : ''}
+      <div class="alert alert-warn">${esc(cur.warning)}</div>`;
+    $$('[data-copy]', box).forEach((b) => {
+      b.onclick = async () => {
+        try { await navigator.clipboard.writeText(b.dataset.copy); toast(`${cur.name} ${b.dataset.what} copied.`, 'success'); } catch { toast('Copying is not available here. Select the text and copy it.', 'error'); }
+      };
+    });
+  };
+  $$('[data-coin]', s.el).forEach((b) => { b.onclick = () => { cur = coins.find((c) => c.id === b.dataset.coin); draw(); }; });
+  if (cur) draw();
+  $('#cryptoref', s.el).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    if (f.transactionId.value.trim().length < 3) return toast('Please enter the transaction hash.', 'error');
+    await busy(e.submitter, async () => {
+      try {
+        await api(`/api/payments/${payment.ref}/bank-reference`, { method: 'POST', body: { transactionId: f.transactionId.value.trim(), paidFrom: [cur?.code, f.paidFrom.value.trim()].filter(Boolean).join(' · ') } });
+        s.close();
+        toast('Payment details submitted. The booking will be confirmed once the payment is verified.', 'success');
+        go(backTo(type, ref), { replace: true });
+      } catch (err) { toast(err.message, 'error'); }
+    });
+  });
+}

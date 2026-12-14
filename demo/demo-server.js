@@ -25,7 +25,7 @@ const fresh = () => ({
   seq: 10,
   users: [{ id: 1, name: 'Admin', email: 'admin@travelpass.local', phone: '', password: 'ChangeMe123!', role: 'admin', created_at: now() }],
   bookings: [], apps: [], docs: [], messages: [], payments: [],
-  products: VISAS.map((p) => ({ ...p })), markup: { percent: 0, fixed: 0 }, integ: { payments: { methods: 'bank_transfer,mock' } },
+  products: VISAS.map((p) => ({ ...p })), markup: { percent: 0, fixed: 0 }, integ: { payments: { methods: 'bank_transfer,crypto,mock' } },
   hotels: [], policies: [], attachments: [], hotelMarkup: { percent: 0, fixed: 0 },
   packages: [], packageCharge: { percent: 0, fixed: 0 }, ...tourSeed(),
   plans: SAMPLE_PLANS.map(([name, region, coverage, benefits, bands], i) => ({ id: i + 1, name, insurer: null, region, coverage, benefits, pricing: { bands, seniorAge: 66, seniorPercent: 50, maxAge: 80 }, currency: 'PKR',
@@ -228,8 +228,20 @@ const staff = (c) => { const u = me(c); if (!['staff', 'admin'].includes(u.role)
 
 const METHOD_INFO = {
   bank_transfer: { id: 'bank_transfer', label: 'Bank Transfer', description: 'Remit the amount to the designated bank account and submit the transaction ID for verification.', kind: 'manual' },
+  crypto: { id: 'crypto', label: 'Crypto (BTC, ETH, SOL, XRP)', description: 'Send Bitcoin, Ethereum, Solana or XRP and submit the transaction hash for verification. A 2% crypto fee is added.', kind: 'manual', surcharge: 0.02 },
   mock: { id: 'mock', label: 'Test Payment', description: 'For testing purposes only. No funds are charged.', kind: 'test' },
 };
+// Must match server/providers/payments/crypto.js exactly (tests/crypto.test.js checks it)
+const CRYPTO_COINS = [
+  { id: 'btc', name: 'Bitcoin', code: 'BTC', network: 'Bitcoin', address: '14FxGNoooJrCKXKV5dyJwMh9RDkjkh3PKb',
+    warning: 'Send BTC on the Bitcoin network only. BTC sent on BSC, Lightning or any other network will not arrive.' },
+  { id: 'eth', name: 'Ethereum', code: 'ETH', network: 'Ethereum (ERC20)', address: '0x3e783d71afb9552497b095cb8b18e9626e338306',
+    warning: 'Send ETH on Ethereum (ERC20) only. Do not use Base, Arbitrum, BSC or any other network.' },
+  { id: 'sol', name: 'Solana', code: 'SOL', network: 'Solana', address: '5ALFRSiUoK9zy4Vs2zUK5NSpEsdFq77LenHa2BsHmXAM',
+    warning: 'Send SOL on the Solana network only. Solana addresses are case-sensitive: copy the address rather than typing it.' },
+  { id: 'xrp', name: 'XRP', code: 'XRP', network: 'XRP Ledger', address: 'rNxp4h8apvRis6mJf9Sh8C6iRxfrDWN7AV', memo: '504834965',
+    warning: 'Enter both the address and the memo (destination tag) 504834965. A payment without the correct memo may be lost.' },
+];
 const iget = (id) => { const sec = INTEGRATIONS.find((x) => x.id === id); const saved = (db.integ || {})[id] || {}; return Object.fromEntries(sec.fields.map((f) => [f.key, saved[f.key] !== undefined && saved[f.key] !== '' ? saved[f.key] : f.def || ''])); };
 const enabledMethods = () => String(iget('payments').methods).split(',').filter((m) => METHOD_INFO[m]).map((m) => METHOD_INFO[m]);
 on('GET', '/api/config', () => ({ appName: 'My Travel Pass', currency: 'PKR', support: SITE.support, agency: SITE.agency, airlineLogoUrl: SITE.airlineLogoUrl || '', fx: SITE.fx || null, flightProvider: 'mock', demoMode: true, hotelProvider: 'mock', hotelDemo: true, paymentMethods: enabledMethods() }));
@@ -337,10 +349,11 @@ on('POST', '/api/payments', (c) => {
   { const by = (type === 'package' || (type === 'hotel' && it.kind === 'online')) ? payByOf(it.created_at, it.status) : null;
     if (by && Date.parse(by) < Date.now()) fail(410, 'The prices for this booking were held for 30 minutes and have now been released. Please book again to see the current prices.'); }
   if (!enabledMethods().some((m) => m.id === c.body.method)) fail(400, 'The selected payment method is not available.');
-  const p = { id: id(), ref: ref('PAY', 8), user_id: u.id, item_type: type, item_id: it.id, method: c.body.method, amount: def.amount(it), currency: it.currency, status: 'pending', created_at: now() };
+  const base = def.amount(it), fee = c.body.method === 'crypto' ? Math.round(base * 0.02 * 100) / 100 : 0;
+  const p = { id: id(), ref: ref('PAY', 8), user_id: u.id, item_type: type, item_id: it.id, method: c.body.method, amount: Math.round((base + fee) * 100) / 100, currency: it.currency, status: 'pending', created_at: now() };
   db.payments.push(p);
   if (!enabledMethods().some((m) => m.id === p.method)) fail(400, 'The selected payment method is not available.');
-  const action = p.method === 'mock' ? { action: 'test' } : { action: 'manual', instructions: { accountTitle: 'Travel Pass (Pvt) Ltd', bankName: 'Your Bank', accountNumber: '0000-0000000000', iban: 'PK00XXXX0000000000000000', amount: p.amount, currency: p.currency, reference: p.ref, note: `Please quote ${p.ref} as the payment reference. The booking will be confirmed upon verification of payment.` } };
+  const action = p.method === 'mock' ? { action: 'test' } : p.method === 'crypto' ? { action: 'crypto', instructions: { coins: CRYPTO_COINS, base, fee, feePercent: 2, amount: p.amount, currency: p.currency, reference: p.ref, note: `Send the equivalent of ${p.currency} ${p.amount} (including the 2% crypto fee) at the time of payment. The booking is confirmed once the payment is verified.` } } : { action: 'manual', instructions: { accountTitle: 'Travel Pass (Pvt) Ltd', bankName: 'Your Bank', accountNumber: '0000-0000000000', iban: 'PK00XXXX0000000000000000', amount: p.amount, currency: p.currency, reference: p.ref, note: `Please quote ${p.ref} as the payment reference. The booking will be confirmed upon verification of payment.` } };
   return { payment: payView(p), action };
 });
 const myPay = (c) => db.payments.find((p) => p.ref === c.params.ref && p.user_id === me(c).id) || fail(404, 'No payment was found with this reference.');

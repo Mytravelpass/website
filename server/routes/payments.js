@@ -117,10 +117,13 @@ module.exports = (r) => {
     const method = P.get(String(ctx.body.method || ''));
     if (!method) fail(400, 'The selected payment method is not available.');
     const ref = makeRef('PAY', 8);
+    // a method with a surcharge (crypto: 2%) adds it to the amount due; the payment records the full amount
+    const fee = method.feeOf ? method.feeOf(amount) : 0;
+    const due = Math.round((Number(amount) + fee) * 100) / 100;
     run('INSERT INTO payments(ref, user_id, item_type, item_id, method, amount, currency, status) VALUES(?,?,?,?,?,?,?,?)',
-      ref, ctx.user.id, itemType, item.id, method.id, amount, currency, 'pending');
+      ref, ctx.user.id, itemType, item.id, method.id, due, currency, 'pending');
     const payment = one('SELECT * FROM payments WHERE ref = ?', ref);
-    const action = await method.start({ payment, title });
+    const action = await method.start({ payment, title, base: amount, fee });
     if (action.providerRef) run('UPDATE payments SET provider_ref = ? WHERE id = ?', action.providerRef, payment.id);
     return { payment: view(payment), action: { ...action, providerRef: undefined } };
   });
@@ -146,13 +149,13 @@ module.exports = (r) => {
     return { payment: view(ctx.body.outcome === 'success' ? markPaid(p.ref, 'TEST') : markFailed(p.ref)) };
   });
 
-  // Bank transfer: customer submits the transaction id (and optionally a slip photo) for staff review
+  // Bank transfer or crypto: customer submits the transaction id / hash (and optionally a receipt) for staff review
   r.post('/api/payments/:ref/bank-reference', (ctx) => {
     requireUser(ctx);
-    const p = one(`SELECT * FROM payments WHERE ref = ? AND user_id = ? AND method = 'bank_transfer'`, ctx.params.ref, ctx.user.id);
+    const p = one(`SELECT * FROM payments WHERE ref = ? AND user_id = ? AND method IN ('bank_transfer', 'crypto')`, ctx.params.ref, ctx.user.id);
     if (!p) fail(404, 'No payment was found with this reference.');
     if (p.status !== 'pending') fail(400, 'Payment details have already been submitted for this transaction.');
-    const details = { transactionId: str(ctx.body.transactionId, 'Transaction ID', { min: 3, max: 60 }), paidFrom: str(ctx.body.paidFrom, 'Paid from', { required: false, max: 80 }) };
+    const details = { transactionId: str(ctx.body.transactionId, 'Transaction ID', { min: 3, max: 140 }), paidFrom: str(ctx.body.paidFrom, 'Paid from', { required: false, max: 80 }) };
     if (ctx.body.slip) details.slip = saveUpload(ctx.body.slip);
     run(`UPDATE payments SET status = 'review', details = ?, updated_at = datetime('now') WHERE id = ?`, json(details), p.id);
     const it = ITEMS[p.item_type];

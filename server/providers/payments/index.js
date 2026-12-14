@@ -2,6 +2,7 @@
 /*
  * Payment methods. Each method implements:
  *   info()                         -> what the customer sees in the checkout list
+ *   surcharge                      -> optional fee rate added to the amount due (crypto: 0.02)
  *   isConfigured()                 -> true when its credentials are set
  *   start({ payment, title })      -> { action: 'redirect', url } | { action: 'test' } | { action: 'manual', instructions }
  *   check(payment)                 -> 'paid' | 'pending' | 'failed'   (optional; used after redirects)
@@ -14,6 +15,7 @@ const all = {
   stripe: require('./stripe'),
   gateway: require('./gateway'),
   bank_transfer: require('./bank-transfer'),
+  crypto: require('./crypto'),
   mock: require('./mock'),
 };
 

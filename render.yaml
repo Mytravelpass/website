@@ -43,4 +43,4 @@ services:
       - key: SUPPORT_EMAIL
         value: connect@mytravelpasss.com
       - key: PAYMENT_METHODS
-        value: bank_transfer
+        value: bank_transfer,crypto

@@ -40,6 +40,13 @@
   as fallback if a photo fails. Before launch, consider hosting copies on our own server instead of linking to Unsplash. Never draw real airline or company logos.
 - Help Centre (`app/js/views/help.js`, `/help`): self-service answers only, no contact of any kind.
 - Ways to pay (home page): Visa, Mastercard, debit and credit cards, bank transfer. Brand is global: no Urdu, no local-wallet branding.
+- Crypto payments: a payment method at the payment step only (`crypto` in PAYMENT_METHODS / Admin › Integrations ›
+  Payment methods). Never advertised: not on the home page, footer, Help Centre or anywhere before payment. Adds a 2% crypto
+  fee to the amount due (server, `server/providers/payments/crypto.js`; the payment records the full amount). The customer
+  picks BTC (Bitcoin), ETH (Ethereum ERC20), SOL (Solana) or XRP (XRP Ledger, memo 504834965), sees the address, network,
+  QR code and warning (`cryptoSheet` in pay.js), then submits the transaction hash; staff verify it on the blockchain and
+  approve it in Admin › Payments. Addresses live in crypto.js and `CRYPTO_COINS` in demo/demo-server.js; QR codes in
+  `app/img/pay/`. `tests/crypto.test.js` checks checksums, that both copies match and that every QR file exists.
 - Currency selector (header): prices are charged in PKR; USD, GBP, EUR, AED and SAR are shown as approximations ("≈") at the
   rates in `fx` (website: `demo/site.json`; server: `server/lib/settings-fx.js` or the FX_RATES variable). Payment pages use
   `money(..., { exact: true })`. Update the rates regularly.

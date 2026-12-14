@@ -82,7 +82,7 @@ const SCHEMA = [
   {
     id: 'payments', group: 'Payments', title: 'Payment methods offered', icon: 'lock',
     description: 'Tick the ways customers can pay. Order = order shown at checkout.',
-    fields: [F('methods', 'Methods', { type: 'multi', env: 'PAYMENT_METHODS', def: 'mock,bank_transfer', options: [['stripe', 'Card payments (Stripe)'], ['gateway', 'Card / wallet (your bank gateway)'], ['bank_transfer', 'Bank transfer'], ['mock', 'Test payments (turn off when live)']] })],
+    fields: [F('methods', 'Methods', { type: 'multi', env: 'PAYMENT_METHODS', def: 'mock,bank_transfer', options: [['stripe', 'Card payments (Stripe)'], ['gateway', 'Card / wallet (your bank gateway)'], ['bank_transfer', 'Bank transfer'], ['crypto', 'Crypto: BTC, ETH, SOL, XRP (+2% fee)'], ['mock', 'Test payments (turn off when live)']] })],
   },
   {
     id: 'stripe', group: 'Payments', title: 'Stripe (cards)', icon: 'lock',

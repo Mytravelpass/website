@@ -91,6 +91,7 @@ Choose methods with `PAYMENT_METHODS` in `.env` (shown in that order):
 
 - `mock`: test payments. **Remove before going live.**
 - `bank_transfer`: the customer sees your account and IBAN, then submits the transaction ID and an optional receipt. Staff approve it under Admin › Payments.
+- `crypto`: offered only at the payment step. Adds a 2% crypto fee; the customer chooses BTC, ETH, SOL or XRP, sees the address, network, QR code (and the XRP memo), then submits the transaction hash. Staff approve it under Admin › Payments. Addresses: `server/providers/payments/crypto.js`.
 - `stripe`: hosted card checkout. Add `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, and set the webhook URL to `{APP_URL}/api/payments/webhook/stripe`. *Stripe accepts businesses only in supported countries. Check that your company is eligible.*
 - **A local gateway** (a bank's hosted card page, or a wallet): copy `server/providers/payments/stripe.js`, replace the two calls with your gateway's "create checkout" and "check status" calls, register it in `providers/payments/index.js`, and add it to `PAYMENT_METHODS`. The app needs no changes.
 
