@@ -37,11 +37,13 @@ require('./routes/hotels')(router);
 require('./routes/insurance')(router);
 require('./routes/packages')(router);
 require('./routes/transport')(router);
+require('./routes/news')(router);
 require('./routes/payments')(router);
 require('./routes/admin')(router);
 require('./routes/admin-services')(router);
 require('./lib/doclinks').registerPublicDocRoute(router); // signed, no-login document links for WhatsApp delivery
 require('./lib/reminders').start(); // daily passport-expiry and birthday emails/WhatsApp
+require('./lib/news').start(); // hourly travel news refresh (background; never blocks a request if feeds are unreachable)
 
 router.get('/api/config', () => ({
   appName: config.appName,

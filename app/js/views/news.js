@@ -1,0 +1,91 @@
+// Travel News (live feed, server-side cached) and the Safe Travel Guide (static educational content).
+import { icon } from '../icons.js';
+import { api } from '../api.js';
+import { $, $$, esc, dateTime, loading, empty, errorBox } from '../ui.js';
+
+const KEY = 'tp_newstab';
+function savedTab() { try { return sessionStorage.getItem(KEY) || 'news'; } catch { return 'news'; } }
+const saveTab = (t) => { try { sessionStorage.setItem(KEY, t); } catch {} };
+
+const GUIDE = [
+  ['passport', 'Before You Go', [
+    ['Carry printed copies of your documents', 'Keep printed copies of your passport, visa, return ticket, hotel booking and proof of funds in your hand luggage, separate from the originals. FIA and immigration staff may ask to see these, and a printed copy helps if your phone is lost or out of battery.'],
+    ['Check entry rules for your destination', 'Visa validity, minimum passport validity (commonly six months), vaccination and customs rules vary by country and do change. Check the requirements for your specific destination before you travel, even if you have visited before.'],
+    ['Take out travel insurance', 'Medical treatment abroad can be very costly, and some countries require proof of insurance before granting a visa. A policy that covers medical emergencies and repatriation is worth having even where it is not mandatory.'],
+    ['Share your itinerary with family', 'Leave a copy of your flight and hotel details with someone at home, and agree on how you will check in with them during the trip.'],
+  ]],
+  ['globe', 'Respecting Local Laws and Customs', [
+    ['Laws abroad can be very different from home', 'Some countries enforce rules that may surprise a visitor from Pakistan: strict penalties for alcohol, public behaviour, jaywalking, or even for overstaying a visa by a single day. Read a short guide to your destination’s laws before you travel — ignorance of the law is rarely accepted as an excuse.'],
+    ['Dress modestly at religious and conservative sites', 'Cover your shoulders and knees when visiting mosques, temples and churches, and remove footwear where asked. In conservative countries, modest dress in public generally earns more respect than it costs in comfort.'],
+    ['Photography is restricted in some places', 'Government buildings, military sites, airports and some religious sites often restrict photography. When in doubt, ask before you point a camera at a person or a building.'],
+    ['Respect queues, schedules and personal space', 'Many countries expect strict queueing and punctuality. Arriving on time and waiting your turn, even when it feels unfamiliar, goes a long way toward a smooth trip.'],
+  ]],
+  ['chat', 'Representing Pakistan Well', [
+    ['Every traveller is seen as a small ambassador', 'Fair or not, the way a handful of travellers behave shapes how an entire community is seen. Politeness, patience and honesty reflect well on everyone who travels after you.'],
+    ['Keep your word on visas and bookings', 'Leave the country before your visa or permitted stay expires, and do not take on paid work on a tourist visa. Overstaying or working illegally can result in bans that affect future travellers from Pakistan, not just the individual involved.'],
+    ['Be considerate in shared and public spaces', 'Keep noise down in hotels, on public transport and at night; avoid littering; and be mindful of local sensitivities around dress, language and behaviour in public.'],
+    ['Handle disagreements calmly', 'If a problem comes up with a hotel, airline or official, a calm and polite approach resolves things faster than confrontation, and avoids escalating a minor issue.'],
+  ]],
+  ['sparkle', 'Food, Money and Everyday Etiquette', [
+    ['Tipping customs vary widely', 'Some countries expect a tip of 10 to 20 percent at restaurants; others consider tipping unnecessary or even impolite. Check the local norm for your destination rather than assuming it matches home.'],
+    ['Travelling during Ramadan', 'In some Muslim-majority countries, eating or drinking in public during fasting hours in Ramadan can cause offence or even break local rules. In non-Muslim countries, this is not an issue, but it is still worth knowing local customs around the holy month if you are travelling then.'],
+    ['Bargaining is not universal', 'Haggling is normal in some markets and considered rude in fixed-price shops elsewhere. Watch how locals behave before assuming either way.'],
+    ['Carry some local cash', 'Card acceptance varies; keep a small amount of local currency for taxis, tips and small vendors.'],
+  ]],
+  ['shield', 'Staying Safe', [
+    ['Know your embassy or consulate’s location', 'Before you travel, note the address and emergency contact of the nearest Pakistani embassy or consulate at your destination, in case your passport is lost or stolen.'],
+    ['Avoid unfamiliar areas at night', 'As in any city, research which areas are considered safe, and prefer registered taxis or ride-hailing apps over unmarked vehicles.'],
+    ['Protect your documents and valuables', 'Use a hotel safe where available, and keep digital photos of your passport and visa pages stored securely online in case the originals are lost.'],
+    ['Respect wildlife and nature', 'Do not feed wild animals, take coral or shells from protected sites, or venture off marked trails in national parks — these are often protected by law as well as common courtesy.'],
+  ]],
+];
+
+function newsItem(n) {
+  const when = Date.parse(n.publishedAt) ? dateTime(new Date(n.publishedAt).toISOString()) : '';
+  return `<a class="card trip" href="${esc(n.link)}" target="_blank" rel="noopener">
+    <div class="trip-top"><span><span class="kind-tag">${icon('globe', 'sm')}${esc(n.category)}</span></span></div>
+    <strong>${esc(n.title)}</strong>
+    <small class="muted">${esc(n.source || '')}${n.source && when ? ' · ' : ''}${esc(when)}</small>
+  </a>`;
+}
+
+async function drawNews(el) {
+  el.innerHTML = loading('Loading the latest travel news…');
+  try {
+    const d = await api('/api/news');
+    if (!d.items.length) { el.innerHTML = empty('No News Available Right Now', 'The travel news feed could not be reached at the moment. Please check back shortly.', '', 'globe'); return; }
+    el.innerHTML = `<p class="muted small">Updated ${esc(dateTime(d.updatedAt))} · Headlines link out to their original publisher.</p><div class="plan-grid">${d.items.map(newsItem).join('')}</div>`;
+  } catch (e) { el.innerHTML = errorBox(e.message); }
+}
+
+function drawGuide(el) {
+  el.innerHTML = GUIDE.map(([ic, title, items]) => `<section class="help-topic"><h2><span class="fi">${icon(ic)}</span>${esc(title)}</h2>
+    ${items.map(([q, a]) => `<details class="card help-q"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>`).join('');
+}
+
+export async function page(view) {
+  const tab = savedTab();
+  view.innerHTML = `
+  <section class="hero hero-sm hero-travel">
+    <div class="hero-inner">
+      <span class="overline">Travel News</span>
+      <h1>Travel News &amp; Safe Travel Guide</h1>
+      <p>The latest travel-related headlines, and a short guide to travelling respectfully and safely abroad.</p>
+    </div>
+  </section>
+  <div class="page page-overlap help-page">
+    <div class="seg seg-tabs" role="tablist" aria-label="Section">
+      <button type="button" role="tab" data-tab="news" class="${tab === 'news' ? 'on' : ''}" aria-selected="${tab === 'news'}">Latest News</button>
+      <button type="button" role="tab" data-tab="guide" class="${tab === 'guide' ? 'on' : ''}" aria-selected="${tab === 'guide'}">Safe Travel Guide</button>
+    </div>
+    <div id="news-body"></div>
+  </div>`;
+  const body = $('#news-body', view);
+  const show = (t) => {
+    saveTab(t);
+    $$('[data-tab]', view).forEach((b) => { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); });
+    if (t === 'guide') drawGuide(body); else drawNews(body);
+  };
+  $$('[data-tab]', view).forEach((b) => { b.onclick = () => show(b.dataset.tab); });
+  show(tab);
+}
