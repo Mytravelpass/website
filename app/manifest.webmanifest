@@ -1,21 +1,40 @@
 {
   "name": "My Travel Pass",
   "short_name": "MyTravelPass",
+  "description": "Flights, hotels, your own tour, visas and travel insurance, with the full price shown before you book.",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#F5F5F7",
-  "theme_color": "#FFFFFF",
+  "orientation": "portrait-primary",
+  "background_color": "#0A2342",
+  "theme_color": "#0A2342",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["travel"],
   "icons": [
     {
       "src": "img/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "img/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

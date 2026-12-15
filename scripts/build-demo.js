@@ -17,7 +17,7 @@ if (process.argv.includes('--refresh-data')) { console.log('demo/demo-data.js re
 const PUBLIC = process.argv.includes('--public');
 const OUT = path.resolve(ROOT, process.argv.slice(2).find((a) => !a.startsWith('--')) || (PUBLIC ? 'dist-site' : 'dist-demo'));
 fs.rmSync(OUT, { recursive: true, force: true });
-fs.cpSync(path.join(ROOT, 'app'), OUT, { recursive: true, filter: (src) => !src.endsWith('manifest.webmanifest') });
+fs.cpSync(path.join(ROOT, 'app'), OUT, { recursive: true });
 fs.copyFileSync(path.join(DEMO, 'api.js'), path.join(OUT, 'js/api.js'));
 let server = fs.readFileSync(path.join(DEMO, 'demo-server.js'), 'utf8');
 if (PUBLIC) {
@@ -39,7 +39,6 @@ swap('<div id="demo-banner" class="demo-banner" hidden>Demonstration mode: sampl
 swap('<script type="module" src="js/app.js"></script>',
   '<script type="module" src="js/app.js"></script>\n  <script type="module">import { resetDemo } from \'./js/demo-server.js\'; document.getElementById(\'reset-demo\').onclick = () => { resetDemo(); try { localStorage.removeItem(\'tp_token\'); } catch {} location.hash = \'/\'; location.reload(); };</script>');
 }
-html = html.split('\n').filter((l) => !l.includes('manifest.webmanifest')).join('\n');
 if (PUBLIC && fs.existsSync(path.join(ROOT, 'CNAME'))) fs.copyFileSync(path.join(ROOT, 'CNAME'), path.join(OUT, 'CNAME'));
 if (PUBLIC) html = enquiryMode(html);
 fs.writeFileSync(path.join(OUT, 'index.html'), html);

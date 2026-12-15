@@ -3,6 +3,7 @@ import { airlineMark } from '../art.js';
 import { api, state } from '../api.js';
 import { routeText, $, $$, esc, money, time, date, duration, dayDiff, todayISO, toast, sheet, busy, loading, empty, errorBox, formData, countryOptions, crumbs, progress, countdown } from '../ui.js';
 import { go, needLogin } from '../nav.js';
+import { addRecent, getRecents, clearRecents } from '../recents.js';
 
 const SEARCH_KEY = 'tp_search';
 const CABIN_LABEL = { Economy: 'Economy', PremiumEconomy: 'Premium Economy', Business: 'Business', First: 'First' };
@@ -10,15 +11,15 @@ const airportCache = new Map();
 let lastSearch = null; // { key, query, offers }
 let searchCtrl = null;   // lets a new search cancel the previous one
 const ROUTES = [
-  ['KHI', 'Karachi', 'DXB', 'Dubai'], ['LHE', 'Lahore', 'JED', 'Jeddah'], ['ISB', 'Islamabad', 'LHR', 'London'], ['KHI', 'Karachi', 'IST', 'Istanbul'],
-  ['LHE', 'Lahore', 'DXB', 'Dubai'], ['ISB', 'Islamabad', 'DOH', 'Doha'], ['KHI', 'Karachi', 'KUL', 'Kuala Lumpur'], ['MUX', 'Multan', 'RUH', 'Riyadh'],
+  ['KHI', 'Karachi', 'JFK', 'New York'], ['LHE', 'Lahore', 'LHR', 'London'], ['ISB', 'Islamabad', 'YYZ', 'Toronto'], ['KHI', 'Karachi', 'CDG', 'Paris'],
+  ['LHE', 'Lahore', 'YYZ', 'Toronto'], ['ISB', 'Islamabad', 'JFK', 'New York'], ['KHI', 'Karachi', 'FRA', 'Frankfurt'], ['MUX', 'Multan', 'DXB', 'Dubai'],
 ];
 
 function savedSearch() {
   try { return JSON.parse(sessionStorage.getItem(SEARCH_KEY)) || null; } catch { return null; }
 }
 function defaultSearch() {
-  return { trip: 'return', origin: { code: 'KHI', city: 'Karachi' }, destination: { code: 'DXB', city: 'Dubai' }, departDate: todayISO(7), returnDate: todayISO(14), adults: 1, children: 0, infants: 0, cabin: 'Economy' };
+  return { trip: 'return', origin: { code: 'KHI', city: 'Karachi' }, destination: { code: 'JFK', city: 'New York' }, departDate: todayISO(7), returnDate: todayISO(14), adults: 1, children: 0, infants: 0, cabin: 'Economy' };
 }
 
 // ---------------- Home / search ----------------
@@ -79,6 +80,14 @@ export async function home(view, _p, q) {
         <button class="btn btn-primary btn-lg search-go" type="submit">${icon('search')}<span>Search Flights</span></button>
       </div>`}
     </form>
+
+    ${getRecents('flights').length ? `<section class="section">
+      <div class="section-head"><h2>Recently Searched</h2><button type="button" class="link small" id="clear-recent">Clear</button></div>
+      <div class="routes">${getRecents('flights').map((r, i) => `<button type="button" class="route" data-recent="${i}" aria-label="Search ${esc(r.label)}">
+        <span class="r-main"><span class="r-cities">${esc(r.label)}</span><span class="r-codes">${esc(r.sub)}</span></span>
+        <span class="r-go">${icon('clock', 'sm')}<span aria-hidden="true">→</span></span>
+      </button>`).join('')}</div>
+    </section>` : ''}
 
     <section class="section services" aria-label="Everything for your trip">
       <div class="services-grid">
@@ -175,8 +184,11 @@ export async function home(view, _p, q) {
     s.origin = { code: o, city: oc }; s.destination = { code: d, city: dc };
     if (s.trip === 'multi') s.trip = 'return';
     save();
+    addRecent('flights', { label: `${oc} → ${dc}`, sub: `${date(s.departDate)} · ${s.adults + s.children + s.infants} pax`, href: `#/flights?${simpleQuery(s)}` });
     go(`/flights?${simpleQuery(s)}`);
   }; });
+  $$('[data-recent]', view).forEach((b) => { b.onclick = () => go(getRecents('flights')[Number(b.dataset.recent)].href); });
+  $('#clear-recent', view)?.addEventListener('click', () => { clearRecents('flights'); home(view); });
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -187,11 +199,13 @@ export async function home(view, _p, q) {
       if (order >= 0) return toast(`Segment ${order + 1} cannot depart before segment ${order}.`, 'error');
       save();
       const q = new URLSearchParams({ legs: s.legs.map((l) => `${l.origin.code}.${l.destination.code}.${l.date}`).join('~'), adults: s.adults, children: s.children, infants: s.infants, cabin: s.cabin });
+      addRecent('flights', { label: `${s.legs[0].origin.city} → ${s.legs[s.legs.length - 1].destination.city}`, sub: `${s.legs.length} flights · ${date(s.legs[0].date)}`, href: `#/flights?${q}` });
       return go(`/flights?${q}`);
     }
     if (s.origin.code === s.destination.code) return toast('Origin and destination cannot be the same.', 'error');
     if (!s.departDate) return toast('Please select a departure date.', 'error');
     save();
+    addRecent('flights', { label: `${s.origin.city} → ${s.destination.city}`, sub: `${date(s.departDate)} · ${s.adults + s.children + s.infants} pax`, href: `#/flights?${simpleQuery(s)}` });
     go(`/flights?${simpleQuery(s)}`);
   });
 }

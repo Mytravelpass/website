@@ -82,6 +82,10 @@ code { background: var(--fill); padding: 1px 6px; border-radius: 6px; font-size:
 :focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
+/* Soft cross-fade between screens (View Transitions API; app.js skips it entirely under reduced motion, this is belt-and-braces) */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; animation-timing-function: var(--ease); }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+
 /* icons */
 .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; vertical-align: middle; }
 .ic.sm { width: 16px; height: 16px; margin-top: -2px; }
@@ -241,6 +245,17 @@ main { outline: none; }
 .w40 { width: 40%; } .w30 { width: 30%; } .w100 { width: 100%; height: 6px; }
 .sk.right { margin-left: auto; height: 22px; }
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+/* ---------- results revealing in, once real cards replace the skeletons ---------- */
+@keyframes card-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+#list > .card, #hlist > .card { animation: card-in .4s var(--ease) both; }
+#list > .card:nth-child(2), #hlist > .card:nth-child(2) { animation-delay: .03s; }
+#list > .card:nth-child(3), #hlist > .card:nth-child(3) { animation-delay: .06s; }
+#list > .card:nth-child(4), #hlist > .card:nth-child(4) { animation-delay: .09s; }
+#list > .card:nth-child(5), #hlist > .card:nth-child(5) { animation-delay: .12s; }
+#list > .card:nth-child(6), #hlist > .card:nth-child(6) { animation-delay: .15s; }
+#list > .card:nth-child(7), #hlist > .card:nth-child(7) { animation-delay: .18s; }
+#list > .card:nth-child(n+8), #hlist > .card:nth-child(n+8) { animation-delay: .2s; }
 
 /* ---------- footer ---------- */
 .site-footer { margin-top: 48px; background: #0B2545; color: var(--hero-ink); padding: 40px 20px calc(24px + var(--tabbar-h) + var(--safe-b)); }

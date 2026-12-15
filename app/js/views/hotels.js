@@ -3,15 +3,16 @@ import { hotelImage, hotelGallery } from '../art.js';
 import { api, state, openFile } from '../api.js';
 import { $, $$, esc, money, date, dateTime, todayISO, addDays, nightsBetween, toast, sheet, busy, loading, empty, errorBox, badge, payBadge, stars, confirmSheet, crumbs, progress, countdown } from '../ui.js';
 import { go, needLogin } from '../nav.js';
+import { addRecent, getRecents, clearRecents } from '../recents.js';
 
 const SEARCH_KEY = 'tp_hsearch';
-const POPULAR = [['DXB', 'Dubai', 'United Arab Emirates'], ['IST', 'Istanbul', 'Turkey'], ['LON', 'London', 'United Kingdom'], ['KUL', 'Kuala Lumpur', 'Malaysia'], ['BKK', 'Bangkok', 'Thailand'], ['GYD', 'Baku', 'Azerbaijan'], ['MKK', 'Makkah', 'Saudi Arabia'], ['MED', 'Madinah', 'Saudi Arabia']];
+const POPULAR = [['LON', 'London', 'United Kingdom'], ['NYC', 'New York', 'United States'], ['TOR', 'Toronto', 'Canada'], ['PAR', 'Paris', 'France'], ['IST', 'Istanbul', 'Turkey'], ['DXB', 'Dubai', 'United Arab Emirates'], ['MKK', 'Makkah', 'Saudi Arabia'], ['MED', 'Madinah', 'Saudi Arabia']];
 const cityCache = new Map();
 let lastSearch = null;
 let searchCtrl = null;
 
 function defaults() {
-  return { city: { code: 'DXB', city: 'Dubai', country: 'United Arab Emirates' }, checkIn: todayISO(14), checkOut: todayISO(18), rooms: 1, adults: 2, children: 0, childAges: [] };
+  return { city: { code: 'NYC', city: 'New York', country: 'United States' }, checkIn: todayISO(14), checkOut: todayISO(18), rooms: 1, adults: 2, children: 0, childAges: [] };
 }
 function saved() { try { return JSON.parse(sessionStorage.getItem(SEARCH_KEY)) || null; } catch { return null; } }
 const save = (s) => { try { sessionStorage.setItem(SEARCH_KEY, JSON.stringify(s)); } catch {} };
@@ -46,6 +47,14 @@ export async function home(view) {
       </div>
       <p class="muted small nights-note" id="nights-note"></p>
     </form>
+
+    ${getRecents('hotels').length ? `<section class="section">
+      <div class="section-head"><h2>Recently Searched</h2><button type="button" class="link small" id="clear-recent">Clear</button></div>
+      <div class="routes">${getRecents('hotels').map((r, i) => `<button type="button" class="route" data-recent="${i}" aria-label="Search ${esc(r.label)}">
+        <span class="r-main"><span class="r-cities">${esc(r.label)}</span><span class="r-codes">${esc(r.sub)}</span></span>
+        <span class="r-go">${icon('clock', 'sm')}<span aria-hidden="true">→</span></span>
+      </button>`).join('')}</div>
+    </section>` : ''}
 
     <section class="section">
       <div class="section-head"><h2>Popular Destinations</h2><span class="muted small">Rates are displayed for the dates selected above.</span></div>
@@ -84,14 +93,18 @@ export async function home(view) {
   $$('[data-dest]', view).forEach((b) => { b.onclick = () => {
     const [code, city, country] = POPULAR.find((p) => p[0] === b.dataset.dest);
     s.city = { code, city, country }; save(s);
+    addRecent('hotels', { label: city, sub: `${date(s.checkIn)} – ${date(s.checkOut)}`, href: `#/hotels/results?${toQuery(s)}` });
     go(`/hotels/results?${toQuery(s)}`);
   }; });
+  $$('[data-recent]', view).forEach((b) => { b.onclick = () => go(getRecents('hotels')[Number(b.dataset.recent)].href); });
+  $('#clear-recent', view)?.addEventListener('click', () => { clearRecents('hotels'); home(view); });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     if (!s.checkIn || !s.checkOut) return toast('Please select the check-in and check-out dates.', 'error');
     if (s.checkOut <= s.checkIn) return toast('The check-out date must be after the check-in date.', 'error');
     if (nightsBetween(s.checkIn, s.checkOut) > 30) return toast('A maximum stay of thirty (30) nights can be reserved at a time. For a longer stay, please make a second reservation.', 'error');
     save(s);
+    addRecent('hotels', { label: s.city.city, sub: `${date(s.checkIn)} – ${date(s.checkOut)}`, href: `#/hotels/results?${toQuery(s)}` });
     go(`/hotels/results?${toQuery(s)}`);
   });
 }

@@ -12,7 +12,7 @@
  *   required = false → only where it applies (shown as "If applicable")
  *
  * ---------------------------------------------------------------------------------------------
- * HAND_CATALOGUE below (our 11 original listings) has a bespoke, deeply researched checklist for
+ * HAND_CATALOGUE below (our 12 original listings, UK/Schengen/US/Canada first) has a bespoke, deeply researched checklist for
  * each destination. GENERATED_CATALOGUE, further down, adds every other country and territory in
  * world.js, built from the same building blocks but from a GENERIC checklist matched to the entry
  * requirement CATEGORY only (visa-free / visa on arrival / eVisa / visa required), sourced from the
@@ -103,6 +103,122 @@ const property = () => D('property', 'Property and Assets', [
 
 // ---------- the catalogue ----------
 const HAND_CATALOGUE = [
+  {
+    country: 'United Kingdom', code: 'GB', type: 'Standard Visitor Visa – File Preparation', processing: '3–6 weeks', validity: '6 months', stay: 'Up to 6 months', fee: 35000,
+    description: 'Preparation and review of a UK Standard Visitor visa application, submitted online on GOV.UK with biometrics at a VFS Global centre in Islamabad, Lahore or Karachi.',
+    requirements: [
+      passport('the whole of the intended stay, with at least one blank page'),
+      travelHistory(),
+      bank(6, ['UK guidance asks applicants to show the origin of their funds; salary or business income should be visible in the statements.']),
+      employment(['UK guidance: the employer\'s letter should be on company headed paper, stating role, salary and length of employment.']),
+      tax(false),
+      frc(),
+      coverLetter('UK Visas and Immigration'),
+      invitation('Host\'s proof of legal status in the UK (British passport, or residence permit / eVisa share code) and proof of address.'),
+      property(),
+      D('translations', 'Translations of Documents Not in English', [
+        'Every document not in English must be accompanied by a full translation.',
+        'The translation must include the translator\'s confirmation of accuracy, the date, the translator\'s full name and signature, and contact details.',
+      ], false),
+    ],
+    notes: [
+      'Do not purchase flight tickets before the visa is issued. UK guidance treats hotel and flight bookings as of limited value for a visit application.',
+      'Upload clear digital images of the original documents, not photocopies, wherever possible.',
+      'A tuberculosis test is not required for visits of up to six (6) months.',
+      'Biometrics (fingerprints and photograph) are given at the VFS Global centre after the online application is submitted.',
+    ],
+  },
+  {
+    country: 'Schengen Area', code: 'EU', type: 'Short-Stay Visa – File Preparation', processing: '15–45 days', validity: 'As issued', stay: 'Up to 90 days', fee: 40000,
+    description: 'Preparation and review of a Schengen short-stay (type C) visa application, submitted to the embassy of the main destination through its visa application centre.',
+    requirements: [
+      passport('three (3) months beyond the intended date of departure from the Schengen Area', [
+        'Issued within the last ten (10) years, with at least two (2) blank pages.',
+        'Copies of previous passports showing earlier visas.',
+      ]),
+      photo('Biometric photograph, 35 × 45 mm, to ICAO standards.'),
+      D('application_form', 'Visa Application Form', [
+        'Completed and signed Schengen visa application form (prepared by our Visa Desk).',
+        'Signed cover sheet / confirmation of the online application, where the embassy requires it.',
+      ]),
+      cnic(),
+      frc(),
+      coverLetter('the embassy of the main destination country'),
+      bank(6),
+      tax(),
+      employment(),
+      D('insurance', 'Travel Medical Insurance', [
+        'Minimum cover of EUR 30,000 for medical expenses, including emergency treatment and repatriation.',
+        'Valid in all Schengen states for the entire stay, with no exclusion of emergency treatment.',
+      ]),
+      flight(['Reservation only: do not purchase non-refundable tickets before the visa decision.']),
+      hotel(['Or, if staying with a host: the host\'s invitation, identity document and proof of address.']),
+      D('itinerary', 'Day-by-Day Travel Itinerary', ['Cities and dates of the planned trip, consistent with the hotel bookings and flights.'], false),
+      invitation('Host\'s passport or residence permit and proof of address in the Schengen Area.'),
+      property(),
+    ],
+    notes: [
+      'Apply to the embassy of the country of main destination (longest stay), or the country of first entry if stays are of equal length.',
+      'Applicants appear in person at the visa application centre (VFS Global or Gerry\'s) for biometrics.',
+      'Each member state publishes its own checklist; our Visa Desk confirms the exact list for the embassy concerned.',
+      'A Schengen visa permits stays of up to 90 days in any 180-day period.',
+    ],
+  },
+  {
+    country: 'United States', code: 'US', type: 'B1/B2 Visitor Visa – File Preparation', processing: 'Interview wait times vary by consulate', validity: 'As issued', stay: 'Set by the immigration officer on arrival', fee: 45000,
+    description: 'Preparation and review of a US B1/B2 (business/tourist) visitor visa application: the DS-160 form, the MRV fee, and an interview at the US Embassy in Islamabad or a Consulate General in Karachi, Lahore or Peshawar.',
+    requirements: [
+      passport('six (6) months beyond the intended period of stay', ['Copies of every page bearing a visa or stamp.']),
+      travelHistory(),
+      photo('2x2 inch (51 x 51 mm) US visa photo specification, digital copy, taken within the last six (6) months.'),
+      D('ds160', 'DS-160 Confirmation Page', [
+        'Online Nonimmigrant Visa Application (DS-160), completed for each applicant (prepared by our Visa Desk).',
+        'Confirmation page with the barcode, to be carried to the interview.',
+      ]),
+      D('mrv_fee', 'MRV Fee Receipt', [
+        'Machine-Readable Visa (MRV) application fee, paid before the interview is scheduled.',
+        'Receipt must be carried to the interview; the fee itself is non-refundable regardless of the outcome.',
+      ]),
+      bank(6, ['Statements should show a stable balance and regular income consistent with the applicant\'s declared occupation.']),
+      employment(),
+      tax(),
+      frc(),
+      coverLetter('the US Embassy or Consulate concerned'),
+      invitation('Host\'s proof of status in the US (passport, green card or valid visa) and proof of address.'),
+      property(),
+    ],
+    notes: [
+      'An in-person interview is required for most applicants aged 14 to 79; interview wait times vary by consulate and season.',
+      'Visa officers decide every application individually; strong, consistent ties to Pakistan (employment, business, family, property) are central to the decision.',
+      'Fingerprint scans are taken at the interview. Do not purchase non-refundable flight or hotel bookings before the visa is issued.',
+      'A B1/B2 visa, once issued, does not guarantee entry; the US Customs and Border Protection officer at the port of entry sets the permitted length of stay.',
+    ],
+  },
+  {
+    country: 'Canada', code: 'CA', type: 'Visitor Visa – File Preparation', processing: '4–12 weeks', validity: 'As issued', stay: 'Up to 6 months', fee: 45000,
+    description: 'Preparation and review of a Canada visitor visa (temporary resident visa) application, submitted online through an IRCC secure account.',
+    requirements: [
+      passport('at least six (6) months beyond the intended travel date', ['Copies of every page bearing a visa or stamp.']),
+      travelHistory(),
+      photo('Digital photograph meeting IRCC specifications.'),
+      D('forms', 'Application Forms (IMM 5257 and IMM 5645)', [
+        'Application for Visitor Visa (IMM 5257), completed for each applicant, including children (prepared by our Visa Desk).',
+        'Family Information Form (IMM 5645), completed and signed by every applicant aged 18 or over.',
+      ]),
+      bank(6),
+      employment(),
+      tax(),
+      frc(),
+      coverLetter('Immigration, Refugees and Citizenship Canada (letter of explanation)'),
+      invitation('Host\'s proof of status in Canada (Canadian passport, PR card or valid permit) and proof of address.'),
+      property(),
+    ],
+    notes: [
+      'IRCC generates a personalised document checklist in the online account; additional documents may be requested.',
+      'Biometrics (fingerprints and photograph) are given at a visa application centre in Islamabad, Lahore or Karachi after submission, following the biometric instruction letter.',
+      'A medical examination may be requested in some cases.',
+    ],
+  },
   {
     country: 'United Arab Emirates', code: 'AE', type: 'Tourist Visa – 30 Days', processing: '3–5 working days', validity: '60 days from issue', stay: 'Up to 30 days', fee: 38000,
     description: 'Single-entry electronic tourist visa issued by the UAE authorities, valid for all seven Emirates.',
@@ -268,93 +384,7 @@ const HAND_CATALOGUE = [
       'Pakistani nationals are not eligible for a visa on arrival in Thailand; an approved e-Visa is required before departure.',
       'Immigration in Thailand may ask for proof of funds on arrival.',
     ],
-  },
-  {
-    country: 'United Kingdom', code: 'GB', type: 'Standard Visitor Visa – File Preparation', processing: '3–6 weeks', validity: '6 months', stay: 'Up to 6 months', fee: 35000,
-    description: 'Preparation and review of a UK Standard Visitor visa application, submitted online on GOV.UK with biometrics at a VFS Global centre in Islamabad, Lahore or Karachi.',
-    requirements: [
-      passport('the whole of the intended stay, with at least one blank page'),
-      travelHistory(),
-      bank(6, ['UK guidance asks applicants to show the origin of their funds; salary or business income should be visible in the statements.']),
-      employment(['UK guidance: the employer\'s letter should be on company headed paper, stating role, salary and length of employment.']),
-      tax(false),
-      frc(),
-      coverLetter('UK Visas and Immigration'),
-      invitation('Host\'s proof of legal status in the UK (British passport, or residence permit / eVisa share code) and proof of address.'),
-      property(),
-      D('translations', 'Translations of Documents Not in English', [
-        'Every document not in English must be accompanied by a full translation.',
-        'The translation must include the translator\'s confirmation of accuracy, the date, the translator\'s full name and signature, and contact details.',
-      ], false),
-    ],
-    notes: [
-      'Do not purchase flight tickets before the visa is issued. UK guidance treats hotel and flight bookings as of limited value for a visit application.',
-      'Upload clear digital images of the original documents, not photocopies, wherever possible.',
-      'A tuberculosis test is not required for visits of up to six (6) months.',
-      'Biometrics (fingerprints and photograph) are given at the VFS Global centre after the online application is submitted.',
-    ],
-  },
-  {
-    country: 'Schengen Area', code: 'EU', type: 'Short-Stay Visa – File Preparation', processing: '15–45 days', validity: 'As issued', stay: 'Up to 90 days', fee: 40000,
-    description: 'Preparation and review of a Schengen short-stay (type C) visa application, submitted to the embassy of the main destination through its visa application centre.',
-    requirements: [
-      passport('three (3) months beyond the intended date of departure from the Schengen Area', [
-        'Issued within the last ten (10) years, with at least two (2) blank pages.',
-        'Copies of previous passports showing earlier visas.',
-      ]),
-      photo('Biometric photograph, 35 × 45 mm, to ICAO standards.'),
-      D('application_form', 'Visa Application Form', [
-        'Completed and signed Schengen visa application form (prepared by our Visa Desk).',
-        'Signed cover sheet / confirmation of the online application, where the embassy requires it.',
-      ]),
-      cnic(),
-      frc(),
-      coverLetter('the embassy of the main destination country'),
-      bank(6),
-      tax(),
-      employment(),
-      D('insurance', 'Travel Medical Insurance', [
-        'Minimum cover of EUR 30,000 for medical expenses, including emergency treatment and repatriation.',
-        'Valid in all Schengen states for the entire stay, with no exclusion of emergency treatment.',
-      ]),
-      flight(['Reservation only: do not purchase non-refundable tickets before the visa decision.']),
-      hotel(['Or, if staying with a host: the host\'s invitation, identity document and proof of address.']),
-      D('itinerary', 'Day-by-Day Travel Itinerary', ['Cities and dates of the planned trip, consistent with the hotel bookings and flights.'], false),
-      invitation('Host\'s passport or residence permit and proof of address in the Schengen Area.'),
-      property(),
-    ],
-    notes: [
-      'Apply to the embassy of the country of main destination (longest stay), or the country of first entry if stays are of equal length.',
-      'Applicants appear in person at the visa application centre (VFS Global or Gerry\'s) for biometrics.',
-      'Each member state publishes its own checklist; our Visa Desk confirms the exact list for the embassy concerned.',
-      'A Schengen visa permits stays of up to 90 days in any 180-day period.',
-    ],
-  },
-  {
-    country: 'Canada', code: 'CA', type: 'Visitor Visa – File Preparation', processing: '4–12 weeks', validity: 'As issued', stay: 'Up to 6 months', fee: 45000,
-    description: 'Preparation and review of a Canada visitor visa (temporary resident visa) application, submitted online through an IRCC secure account.',
-    requirements: [
-      passport('at least six (6) months beyond the intended travel date', ['Copies of every page bearing a visa or stamp.']),
-      travelHistory(),
-      photo('Digital photograph meeting IRCC specifications.'),
-      D('forms', 'Application Forms (IMM 5257 and IMM 5645)', [
-        'Application for Visitor Visa (IMM 5257), completed for each applicant, including children (prepared by our Visa Desk).',
-        'Family Information Form (IMM 5645), completed and signed by every applicant aged 18 or over.',
-      ]),
-      bank(6),
-      employment(),
-      tax(),
-      frc(),
-      coverLetter('Immigration, Refugees and Citizenship Canada (letter of explanation)'),
-      invitation('Host\'s proof of status in Canada (Canadian passport, PR card or valid permit) and proof of address.'),
-      property(),
-    ],
-    notes: [
-      'IRCC generates a personalised document checklist in the online account; additional documents may be requested.',
-      'Biometrics (fingerprints and photograph) are given at a visa application centre in Islamabad, Lahore or Karachi after submission, following the biometric instruction letter.',
-      'A medical examination may be requested in some cases.',
-    ],
-  },
+  }
 ];
 
 // Shown on every visa page
@@ -477,7 +507,7 @@ function genericRequirements(cat) {
   ];
 }
 
-const COVERED_CODES = new Set(['AE', 'SA', 'QA', 'AZ', 'TR', 'MY', 'TH', 'GB', 'CA', ...SCHENGEN]);
+const COVERED_CODES = new Set(['AE', 'SA', 'QA', 'AZ', 'TR', 'MY', 'TH', 'GB', 'CA', 'US', ...SCHENGEN]);
 
 const GENERATED_CATALOGUE = WORLD
   .filter(([code]) => code !== 'IL' && !COVERED_CODES.has(code))
@@ -506,7 +536,7 @@ const VISA_CATALOGUE = [...HAND_CATALOGUE, ...GENERATED_CATALOGUE];
 
 // Flag emoji for every code in the catalogue: the hand-picked ones above, plus one computed from the
 // ISO code (regional indicator symbols) for every generated entry. 'EU' has no ISO flag, so it stays hardcoded.
-const HAND_FLAGS = { AE: '🇦🇪', SA: '🇸🇦', QA: '🇶🇦', AZ: '🇦🇿', TR: '🇹🇷', MY: '🇲🇾', TH: '🇹🇭', GB: '🇬🇧', EU: '🇪🇺', CA: '🇨🇦' };
+const HAND_FLAGS = { AE: '🇦🇪', SA: '🇸🇦', QA: '🇶🇦', AZ: '🇦🇿', TR: '🇹🇷', MY: '🇲🇾', TH: '🇹🇭', GB: '🇬🇧', EU: '🇪🇺', CA: '🇨🇦', US: '🇺🇸' };
 const flagEmoji = (code) => [...code.toUpperCase()].map((c) => String.fromCodePoint(127397 + c.charCodeAt(0))).join('');
 const FLAGS = { ...HAND_FLAGS };
 GENERATED_CATALOGUE.forEach((v) => { FLAGS[v.code] = FLAGS[v.code] || flagEmoji(v.code); });

@@ -79,12 +79,24 @@ async function render() {
   }
   const view = $('#view');
   view.dataset.route = path;
-  try {
-    await m.fn(view, m.params, query, () => id === renderId);
-  } catch (e) {
-    if (e.status === 401) return go(`/login?next=${encodeURIComponent(raw)}`, { replace: true });
-    view.innerHTML = `<div class="page">${errorBox(e.message)}<a class="btn btn-ghost" href="#/">Return to Home Page</a></div>`;
+  let redirect = null;
+  const paint = async () => {
+    try {
+      await m.fn(view, m.params, query, () => id === renderId);
+    } catch (e) {
+      if (e.status === 401) { redirect = `/login?next=${encodeURIComponent(raw)}`; return; }
+      view.innerHTML = `<div class="page">${errorBox(e.message)}<a class="btn btn-ghost" href="#/">Return to Home Page</a></div>`;
+    }
+  };
+  // A soft cross-fade between screens where the browser supports it; skipped entirely (not just muted by CSS)
+  // when the person asked for less motion, and never used to hide or delay anything - `paint()` runs the same either way.
+  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (document.startViewTransition && !reduceMotion) {
+    await document.startViewTransition(paint).finished.catch(() => {});
+  } else {
+    await paint();
   }
+  if (redirect) return go(redirect, { replace: true });
   if (id === renderId) window.scrollTo(0, 0);
 }
 
@@ -149,6 +161,11 @@ async function start() {
   P?.SplashScreen?.hide?.();
   P?.StatusBar?.setStyle?.({ style: 'DARK' }).catch?.(() => {});
   P?.StatusBar?.setBackgroundColor?.({ color: '#0B2545' }).catch?.(() => {});
+  // Offline support + "install this app" on the website. Skip inside the native iOS/Android wrapper,
+  // which has no use for it and ships its own install story.
+  if (!window.Capacitor && 'serviceWorker' in navigator) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  }
 }
 
 start();
