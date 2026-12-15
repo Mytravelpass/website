@@ -437,6 +437,8 @@ const EXTRA_NOTE = {
   KP: 'Independent tourism is not possible; entry is only through a small number of approved tour operators running escorted group itineraries, and availability for Pakistani passport holders should be confirmed before any plan is made.',
   AM: 'Entry has historically depended on an invitation and case-by-case clearance rather than a standard tourist visa; our Visa Desk can advise on the current route.',
   LY: 'Admission is restricted and entry requirements are unusually strict; confirm current eligibility with the embassy before applying.',
+  JO: 'An e-Visa route exists but, for Pakistani passport holders, is generally only available to applicants already holding a qualifying visa or residence permit from the US, Canada, the UK, a Schengen country, Australia, Japan or South Korea; without one of these, the ordinary embassy visa route applies.',
+  OM: 'Oman and Pakistan signed a visa exemption agreement in October 2026, but it covers only diplomatic, special, service and official passports — ordinary tourist passport holders still need a full visa.',
 };
 
 const CAT_LABEL = { free: 'Visa-Free Entry', voa: 'Visa on Arrival', evisa: 'Tourist eVisa', required: 'Tourist Visa' };
