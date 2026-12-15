@@ -2233,7 +2233,7 @@ body { background: var(--page); color: var(--night); }
 .topnav a:hover, .topnav a.active { background: var(--sky-soft); color: var(--night); }
 
 /* actions */
-.btn-primary { background: linear-gradient(180deg, #EC5534 0%, var(--coral) 100%); border-color: var(--coral); box-shadow: 0 10px 24px -12px rgba(229, 71, 42, .75); }
+.btn-primary { background: linear-gradient(180deg, var(--accent) 0%, var(--accent-press) 100%); border-color: var(--coral); box-shadow: 0 10px 24px -12px rgba(229, 71, 42, .75); } /* was a lighter coral gradient: white button text only hit ~3.5-4:1, below WCAG AA's 4.5:1. var(--accent)/var(--accent-press) were already chosen elsewhere to pass AA for white text. */
 .btn-ghost { background: var(--sky-soft); color: var(--night); }
 .btn-ghost:hover { background: #DCE9F9; }
 a { color: var(--coral-ink); }
