@@ -15,6 +15,8 @@ const TOPICS = [
     ['Do I need a visa before I make a tour?', 'Yes. A tour abroad can be booked once every traveller holds a valid visa for the dates. If you do not have it yet, apply in the Visa section first, then make your tour.'],
     ['Who decides on my visa?', 'Visa decisions, government fees and processing times are set solely by the embassy or issuing authority. We prepare and submit your application; we cannot influence the decision.'],
     ['Are visa fees refundable?', 'Visa fees are not refundable once the application has been submitted to the embassy or issuing authority.'],
+    ['Will I need Protector of Emigrants clearance?', 'No, not for the tourist and family-visit visas offered here. "Protector" clearance is a separate requirement under Pakistani law that applies to employment (work) visas only. If your trip is for work rather than tourism, check with the Protector of Emigrants before travelling.'],
+    ['What does FIA check before I leave Pakistan?', 'FIA, passport and Protector of Emigrants staff now check departing passengers\' documents before immigration, for employment, tourism, Umrah and pilgrimage travel alike. Carry printed copies of your passport, visa, return ticket, hotel booking and proof of funds, and be ready to explain the purpose of your trip, even when your visa is already approved.'],
   ]],
   ['sparkle', 'Make Your Tour', [
     ['What is included in a tour?', 'Exactly what you choose: flights, hotels, excursions, a private guide and how you get around, plus travel insurance for tours abroad. Meals are not included.'],

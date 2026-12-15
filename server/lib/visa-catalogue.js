@@ -364,6 +364,7 @@ const GENERAL_NOTES = [
   'Scans must be in colour, clear and complete. Accepted formats: PDF, JPG or PNG, up to 8 MB per file.',
   'Documents not in English must be accompanied by a translation.',
   'Visa decisions rest solely with the embassy or immigration authority. Requirements may change without notice; our Visa Desk will advise if anything further is needed.',
+  'At the airport: FIA, passport and Protector of Emigrants staff now check departing passengers\' documents before immigration, for employment, tourism, Umrah and pilgrimage travel alike. Carry printed copies of your passport, visa, return ticket, hotel booking and proof of funds, and be ready to explain the purpose of your trip. "Protector" clearance itself is a separate requirement that applies to employment (work) visas, not to the tourist and family-visit visas listed here.',
 ];
 
 /* =================================================================================================
