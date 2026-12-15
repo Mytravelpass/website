@@ -59,15 +59,38 @@ export function toast(msg, kind = 'info') {
 
 // Bottom sheet / modal. Returns { el, close }.
 export function sheet(html, { onClose } = {}) {
+  const prevFocus = document.activeElement;
   const wrap = document.createElement('div');
   wrap.className = 'sheet-backdrop';
-  wrap.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><button class="sheet-close" aria-label="Close">×</button>${html}</div>`;
+  wrap.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" tabindex="-1"><button class="sheet-close" aria-label="Close">×</button>${html}</div>`;
   document.body.appendChild(wrap);
   document.body.classList.add('no-scroll');
-  requestAnimationFrame(() => wrap.classList.add('open'));
-  const close = () => { wrap.classList.remove('open'); document.body.classList.remove('no-scroll'); setTimeout(() => wrap.remove(), 250); onClose && onClose(); };
+  const panel = wrap.querySelector('.sheet');
+  requestAnimationFrame(() => { wrap.classList.add('open'); (panel.querySelector('[autofocus], input, select, textarea, button:not(.sheet-close)') || panel).focus({ preventScroll: true }); });
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    wrap.classList.remove('open');
+    document.body.classList.remove('no-scroll');
+    document.removeEventListener('keydown', onKey, true);
+    setTimeout(() => wrap.remove(), 250);
+    if (prevFocus && prevFocus.isConnected && prevFocus.focus) prevFocus.focus({ preventScroll: true });
+    onClose && onClose();
+  };
+  // Escape closes; Tab is kept inside the sheet while it's open (basic focus trap).
+  const onKey = (e) => {
+    if (e.key === 'Escape') { e.stopPropagation(); close(); return; }
+    if (e.key !== 'Tab') return;
+    const focusable = [...panel.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter((el) => !el.disabled && el.offsetParent !== null);
+    if (!focusable.length) return;
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  };
+  document.addEventListener('keydown', onKey, true);
   wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.classList.contains('sheet-close')) close(); });
-  return { el: wrap.querySelector('.sheet'), close };
+  return { el: panel, close };
 }
 
 export function confirmSheet(message, { ok = 'Confirm', danger = false } = {}) {
