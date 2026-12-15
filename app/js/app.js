@@ -33,7 +33,7 @@ const routes = [
   ['/insurance/buy', insurance.buy, 'insurance'],
   ['/policy/:ref', insurance.policy, 'trips'],
   ['/requirements', requirements.page, 'requirements'],
-  ['/help', help.page, 'requirements'],
+  ['/help', help.page, 'help'],
   ['/visa', visa.list, 'visa'],
   ['/visa/:id', visa.detail, 'visa'],
   ['/visa/:id/apply', visa.apply, 'visa'],
