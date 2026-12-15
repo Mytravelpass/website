@@ -18,7 +18,7 @@ const PUBLIC = process.argv.includes('--public');
 // Screens shown on the public website (everything else in app/js/app.js must be in the removed list in enquiryMode)
 const PUBLIC_ROUTES = ['/', '/flights', '/flight/:id', '/hotels', '/hotels/results', '/hotel/:id', '/hotel-rate/:id',
   '/packages', '/packages/build', '/package/:id', '/insurance', '/insurance/buy', '/requirements', '/help', '/visa', '/visa/:id', '/visa/:id/apply',
-  '/things-to-do', '/getting-around', '/transport', '/tickets', '/tickets/book', '/excursions', '/attractions', '/events', '/car-rental', '/airport-transfers', '/bus', '/international-bus', '/rail', '/ferry', '/esim',
+  '/things-to-do', '/getting-around', '/transport', '/tickets', '/tickets/book', '/excursions', '/attractions', '/cruises', '/events', '/car-rental', '/airport-transfers', '/bus', '/international-bus', '/rail', '/ferry', '/esim',
   '/news', '/careers', '/careers/:id'];
 const OUT = path.resolve(ROOT, process.argv.slice(2).find((a) => !a.startsWith('--')) || (PUBLIC ? 'dist-site' : 'dist-demo'));
 fs.rmSync(OUT, { recursive: true, force: true });

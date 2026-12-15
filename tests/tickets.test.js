@@ -21,7 +21,7 @@ test('Every ticket category has products, a unique path and an icon that exists'
   }
   for (const p of TRANSPORT_PRODUCTS) {
     assert.ok(TRANSPORT_CATEGORIES.some((c) => c.key === p.category), `${p.name}: unknown category ${p.category}`);
-    assert.ok(['person', 'vehicle', 'vehicle_day'].includes(p.unit), `${p.name}: unknown unit ${p.unit}`);
+    assert.ok(['person', 'vehicle', 'vehicle_day', 'cabin'].includes(p.unit), `${p.name}: unknown unit ${p.unit}`);
     assert.ok(p.priceAdult > 0, `${p.name}: no price`);
   }
 });
@@ -44,6 +44,18 @@ test('Ticket prices: per adult and child, per vehicle, per vehicle per day', () 
   const car = { unit: 'vehicle_day', priceAdult: 9000, priceChild: 0 };
   assert.strictEqual(ticketQuote(car, { quantity: 1, days: 3 }).total, 27000);
   assert.strictEqual(ticketQuote(car, { quantity: 0, days: 0 }).total, 9000); // at least one vehicle for one day
+  const cruise = TRANSPORT_PRODUCTS.find((p) => p.category === 'cruise');
+  const balcony = cruise.details.cabins.findIndex((c) => c.type === 'Balcony');
+  assert.strictEqual(ticketQuote(cruise, { cabin: balcony, quantity: 2, adult: 4 }).total, cruise.details.cabins[balcony].price * 2);
+  assert.strictEqual(cruise.priceAdult, Math.min(...cruise.details.cabins.map((c) => c.price)), 'the "from" price is the cheapest cabin');
+});
+
+test('Every cruise has ports, nights, cabin types and a visa notice', () => {
+  for (const p of TRANSPORT_PRODUCTS.filter((x) => x.category === 'cruise')) {
+    assert.ok(p.details.nights > 0 && p.details.ports.length >= 3, `${p.name}: itinerary`);
+    assert.ok(p.details.cabins.length && p.details.cabins.every((c) => c.price > 0 && c.guests > 0), `${p.name}: cabins`);
+    assert.match(p.notes, /visa/i, `${p.name}: visa notice`);
+  }
 });
 
 test('Careers postings are complete', () => {

@@ -70,14 +70,14 @@ function seed() {
     });
   }
   // Tickets catalogue: products missing from the database are added (existing ones, and staff edits, are kept)
-  if ((getSetting('transportCatalogueVersion', 0) || 0) < 2) {
+  if ((getSetting('transportCatalogueVersion', 0) || 0) < 3) {
     TRANSPORT_PRODUCTS.forEach((p, i) => {
       if (one('SELECT id FROM transport_products WHERE category = ? AND name = ?', p.category, p.name)) return;
-      run(`INSERT INTO transport_products(category, name, operator, origin, destination, class_label, duration, frequency, price_adult, price_child, unit, currency, description, notes, sort)
-           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        p.category, p.name, p.operator, p.origin, p.destination, p.classLabel, p.duration, p.frequency, p.priceAdult, p.priceChild, p.unit, config.currency, p.description, p.notes, i);
+      run(`INSERT INTO transport_products(category, name, operator, origin, destination, class_label, duration, frequency, price_adult, price_child, unit, details, currency, description, notes, sort)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        p.category, p.name, p.operator, p.origin, p.destination, p.classLabel, p.duration, p.frequency, p.priceAdult, p.priceChild, p.unit, json(p.details), config.currency, p.description, p.notes, i);
     });
-    setSetting('transportCatalogueVersion', 2);
+    setSetting('transportCatalogueVersion', 3);
   }
   if (!one('SELECT id FROM job_postings LIMIT 1')) {
     JOB_POSTINGS.forEach(([title, department, location, employmentType, summary, description, requirements], i) => {

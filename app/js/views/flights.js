@@ -103,11 +103,11 @@ export async function home(view, _p, q) {
       <div class="services-grid">
         <a class="service" href="#/excursions"><span class="fi">${icon('compass')}</span><strong>Excursions</strong><small>Day trips, guided walks and activities</small></a>
         <a class="service" href="#/attractions"><span class="fi">${icon('star')}</span><strong>Attractions</strong><small>Landmarks, museums and theme parks</small></a>
+        <a class="service" href="#/cruises"><span class="fi">${icon('cruise')}</span><strong>Cruises</strong><small>Multi-night cruises, cabin of your choice</small></a>
         <a class="service" href="#/events"><span class="fi">${icon('ticket')}</span><strong>Events</strong><small>Matches, concerts and festivals</small></a>
         <a class="service" href="#/car-rental"><span class="fi">${icon('car')}</span><strong>Car Rental</strong><small>With a driver or self-drive, per day</small></a>
         <a class="service" href="#/airport-transfers"><span class="fi">${icon('plane')}</span><strong>Airport Transfers</strong><small>Private car between airport and hotel</small></a>
-        <a class="service" href="#/bus"><span class="fi">${icon('bus')}</span><strong>Bus Tickets</strong><small>Intercity coaches across Pakistan</small></a>
-        <a class="service" href="#/international-bus"><span class="fi">${icon('bus')}</span><strong>International Bus</strong><small>Cross-border coach routes</small></a>
+        <a class="service" href="#/bus"><span class="fi">${icon('bus')}</span><strong>Bus Tickets</strong><small>Intercity and cross-border coaches</small></a>
         <a class="service" href="#/rail"><span class="fi">${icon('train')}</span><strong>Rail</strong><small>Intercity and high-speed trains</small></a>
         <a class="service" href="#/ferry"><span class="fi">${icon('ship')}</span><strong>Ferry</strong><small>Island and coastal crossings</small></a>
         <a class="service" href="#/esim"><span class="fi">${icon('sim')}</span><strong>Travel eSIM</strong><small>Mobile data before you land</small></a>

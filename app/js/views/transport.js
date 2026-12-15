@@ -1,6 +1,6 @@
-// Things to Do (excursions, attractions, events) and Transport (car rental, airport transfers, domestic and
+// Things to Do (excursions, attractions, cruises, events) and Getting Around (car rental, airport transfers, domestic and
 // international bus, rail, ferry, eSIM). Each category is its own page (#/car-rental, #/rail, ...) on one shared screen;
-// #/things-to-do and #/transport open the section on its first (or last used) category.
+// #/things-to-do and #/getting-around open the section on its first (or last used) category.
 import { icon } from '../icons.js';
 import { api, state } from '../api.js';
 import { $, $$, esc, money, date, dateTime, todayISO, toast, sheet, busy, loading, empty, errorBox, badge, crumbs, progress } from '../ui.js';
@@ -13,20 +13,22 @@ async function categories() {
   return CATS;
 }
 // which section a category belongs to (used by My Bookings without a server call)
-export const sectionOf = (category) => (['excursion', 'attraction', 'event'].includes(category) ? 'Things to Do' : 'Getting Around');
+export const sectionOf = (category) => (['excursion', 'attraction', 'cruise', 'event'].includes(category) ? 'Things to Do' : 'Getting Around');
 // how a category is priced (matches the products in server/lib/transport-catalogue.js)
-export const unitOf = (category) => (category === 'car_rental' ? 'vehicle_day' : category === 'airport_transfer' ? 'vehicle' : 'person');
+export const unitOf = (category) => ({ car_rental: 'vehicle_day', airport_transfer: 'vehicle', cruise: 'cabin' }[category] || 'person');
 const isVehicle = (unit) => unit === 'vehicle' || unit === 'vehicle_day';
 
 // Same arithmetic as ticketQuote() on the server, for showing totals while choosing
 export function quote(p, s) {
   const unit = p.unit || 'person';
   if (isVehicle(unit)) { const q = Math.max(1, s.quantity || 1), d = unit === 'vehicle_day' ? Math.max(1, s.days || 1) : 1; return p.priceAdult * q * d; }
+  if (unit === 'cabin') { const c = p.details?.cabins?.[s.cabin || 0]; return (c ? c.price : p.priceAdult) * Math.max(1, s.quantity || 1); }
   return (s.adult || 0) * p.priceAdult + (s.child || 0) * p.priceChild;
 }
 export function priceLabel(p) {
   if (p.unit === 'vehicle_day') return 'per vehicle per day';
   if (p.unit === 'vehicle') return 'per vehicle';
+  if (p.unit === 'cabin') return 'per cabin, whole cruise';
   if (p.category === 'esim') return 'per eSIM';
   return p.priceChild === p.priceAdult ? 'per person' : 'per adult';
 }
@@ -34,6 +36,7 @@ export function optionsText(o = {}, category) {
   if (o.unit === 'vehicle_day') return `${o.quantity} vehicle${o.quantity > 1 ? 's' : ''} · ${o.days} day${o.days > 1 ? 's' : ''}`;
   if (o.unit === 'vehicle') return `${o.quantity} vehicle${o.quantity > 1 ? 's' : ''}`;
   const n = (o.adult || 0) + (o.child || 0);
+  if (o.unit === 'cabin') return `${o.quantity} ${o.cabinType ? o.cabinType + ' ' : ''}cabin${o.quantity > 1 ? 's' : ''} · ${n} guest${n > 1 ? 's' : ''}`;
   if (category === 'esim') return `${n} eSIM${n > 1 ? 's' : ''}`;
   return `${n} traveller${n > 1 ? 's' : ''}${o.child ? ` (${o.child} child${o.child > 1 ? 'ren' : ''})` : ''}`;
 }
@@ -45,6 +48,7 @@ const save = (s) => { try { sessionStorage.setItem(KEY, JSON.stringify(s)); } ca
 function countText(s) {
   const unit = unitOf(s.category);
   if (isVehicle(unit)) return optionsText({ unit, quantity: s.quantity, days: s.days });
+  if (unit === 'cabin') return optionsText({ unit, quantity: s.quantity, adult: s.adult, child: s.child });
   return optionsText({ unit, adult: s.adult, child: s.child }, s.category);
 }
 
@@ -53,12 +57,13 @@ function productCard(p, s) {
   const total = quote(p, s);
   return `<div class="card plan-card">
     <div class="plan-head"><div><h3>${esc(p.name)}</h3><small>${esc(routeText(p))}${p.classLabel ? ` · ${esc(p.classLabel)}` : ''}</small></div>
-      <div class="plan-price"><strong>${money(p.priceAdult, p.currency)}</strong><small>${esc(priceLabel(p))}${p.unit === 'person' && p.priceChild !== p.priceAdult && p.priceChild > 0 ? ` · child ${money(p.priceChild, p.currency)}` : ''}</small></div></div>
+      <div class="plan-price">${p.unit === 'cabin' ? '<small>from</small>' : ''}<strong>${money(p.priceAdult, p.currency)}</strong><small>${esc(priceLabel(p))}${p.unit === 'person' && p.priceChild !== p.priceAdult && p.priceChild > 0 ? ` · child ${money(p.priceChild, p.currency)}` : ''}</small></div></div>
     <p class="plan-cover">${icon('clock', 'sm')}<span>${esc([p.duration, p.frequency].filter(Boolean).join(' · '))}</span></p>
+    ${p.details?.ports ? `<p class="plan-cover cruise-ports">${icon('pin', 'sm')}<span>${esc(p.details.ports.join(' → '))}</span></p>` : ''}
     ${p.description ? `<p class="muted small">${esc(p.description)}</p>` : ''}
     ${p.notes ? `<div class="alert alert-warn">${esc(p.notes)}</div>` : ''}
     <div class="plan-foot"><small class="muted">${esc(p.operator || '')}</small>
-      <span class="plan-total"><small class="muted">${esc(countText(s))}: </small><strong>${money(total, p.currency)}</strong></span>
+      <span class="plan-total"><small class="muted">${esc(countText(s))}: </small>${p.unit === 'cabin' ? '<small class="muted">from </small>' : ''}<strong>${money(total, p.currency)}</strong></span>
       <a class="btn btn-primary" href="#/tickets/book?${q}">Book</a></div>
   </div>`;
 }
@@ -91,9 +96,9 @@ export async function home(view, _p, query) {
         ${cat.search === 'route'
           ? `<label class="field"><small>From</small><input name="from" value="${esc(s.from)}" placeholder="Any city"></label>
              <label class="field"><small>To</small><input name="to" value="${esc(s.to)}" placeholder="Any city"></label>`
-          : `<label class="field"><small>${cat.key === 'esim' ? 'Country' : 'City'}</small><input name="city" value="${esc(s.city)}" placeholder="${cat.key === 'esim' ? 'Any country' : 'Any city'}"></label>`}
+          : `<label class="field"><small>${esc(cat.searchLabel || (cat.key === 'esim' ? 'Country' : 'City'))}</small><input name="city" value="${esc(s.city)}" placeholder="${cat.key === 'esim' ? 'Any country' : cat.key === 'cruise' ? 'Any port' : 'Any city'}"></label>`}
         <label class="field"><small>${esc(cat.dateLabel)}</small><input type="date" name="travelDate" value="${s.travelDate}" min="${todayISO()}" required></label>
-        <button type="button" class="field-btn pax-btn" data-count><small>${isVehicle(unit) ? (unit === 'vehicle_day' ? 'Vehicles and Days' : 'Vehicles') : cat.key === 'esim' ? 'eSIMs' : 'Travellers'}</small><span id="count-label"></span></button>
+        <button type="button" class="field-btn pax-btn" data-count><small>${isVehicle(unit) ? (unit === 'vehicle_day' ? 'Vehicles and Days' : 'Vehicles') : unit === 'cabin' ? 'Cabins and Guests' : cat.key === 'esim' ? 'eSIMs' : 'Travellers'}</small><span id="count-label"></span></button>
         <button class="btn btn-primary btn-lg search-go" type="submit">${icon('search')}<span>Search</span></button>
       </div>
     </form>
@@ -125,9 +130,10 @@ function countSheet(s, unit, cat, onDone) {
   const row = (k, lab, hint = '') => `<div class="stepper-row"><div><strong>${lab}</strong>${hint ? `<small>${hint}</small>` : ''}</div><div class="stepper"><button type="button" data-dec="${k}" aria-label="Fewer ${lab}">−</button><span data-val="${k}">${s[k]}</span><button type="button" data-inc="${k}" aria-label="More ${lab}">+</button></div></div>`;
   const rows = isVehicle(unit)
     ? row('quantity', 'Vehicles', 'Check the passenger limit on each vehicle') + (unit === 'vehicle_day' ? row('days', 'Days') : '')
+    : unit === 'cabin' ? row('quantity', 'Cabins', 'Most cabins sleep 2; balconies 3, suites 4') + row('adult', 'Adults', 'Aged 12 and over') + row('child', 'Children', 'Aged 2 to 11')
     : cat.key === 'esim' ? row('adult', 'eSIMs', 'One for each phone') : row('adult', 'Adults', 'Aged 12 and over') + row('child', 'Children', 'Aged 2 to 11');
   const max = { adult: 9, child: 8, quantity: 5, days: 30 };
-  const sh = sheet(`<h3>${isVehicle(unit) ? 'Vehicles' : cat.key === 'esim' ? 'eSIMs' : 'Travellers'}</h3>${rows}<button class="btn btn-primary block mt" data-done>Confirm</button>`, { onClose: onDone });
+  const sh = sheet(`<h3>${isVehicle(unit) ? 'Vehicles' : unit === 'cabin' ? 'Cabins and Guests' : cat.key === 'esim' ? 'eSIMs' : 'Travellers'}</h3>${rows}<button class="btn btn-primary block mt" data-done>Confirm</button>`, { onClose: onDone });
   sh.el.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return;
     const k = t.dataset.inc || t.dataset.dec;
@@ -135,7 +141,7 @@ function countSheet(s, unit, cat, onDone) {
       const next = s[k] + (t.dataset.inc ? 1 : -1);
       const min = k === 'child' ? 0 : 1;
       if (next < min) return;
-      if (next > max[k] || (['adult', 'child'].includes(k) && t.dataset.inc && s.adult + s.child >= 9)) return toast(k === 'days' ? 'Car rental can be booked for up to 30 days.' : k === 'quantity' ? 'Up to five (5) vehicles can be booked at a time.' : 'Up to nine (9) can be booked at a time.');
+      if (next > max[k] || (['adult', 'child'].includes(k) && t.dataset.inc && s.adult + s.child >= 9)) return toast(k === 'days' ? 'Car rental can be booked for up to 30 days.' : k === 'quantity' ? `Up to five (5) ${unit === 'cabin' ? 'cabins' : 'vehicles'} can be booked at a time.` : 'Up to nine (9) can be booked at a time.');
       s[k] = next;
       $$('[data-val]', sh.el).forEach((v) => { v.textContent = s[v.dataset.val]; });
     }
@@ -162,9 +168,13 @@ export async function book(view, _p, params) {
   const vehicle = isVehicle(p.unit);
   const s = { adult: int('adult', 1, 1, 9), child: int('child', 0, 0, 8), quantity: int('quantity', 1, 1, 5), days: int('days', 1, 1, 30) };
   if (!vehicle && s.adult + s.child > 9) s.child = 9 - s.adult;
+  // cruises: start on the lowest-priced cabin type that sleeps everyone in the chosen number of cabins
+  const cabins = p.details?.cabins || [];
+  const guests = s.adult + s.child;
+  if (p.unit === 'cabin') { const fit = cabins.findIndex((c) => c.guests * s.quantity >= guests); s.cabin = fit >= 0 ? fit : cabins.length - 1; }
   const total = quote(p, s);
   const people = vehicle ? [{ type: 'adult', label: 'Lead Passenger' }]
-    : Array.from({ length: s.adult + s.child }, (_, i) => ({ type: i < s.adult ? 'adult' : 'child', label: p.category === 'esim' ? `eSIM ${i + 1} · Holder` : `Traveller ${i + 1}${i >= s.adult ? ' · Child' : ''}` }));
+    : Array.from({ length: s.adult + s.child }, (_, i) => ({ type: i < s.adult ? 'adult' : 'child', label: p.category === 'esim' ? `eSIM ${i + 1} · Holder` : `${p.unit === 'cabin' ? 'Guest' : 'Traveller'} ${i + 1}${i >= s.adult ? ' · Child' : ''}` }));
   const draftKey = DRAFT(params.toString());
   let dr = {};
   try { dr = JSON.parse(sessionStorage.getItem(draftKey)) || {}; } catch {}
@@ -179,11 +189,16 @@ export async function book(view, _p, params) {
       <div class="kv"><span>${p.origin === p.destination ? 'Location' : 'Route'}</span><span>${esc(routeText(p))}</span></div>
       ${p.classLabel ? `<div class="kv"><span>Type</span><span>${esc(p.classLabel)}</span></div>` : ''}
       <div class="kv"><span>${esc(cat.dateLabel)}</span><span>${date(travelDate, { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
-      <div class="kv"><span>Booking For</span><span>${esc(optionsText({ unit: p.unit, ...s }, p.category))}</span></div>
-      <div class="kv"><span>Price</span><span>${money(p.priceAdult, p.currency)} ${esc(priceLabel(p))}</span></div>
+      ${p.details?.ports ? `<div class="kv"><span>Itinerary</span><span>${esc(p.details.ports.join(' → '))}</span></div>` : ''}
+      <div class="kv"><span>Booking For</span><span id="booking-for">${esc(optionsText({ unit: p.unit, ...s, cabinType: cabins[s.cabin]?.type }, p.category))}</span></div>
+      ${p.unit === 'cabin' ? '' : `<div class="kv"><span>Price</span><span>${money(p.priceAdult, p.currency)} ${esc(priceLabel(p))}</span></div>`}
       ${p.notes ? `<div class="alert alert-warn mt">${esc(p.notes)}</div>` : ''}
     </div>
     <form id="t-form" novalidate>
+      ${p.unit === 'cabin' ? `<fieldset class="card"><legend>Cabin Type</legend><p class="hint">Price per cabin for the whole ${esc(String(p.details.nights))}-night cruise. ${s.quantity > 1 ? `You are booking ${s.quantity} cabins.` : ''}</p>
+        ${cabins.map((c, i) => `<label class="card method cabin-opt"><input type="radio" name="cabin" value="${i}" ${i === s.cabin ? 'checked' : ''} ${c.guests * s.quantity < guests ? 'disabled' : ''}>
+          <div><strong>${esc(c.type)}</strong><small>${esc(c.note)} · sleeps up to ${c.guests}${c.guests * s.quantity < guests ? ' (too small for your group)' : ''}</small></div><span class="price">${money(c.price, p.currency)}</span></label>`).join('')}
+      </fieldset>` : ''}
       ${people.map((x, i) => { const t = dr.travellers?.[i] || {}; return `<fieldset class="card trav" data-type="${x.type}"><legend>${esc(x.label)}</legend>
         <p class="hint">${p.category === 'esim' ? 'The name of the person who will use this eSIM.' : 'Enter names exactly as they appear in the passport or CNIC.'}</p>
         <div class="grid-2"><label class="field"><small>Given Name(s)</small><input name="firstName" value="${esc(t.firstName)}" required></label>
@@ -194,7 +209,7 @@ export async function book(view, _p, params) {
         <div class="grid-2"><label class="field"><small>Email Address</small><input type="email" name="c_email" value="${esc(c.email || u?.email || '')}" autocomplete="email" required></label>
         <label class="field"><small>Mobile Number</small><input type="tel" name="c_phone" value="${esc(c.phone || u?.phone || '')}" autocomplete="tel" placeholder="+92 300 1234567" required></label></div>
       </fieldset>
-      <div class="paybar"><div><small>Total Amount</small><strong>${money(total, p.currency)}</strong></div>
+      <div class="paybar"><div><small>Total Amount</small><strong id="t-total">${money(total, p.currency)}</strong></div>
         <button class="btn btn-primary btn-lg" type="submit">${state.user ? 'Proceed to Payment' : 'Log In to Continue'}</button></div>
     </form></div>`;
 
@@ -204,6 +219,12 @@ export async function book(view, _p, params) {
     contact: { name: form.c_name.value.trim(), email: form.c_email.value.trim(), phone: form.c_phone.value.trim() },
   });
   form.addEventListener('input', () => { try { sessionStorage.setItem(draftKey, JSON.stringify(collect())); } catch {} });
+  form.addEventListener('change', (e) => {
+    if (e.target.name !== 'cabin') return;
+    s.cabin = Number(e.target.value);
+    $('#t-total', view).textContent = money(quote(p, s), p.currency);
+    $('#booking-for', view).textContent = optionsText({ unit: p.unit, ...s, cabinType: cabins[s.cabin]?.type }, p.category);
+  });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const data = collect();
@@ -213,7 +234,7 @@ export async function book(view, _p, params) {
     if (missing) { missing.focus(); return toast('Please complete all mandatory fields.', 'error'); }
     await busy(e.submitter, async () => {
       try {
-        const { booking } = await api('/api/transport/bookings', { method: 'POST', body: { productId, travelDate, quantity: s.quantity, days: s.days, ...data } });
+        const { booking } = await api('/api/transport/bookings', { method: 'POST', body: { productId, travelDate, quantity: s.quantity, days: s.days, cabin: s.cabin, ...data } });
         try { sessionStorage.removeItem(draftKey); } catch {}
         toast('Booking received. Payment is required to confirm it.', 'success');
         go(`/pay/transport/${booking.ref}`, { replace: true });
@@ -242,11 +263,12 @@ export async function booking(view, { ref }) {
     <div class="card"><h4>${esc(t.product.name)}</h4>
       <div class="kv"><span>${t.product.origin === t.product.destination ? 'Location' : 'Route'}</span><span>${esc(routeText(t.product))}</span></div>
       <div class="kv"><span>${esc(cat.dateLabel)}</span><span>${longDate(t.travelDate)}</span></div>
+      ${t.product.ports ? `<div class="kv"><span>Itinerary</span><span>${esc(t.product.ports.join(' → '))}</span></div>` : ''}
       <div class="kv"><span>Booking For</span><span>${esc(optionsText(t.options, t.product.category))}</span></div>
       ${t.product.operator ? `<div class="kv"><span>Operator</span><span>${esc(t.product.operator)}</span></div>` : ''}
       ${t.product.notes ? `<div class="alert alert-warn mt">${esc(t.product.notes)}</div>` : ''}
     </div>
-    <div class="card"><h4>${isVehicle(t.options?.unit) ? 'Lead Passenger' : 'Travellers'}</h4>${t.travellers.map((x) => `<div class="kv"><span>${esc(x.firstName)} ${esc(x.lastName)}</span><span class="muted">${x.type === 'child' ? 'Child' : isVehicle(t.options?.unit) ? '' : 'Adult'}</span></div>`).join('')}</div>
+    <div class="card"><h4>${isVehicle(t.options?.unit) ? 'Lead Passenger' : t.options?.unit === 'cabin' ? 'Guests' : 'Travellers'}</h4>${t.travellers.map((x) => `<div class="kv"><span>${esc(x.firstName)} ${esc(x.lastName)}</span><span class="muted">${x.type === 'child' ? 'Child' : isVehicle(t.options?.unit) ? '' : 'Adult'}</span></div>`).join('')}</div>
     <div class="card"><h4>Payment Details</h4><div class="kv total"><span>Total Amount</span><span>${money(t.amount, t.currency)}</span></div></div>
     ${t.status === 'pending_payment' ? '<button class="link danger block-center" id="cancel-t">Withdraw Booking</button>' : ''}
     ${t.status === 'pending_payment' ? `<div class="paybar"><div><small>Amount Payable</small><strong>${money(t.amount, t.currency)}</strong></div><a class="btn btn-primary btn-lg" href="#/pay/transport/${t.ref}">Make Payment</a></div>` : ''}

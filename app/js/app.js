@@ -36,7 +36,7 @@ const routes = [
   ['/insurance/buy', insurance.buy, 'insurance'],
   ['/policy/:ref', insurance.policy, 'trips'],
   // Things to Do and Getting Around, each category on its own page (paths match server/lib/transport-catalogue.js)
-  ...['/things-to-do', '/tickets', '/excursions', '/attractions', '/events'].map((p) => [p, transport.home, 'activities']),
+  ...['/things-to-do', '/tickets', '/excursions', '/attractions', '/cruises', '/events'].map((p) => [p, transport.home, 'activities']),
   ...['/getting-around', '/transport', '/car-rental', '/airport-transfers', '/bus', '/international-bus', '/rail', '/ferry', '/esim'].map((p) => [p, transport.home, 'transport']),
   ['/tickets/book', transport.book, 'activities'],
   ['/ticket-booking/:ref', transport.booking, 'trips'],

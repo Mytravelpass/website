@@ -2553,3 +2553,7 @@ figure.visa-img.is-photo { aspect-ratio: auto; min-height: 150px; }
 .news-tabs .chips { margin-bottom: 0; }
 .news-tabs .chip { display: inline-flex; align-items: center; gap: 6px; }
 .news-tabs .chip .ic { width: 16px; height: 16px; }
+.cabin-opt { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.cabin-opt .price { font-weight: 700; color: var(--night); white-space: nowrap; }
+.cabin-opt:has(input:disabled) { opacity: .55; }
+.cruise-ports span { font-weight: 500; }

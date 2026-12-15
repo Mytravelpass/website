@@ -8,6 +8,8 @@
 //   person       priceAdult per adult, priceChild per child
 //   vehicle      priceAdult per vehicle (airport transfers)
 //   vehicle_day  priceAdult per vehicle per day (car rental)
+//   cabin        price of the chosen cabin type (details.cabins) per cabin, for the whole cruise;
+//                priceAdult is the lowest cabin price ("from"). details also holds nights and ports.
 
 // The two sections they are shown in (the names travel websites use internationally)
 const TICKET_GROUPS = [
@@ -18,6 +20,7 @@ const TICKET_GROUPS = [
 const TRANSPORT_CATEGORIES = [
   { key: 'excursion', group: 'activities', label: 'Excursions', path: '/excursions', icon: 'compass', search: 'city', dateLabel: 'Date', title: 'Excursions and Day Trips', note: 'Guided walks, day trips and activities, bookable without a flight or hotel.' },
   { key: 'attraction', group: 'activities', label: 'Attractions', path: '/attractions', icon: 'star', search: 'city', dateLabel: 'Visit Date', title: 'Attraction Tickets', note: 'Entry tickets for landmarks, museums, observation decks and theme parks.' },
+  { key: 'cruise', group: 'activities', label: 'Cruises', path: '/cruises', icon: 'cruise', search: 'city', searchLabel: 'Departure Port', dateLabel: 'Sailing Date', title: 'Cruises', note: 'Multi-night cruises with your choice of cabin, priced per cabin for the whole voyage.' },
   { key: 'event', group: 'activities', label: 'Events', path: '/events', icon: 'ticket', search: 'city', dateLabel: 'Event Date', title: 'Event Tickets', note: 'Tickets for matches, concerts, festivals and cultural evenings.' },
   { key: 'car_rental', group: 'transport', label: 'Car Rental', path: '/car-rental', icon: 'car', search: 'city', dateLabel: 'Pick-up Date', title: 'Car Rental', note: 'Cars with a driver, or self-drive, priced per day.' },
   { key: 'airport_transfer', group: 'transport', label: 'Airport Transfers', path: '/airport-transfers', icon: 'plane', search: 'city', dateLabel: 'Transfer Date', title: 'Airport Transfers', note: 'Private transfers between the airport and your hotel, priced per vehicle.' },
@@ -30,8 +33,19 @@ const TRANSPORT_CATEGORIES = [
 
 const SAMPLE_EVENT = 'Sample listing: dates, venues and seating are confirmed when booking opens.';
 const VISA_IN = (c) => `A valid ${c} visa, held by every traveller before booking, is required. It is not arranged as part of this ticket.`;
-const P = (category, name, operator, origin, destination, classLabel, duration, frequency, priceAdult, priceChild, unit, description, notes) =>
-  ({ category, name, operator, origin, destination, classLabel, duration, frequency, priceAdult, priceChild, unit, description, notes: notes || null });
+const P = (category, name, operator, origin, destination, classLabel, duration, frequency, priceAdult, priceChild, unit, description, notes, details) =>
+  ({ category, name, operator, origin, destination, classLabel, duration, frequency, priceAdult, priceChild, unit, description, notes: notes || null, details: details || null });
+
+// Cruises: nights, the ports in order, and cabin types (price per cabin for the whole cruise; guests = most a cabin sleeps)
+const CABINS = (interior, oceanView, balcony, suite) => [
+  { type: 'Interior', price: interior, guests: 2, note: 'No window; the best value' },
+  { type: 'Ocean View', price: oceanView, guests: 2, note: 'A window onto the sea' },
+  { type: 'Balcony', price: balcony, guests: 3, note: 'A private balcony' },
+  { type: 'Suite', price: suite, guests: 4, note: 'More space, a large balcony and priority boarding' },
+];
+const CRUISE_VISAS = (countries) => `Every guest needs a visa (or visa-free entry) for each country the ship visits: ${countries}. Check these before booking; they are not arranged as part of the cruise.`;
+const cruise = (name, from, nights, months, ports, countries, cabins, description) =>
+  P('cruise', name, 'Partner cruise line', from, from, `${nights} nights, ${ports.length - 1} stops`, `${nights} nights`, months, cabins[0].price, 0, 'cabin', description, CRUISE_VISAS(countries), { nights, ports, cabins });
 
 const TRANSPORT_PRODUCTS = [
   // ---- Excursions ----
@@ -61,6 +75,18 @@ const TRANSPORT_PRODUCTS = [
     'Entry to the palace of the Ottoman sultans, including the main courtyards and treasury.'),
   P('attraction', 'Universal Studios Singapore, One-Day Pass', 'Attraction operator', 'Singapore', 'Singapore', 'One-day pass', 'Full day', 'Daily', 22000, 17000, 'person',
     'Full-day entry to the theme park on Sentosa Island.'),
+
+  // ---- Cruises (per cabin, whole voyage; sample itineraries and prices) ----
+  cruise('Arabian Gulf Cruise from Dubai', 'Dubai', 7, 'November to March', ['Dubai', 'Abu Dhabi', 'Sir Bani Yas Island', 'Doha', 'Bahrain', 'Dubai'], 'United Arab Emirates, Qatar and Bahrain',
+    CABINS(285000, 345000, 420000, 690000), 'A week in the Gulf: Abu Dhabi, a beach day on Sir Bani Yas Island, Doha and Bahrain, returning to Dubai. Meals on board are included.'),
+  cruise('Dubai, Muscat and Khasab Cruise', 'Dubai', 4, 'November to March', ['Dubai', 'Khasab', 'Muscat', 'Dubai'], 'United Arab Emirates and Oman',
+    CABINS(165000, 199000, 245000, 410000), 'A short cruise to the fjords of Musandam at Khasab and the old town of Muscat. Meals on board are included.'),
+  cruise('Western Mediterranean Cruise', 'Barcelona', 7, 'April to October', ['Barcelona', 'Marseille', 'Genoa', 'Rome (Civitavecchia)', 'Naples', 'Palma de Mallorca', 'Barcelona'], 'Spain, France and Italy (a multiple-entry Schengen visa)',
+    CABINS(390000, 465000, 560000, 920000), 'Barcelona, Marseille, Genoa, Rome, Naples and Mallorca in one week. Meals on board are included.'),
+  cruise('Greek Islands and Turkey Cruise', 'Istanbul', 4, 'April to October', ['Istanbul', 'Mykonos', 'Santorini', 'Kusadasi (Ephesus)', 'Istanbul'], 'Turkey and Greece (a Turkish visa and a multiple-entry Schengen visa)',
+    CABINS(230000, 279000, 340000, 560000), 'From Istanbul to Mykonos and Santorini, with a stop at Kusadasi for ancient Ephesus. Meals on board are included.'),
+  cruise('Singapore, Penang and Phuket Cruise', 'Singapore', 4, 'All year', ['Singapore', 'Penang', 'Phuket', 'Singapore'], 'Singapore, Malaysia and Thailand',
+    CABINS(150000, 185000, 230000, 395000), 'A short South-East Asia cruise to Penang and Phuket from Singapore. Meals on board are included.'),
 
   // ---- Event tickets ----
   P('event', 'Cricket Match, Enclosure Seat', 'Event organiser', 'Lahore', 'Lahore', 'Enclosure seating', 'Match day', 'As scheduled', 3000, 3000, 'person',
@@ -161,6 +187,14 @@ const TRANSPORT_PRODUCTS = [
 function ticketQuote(p, o) {
   const unit = p.unit || 'person';
   const whole = (v, d) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? n : d; };
+  if (unit === 'cabin') {
+    const cabins = (p.details && p.details.cabins) || [];
+    const i = Math.min(Math.max(0, whole(o.cabin, 0)), Math.max(0, cabins.length - 1));
+    const c = cabins[i] || { type: '', price: p.priceAdult, guests: 2 };
+    const quantity = Math.max(1, whole(o.quantity, 1));
+    const adult = Math.max(0, whole(o.adult, 0)), child = Math.max(0, whole(o.child, 0));
+    return { unit, quantity, days: 1, adult, child, cabin: i, cabinType: c.type, maxGuests: c.guests * quantity, total: c.price * quantity };
+  }
   if (unit === 'vehicle' || unit === 'vehicle_day') {
     const quantity = Math.max(1, whole(o.quantity, 1));
     const days = unit === 'vehicle_day' ? Math.max(1, whole(o.days, 1)) : 1;

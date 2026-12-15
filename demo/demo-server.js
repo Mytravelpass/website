@@ -595,10 +595,13 @@ on('POST', '/api/transport/bookings', (c) => {
   const list = (Array.isArray(b.travellers) ? b.travellers : []).slice(0, vehicle ? 1 : 9);
   if (!list.length) fail(400, vehicle ? 'Please enter the lead passenger’s name.' : 'Please provide the details of one to nine (9) travellers.');
   const travellers = list.map((x = {}, i) => { const n = vehicle ? 'Lead passenger' : `Traveller ${i + 1}`; return { firstName: req(x.firstName, `${n} given name(s)`), lastName: req(x.lastName, `${n} surname`), type: vehicle ? 'adult' : x.type === 'child' ? 'child' : 'adult' }; });
-  const q = ticketQuote(p, { adult: travellers.filter((t) => t.type === 'adult').length, child: travellers.filter((t) => t.type === 'child').length, quantity: Math.min(5, Number(b.quantity) || 1), days: Math.min(30, Number(b.days) || 1) });
+  const cabins = p.details?.cabins || [];
+  if (p.unit === 'cabin' && !cabins[Number(b.cabin)]) fail(400, 'Please choose a cabin type.');
+  const q = ticketQuote(p, { adult: travellers.filter((t) => t.type === 'adult').length, child: travellers.filter((t) => t.type === 'child').length, quantity: Math.min(5, Number(b.quantity) || 1), days: Math.min(30, Number(b.days) || 1), cabin: Number(b.cabin) || 0 });
+  if (p.unit === 'cabin' && travellers.length > q.maxGuests) fail(400, `A ${q.cabinType} cabin sleeps up to ${cabins[q.cabin].guests} guests. Add another cabin or choose a larger cabin.`);
   const t = { id: id(), ref: ref('TPT'), user_id: u.id, status: 'pending_payment', travel_date: b.travelDate, travellers, contact: contactOf(b.contact), amount: q.total, currency: 'PKR',
-    product: { id: p.id, category: p.category, name: p.name, operator: p.operator, origin: p.origin, destination: p.destination, classLabel: p.classLabel, duration: p.duration, unit: p.unit, notes: p.notes },
-    options: { unit: q.unit, adult: q.adult, child: q.child, quantity: q.quantity, days: q.days }, created_at: now(), updated_at: now() };
+    product: { id: p.id, category: p.category, name: p.name, operator: p.operator, origin: p.origin, destination: p.destination, classLabel: p.classLabel, duration: p.duration, unit: p.unit, notes: p.notes, ...(p.unit === 'cabin' ? { nights: p.details.nights, ports: p.details.ports } : {}) },
+    options: { unit: q.unit, adult: q.adult, child: q.child, quantity: q.quantity, days: q.days, ...(q.unit === 'cabin' ? { cabin: q.cabin, cabinType: q.cabinType } : {}) }, created_at: now(), updated_at: now() };
   db.transport.push(t); return { booking: tBooking(t) };
 });
 on('GET', '/api/transport/bookings', (c) => ({ bookings: db.transport.filter((t) => t.user_id === me(c).id).reverse().map(tBooking) }));

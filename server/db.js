@@ -269,7 +269,8 @@ CREATE TABLE IF NOT EXISTS transport_products (
   frequency TEXT,                                 -- e.g. Daily, Mon/Wed/Fri, Seasonal (Apr-Oct)
   price_adult REAL NOT NULL DEFAULT 0,
   price_child REAL NOT NULL DEFAULT 0,
-  unit TEXT NOT NULL DEFAULT 'person',            -- person | vehicle | vehicle_day (see lib/transport-catalogue.js)
+  unit TEXT NOT NULL DEFAULT 'person',            -- person | vehicle | vehicle_day | cabin (see lib/transport-catalogue.js)
+  details TEXT,                                   -- JSON, cruises: { nights, ports, cabins: [{ type, price, guests, note }] }
   currency TEXT NOT NULL DEFAULT 'PKR',
   description TEXT,
   notes TEXT,                                     -- e.g. passport/visa requirements for a cross-border route
@@ -365,6 +366,7 @@ addColumn('users', 'verify_expires', 'TEXT');                       // ISO times
 addColumn('users', 'birthdate', 'TEXT');                            // YYYY-MM-DD, optional, for birthday messages
 addColumn('transport_products', 'unit', "TEXT NOT NULL DEFAULT 'person'");
 addColumn('transport_bookings', 'options', 'TEXT');
+addColumn('transport_products', 'details', 'TEXT');
 
 function getSetting(key, def) {
   const r = one('SELECT value FROM settings WHERE key = ?', key);

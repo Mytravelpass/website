@@ -16,7 +16,7 @@ function productView(p) {
   return {
     id: p.id, category: p.category, name: p.name, operator: p.operator, origin: p.origin, destination: p.destination,
     classLabel: p.class_label, duration: p.duration, frequency: p.frequency, priceAdult: p.price_adult, priceChild: p.price_child,
-    unit: p.unit || 'person', currency: p.currency, description: p.description, notes: p.notes, active: !!p.active, sort: p.sort,
+    unit: p.unit || 'person', details: parse(p.details, null), currency: p.currency, description: p.description, notes: p.notes, active: !!p.active, sort: p.sort,
   };
 }
 
@@ -67,7 +67,15 @@ module.exports = (r) => {
       const type = vehicle ? 'adult' : TYPES.includes(x.type) ? x.type : fail(400, `${n}: please select adult or child.`);
       return { firstName, lastName, type };
     });
-    let quantity = 1, days = 1;
+    let quantity = 1, days = 1, cabin = 0;
+    if (product.unit === 'cabin') {
+      const cabins = product.details?.cabins || [];
+      cabin = Number(b.cabin ?? 0);
+      if (!Number.isInteger(cabin) || !cabins[cabin]) fail(400, 'Please choose a cabin type.');
+      quantity = Number(b.quantity ?? 1);
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 5) fail(400, 'Please choose between one and five (5) cabins.');
+      if (travellers.length > cabins[cabin].guests * quantity) fail(400, `A ${cabins[cabin].type} cabin sleeps up to ${cabins[cabin].guests} guests. Add another cabin or choose a larger cabin.`);
+    }
     if (vehicle) {
       quantity = Number(b.quantity ?? 1);
       if (!Number.isInteger(quantity) || quantity < 1 || quantity > 5) fail(400, 'Please choose between one and five (5) vehicles.');
@@ -77,7 +85,7 @@ module.exports = (r) => {
       }
     }
     const q = ticketQuote(product, {
-      adult: travellers.filter((t) => t.type === 'adult').length, child: travellers.filter((t) => t.type === 'child').length, quantity, days,
+      adult: travellers.filter((t) => t.type === 'adult').length, child: travellers.filter((t) => t.type === 'child').length, quantity, days, cabin,
     });
     if (!(q.total > 0)) fail(400, 'This ticket cannot be priced at the moment. Please choose another.');
     const c = b.contact || {};
@@ -85,10 +93,11 @@ module.exports = (r) => {
     if (!isEmail(contact.email)) fail(400, 'Please enter a valid contact email address.');
     const ref = makeRef('TPT');
     const snapshot = { id: product.id, category: product.category, name: product.name, operator: product.operator, origin: product.origin, destination: product.destination,
-      classLabel: product.classLabel, duration: product.duration, unit: product.unit, notes: product.notes };
+      classLabel: product.classLabel, duration: product.duration, unit: product.unit, notes: product.notes,
+      ...(product.unit === 'cabin' ? { nights: product.details?.nights, ports: product.details?.ports } : {}) };
     run(`INSERT INTO transport_bookings(ref, user_id, product_id, product, status, travel_date, travellers, options, contact, amount, currency) VALUES(?,?,?,?,?,?,?,?,?,?,?)`,
       ref, ctx.user.id, product.id, json(snapshot), 'pending_payment', b.travelDate, json(travellers),
-      json({ unit: q.unit, adult: q.adult, child: q.child, quantity: q.quantity, days: q.days }), json(contact), q.total, product.currency);
+      json({ unit: q.unit, adult: q.adult, child: q.child, quantity: q.quantity, days: q.days, ...(q.unit === 'cabin' ? { cabin: q.cabin, cabinType: q.cabinType } : {}) }), json(contact), q.total, product.currency);
     const created = bookingView(one('SELECT * FROM transport_bookings WHERE ref = ?', ref));
     notify(ctx.user, 'Booking Received', `Your booking ${ref} for ${product.name} on ${b.travelDate} has been received and is pending payment.`);
     emit('transport.created', { ...created, customer: { id: ctx.user.id, name: ctx.user.name, email: ctx.user.email } });
