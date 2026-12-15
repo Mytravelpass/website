@@ -6,7 +6,7 @@ import { go, needLogin } from '../nav.js';
 import { addRecent, getRecents, clearRecents } from '../recents.js';
 
 const SEARCH_KEY = 'tp_hsearch';
-const POPULAR = [['LON', 'London', 'United Kingdom'], ['NYC', 'New York', 'United States'], ['TOR', 'Toronto', 'Canada'], ['PAR', 'Paris', 'France'], ['IST', 'Istanbul', 'Turkey'], ['DXB', 'Dubai', 'United Arab Emirates'], ['MKK', 'Makkah', 'Saudi Arabia'], ['MED', 'Madinah', 'Saudi Arabia']];
+const POPULAR = [['LON', 'London', 'United Kingdom'], ['NYC', 'New York', 'United States'], ['TOR', 'Toronto', 'Canada'], ['PAR', 'Paris', 'France'], ['ROM', 'Rome', 'Italy'], ['BCN', 'Barcelona', 'Spain'], ['IST', 'Istanbul', 'Turkey'], ['DXB', 'Dubai', 'United Arab Emirates']];
 const cityCache = new Map();
 let lastSearch = null;
 let searchCtrl = null;
