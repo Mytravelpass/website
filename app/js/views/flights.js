@@ -12,7 +12,7 @@ let lastSearch = null; // { key, query, offers }
 let searchCtrl = null;   // lets a new search cancel the previous one
 const ROUTES = [
   ['KHI', 'Karachi', 'JFK', 'New York'], ['LHE', 'Lahore', 'LHR', 'London'], ['ISB', 'Islamabad', 'YYZ', 'Toronto'], ['KHI', 'Karachi', 'CDG', 'Paris'],
-  ['LHE', 'Lahore', 'YYZ', 'Toronto'], ['ISB', 'Islamabad', 'JFK', 'New York'], ['KHI', 'Karachi', 'FRA', 'Frankfurt'], ['MUX', 'Multan', 'DXB', 'Dubai'],
+  ['LHE', 'Lahore', 'FRA', 'Frankfurt'], ['ISB', 'Islamabad', 'LAX', 'Los Angeles'], ['KHI', 'Karachi', 'AMS', 'Amsterdam'], ['MUX', 'Multan', 'DXB', 'Dubai'],
 ];
 
 function savedSearch() {
