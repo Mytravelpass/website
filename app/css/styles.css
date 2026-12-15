@@ -397,7 +397,6 @@ a.offer:active { transform: scale(.99); }
 @media (min-width: 900px) { #list { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; } #list > p, #list > .empty { grid-column: 1 / -1; } }
 
 /* ---------- review ---------- */
-.itinerary h4 { color: var(--label); }
 .seg-row { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px; }
 .seg-times { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; font-variant-numeric: tabular-nums; }
 .seg-times .dot { flex: 1; width: 1.5px; background: var(--sep); margin: 4px 0 4px 18px; min-height: 22px; }
@@ -2569,3 +2568,38 @@ figure.visa-img.is-photo { aspect-ratio: auto; min-height: 150px; }
 @media (max-width: 480px) { .cabin-opt { grid-template-columns: auto minmax(0, 1fr); } .cabin-opt .price { grid-column: 2; text-align: left; font-size: 16px; } }
 .ticket-cats { position: relative; }
 @media (max-width: 480px) { .paybar { gap: 10px; } .paybar strong { font-size: 19px; white-space: nowrap; } .paybar .btn-lg { padding-left: 16px; padding-right: 16px; font-size: 15px; white-space: nowrap; flex: none; } }
+
+/* ---------- boarding pass: the itinerary review card (flights.js boardingPass()) ---------- */
+.boarding-pass { padding: 0; overflow: hidden; }
+.boarding-pass .bp-strip { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 20px; background: var(--night); color: #fff; }
+.boarding-pass .bp-airline { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13.5px; }
+.boarding-pass .bp-airline .air-mark { margin-right: 0; }
+.boarding-pass .bp-label { font-size: 12.5px; color: #C7D4E6; text-align: right; white-space: nowrap; }
+.boarding-pass .bp-main { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 22px 20px 4px; }
+.boarding-pass .bp-port { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.boarding-pass .bp-port strong { font-size: 28px; font-weight: 700; letter-spacing: .01em; color: var(--night); line-height: 1; }
+.boarding-pass .bp-port span { font-size: 15px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.boarding-pass .bp-port span sup { color: var(--coral-ink); font-weight: 700; margin-left: 1px; }
+.boarding-pass .bp-port.right { align-items: flex-end; text-align: right; }
+.boarding-pass .bp-route { display: flex; align-items: center; gap: 4px; color: var(--sky); padding: 0 2px; }
+.boarding-pass .bp-route .ic { width: 18px; height: 18px; flex: none; }
+.boarding-pass .bp-dash { width: 22px; height: 1.5px; flex: none; background: repeating-linear-gradient(90deg, var(--sky) 0 4px, transparent 4px 8px); }
+.boarding-pass .bp-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--sky); flex: none; }
+.boarding-pass .bp-sub { margin: 0; padding: 2px 20px 18px; font-size: 13px; color: var(--ink-2); text-align: center; }
+.boarding-pass .bp-cut { position: relative; height: 0; border-top: 2px dashed var(--hair-2); }
+.boarding-pass .bp-cut i { position: absolute; top: -11px; width: 22px; height: 22px; border-radius: 50%; background: var(--page, #F5F8FC); display: block; }
+.boarding-pass .bp-cut i:first-child { left: -11px; }
+.boarding-pass .bp-cut i:last-child { right: -11px; }
+.boarding-pass .bp-stub { display: grid; grid-template-columns: repeat(3, auto) 1fr; align-items: center; gap: 18px; padding: 16px 20px; }
+.boarding-pass .bp-stub > div small { display: block; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 2px; }
+.boarding-pass .bp-stub > div strong { font-size: 14.5px; color: var(--night); white-space: nowrap; }
+.boarding-pass .bp-barcode { justify-self: end; width: 72px; height: 26px; flex: none;
+  background: repeating-linear-gradient(90deg, var(--night) 0 2px, transparent 2px 4px, var(--night) 4px 5px, transparent 5px 9px, var(--night) 9px 10px, transparent 10px 13px);
+  opacity: .8; }
+.boarding-pass .bp-segs { padding: 2px 20px 18px; border-top: 1px solid var(--hair-2); margin-top: 2px; }
+.boarding-pass .bp-segs .seg-row { padding-top: 14px; }
+@media (max-width: 480px) {
+  .boarding-pass .bp-port strong { font-size: 22px; }
+  .boarding-pass .bp-stub { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 10px; }
+  .boarding-pass .bp-barcode { display: none; }
+}
