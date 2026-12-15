@@ -76,16 +76,18 @@ export async function page(view, _p, query) {
     </div>
   </section>
   <div class="page page-overlap help-page">
-    <div class="seg seg-tabs" role="tablist" aria-label="Section">
-      <button type="button" role="tab" data-tab="news" class="${tab === 'news' ? 'on' : ''}" aria-selected="${tab === 'news'}">Latest News</button>
-      <button type="button" role="tab" data-tab="guide" class="${tab === 'guide' ? 'on' : ''}" aria-selected="${tab === 'guide'}">Safe Travel Guide</button>
+    <div class="card search-card news-tabs">
+      <div class="chips" role="tablist" aria-label="Section">
+        <button type="button" role="tab" data-tab="news" class="chip ${tab === 'news' ? 'active' : ''}" aria-selected="${tab === 'news'}">${icon('news', 'sm')} Latest News</button>
+        <button type="button" role="tab" data-tab="guide" class="chip ${tab === 'guide' ? 'active' : ''}" aria-selected="${tab === 'guide'}">${icon('guide', 'sm')} Safe Travel Guide</button>
+      </div>
     </div>
     <div id="news-body"></div>
   </div>`;
   const body = $('#news-body', view);
   const show = (t) => {
     saveTab(t);
-    $$('[data-tab]', view).forEach((b) => { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); });
+    $$('[data-tab]', view).forEach((b) => { b.classList.toggle('active', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); });
     if (t === 'guide') drawGuide(body); else drawNews(body);
   };
   $$('[data-tab]', view).forEach((b) => { b.onclick = () => show(b.dataset.tab); });

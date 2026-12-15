@@ -2549,3 +2549,7 @@ figure.visa-img.is-photo { aspect-ratio: auto; min-height: 150px; }
 .plan-total { margin-left: auto; text-align: right; white-space: nowrap; }
 .plan-total strong { font-size: 15px; color: var(--night); }
 .news-item strong { display: block; margin: 6px 0 4px; line-height: 1.35; }
+.news-tabs { margin-bottom: 18px; }
+.news-tabs .chips { margin-bottom: 0; }
+.news-tabs .chip { display: inline-flex; align-items: center; gap: 6px; }
+.news-tabs .chip .ic { width: 16px; height: 16px; }
