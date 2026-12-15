@@ -1,9 +1,26 @@
 'use strict';
+const crypto = require('crypto');
 const { one, run } = require('../db');
 const { fail } = require('../lib/http');
 const A = require('../lib/auth');
 const { isEmail, str } = require('../lib/util');
 const config = require('../config');
+const { sendEmail } = require('../lib/notify');
+
+const CODE_TTL_MS = 15 * 60000; // 15 minutes
+
+function issueVerificationCode(userId) {
+  const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  const expires = new Date(Date.now() + CODE_TTL_MS).toISOString();
+  run('UPDATE users SET verify_code = ?, verify_expires = ? WHERE id = ?', code, expires, userId);
+  return code;
+}
+
+function sendVerificationEmail(user, code) {
+  sendEmail(user.email, `Verify your email — ${config.appName}`,
+    `Your verification code is ${code}. It expires in 15 minutes.\n\nIf you did not create an account with ${config.appName}, you can ignore this email.`)
+    .catch((e) => console.log('[notify] verification email error:', e.message));
+}
 
 const COOKIE = 'tp_session';
 function cookie(ctx, token, maxAge) {
@@ -25,9 +42,33 @@ module.exports = (r) => {
     const hash = await A.hashPassword(password);
     const { lastInsertRowid } = run('INSERT INTO users(name, email, phone, password_hash) VALUES(?,?,?,?)', name, email, phone, hash);
     const user = one('SELECT * FROM users WHERE id = ?', lastInsertRowid);
+    sendVerificationEmail(user, issueVerificationCode(user.id));
     const token = A.createToken(user);
     cookie(ctx, token, config.sessionDays * 86400);
     return { user: A.publicUser(user), token };
+  });
+
+  // The code emailed at registration (and by /resend-verification below). Signed in already —
+  // the account exists the moment you register — this only marks the email address as confirmed.
+  r.post('/api/auth/verify-email', (ctx) => {
+    A.requireUser(ctx);
+    A.rateLimit(`verify:${ctx.user.id}`, 10, 15 * 60000);
+    const u = one('SELECT * FROM users WHERE id = ?', ctx.user.id);
+    if (u.email_verified) return { user: A.publicUser(u) };
+    const code = String(ctx.body.code || '').trim();
+    if (!u.verify_code || !u.verify_expires || new Date(u.verify_expires) < new Date()) fail(400, 'This code has expired. Request a new one.');
+    if (code !== u.verify_code) fail(400, 'The verification code entered is incorrect.');
+    run('UPDATE users SET email_verified = 1, verify_code = NULL, verify_expires = NULL WHERE id = ?', u.id);
+    return { user: A.publicUser(one('SELECT * FROM users WHERE id = ?', u.id)) };
+  });
+
+  r.post('/api/auth/resend-verification', (ctx) => {
+    A.requireUser(ctx);
+    A.rateLimit(`resend-verify:${ctx.user.id}`, 5, 15 * 60000);
+    const u = one('SELECT * FROM users WHERE id = ?', ctx.user.id);
+    if (u.email_verified) return { ok: true, alreadyVerified: true };
+    sendVerificationEmail(u, issueVerificationCode(u.id));
+    return { ok: true };
   });
 
   r.post('/api/auth/login', async (ctx) => {
@@ -48,7 +89,9 @@ module.exports = (r) => {
     A.requireUser(ctx);
     const name = str(ctx.body.name, 'Name', { min: 2, max: 80 });
     const phone = str(ctx.body.phone, 'Phone', { min: 7, max: 20, required: false });
-    run('UPDATE users SET name = ?, phone = ? WHERE id = ?', name, phone, ctx.user.id);
+    const birthRaw = ctx.body.birthdate;
+    const birthdate = birthRaw !== undefined ? (birthRaw === null || birthRaw === '' ? null : (/^\d{4}-\d{2}-\d{2}$/.test(birthRaw) ? birthRaw : fail(400, 'Enter the date of birth as YYYY-MM-DD.'))) : ctx.user.birthdate;
+    run('UPDATE users SET name = ?, phone = ?, birthdate = ? WHERE id = ?', name, phone, birthdate, ctx.user.id);
     return { user: A.publicUser(one('SELECT * FROM users WHERE id = ?', ctx.user.id)) };
   });
 

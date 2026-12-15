@@ -39,6 +39,8 @@ require('./routes/packages')(router);
 require('./routes/payments')(router);
 require('./routes/admin')(router);
 require('./routes/admin-services')(router);
+require('./lib/doclinks').registerPublicDocRoute(router); // signed, no-login document links for WhatsApp delivery
+require('./lib/reminders').start(); // daily passport-expiry and birthday emails/WhatsApp
 
 router.get('/api/config', () => ({
   appName: config.appName,

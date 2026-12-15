@@ -49,14 +49,14 @@ function readToken(token) {
   let data;
   try { data = JSON.parse(Buffer.from(payload, 'base64url').toString()); } catch { return null; }
   if (!data.exp || data.exp < Date.now()) return null;
-  const user = one('SELECT id, name, email, phone, role, password_hash, created_at FROM users WHERE id = ?', data.uid);
+  const user = one('SELECT id, name, email, phone, role, password_hash, created_at, email_verified, birthdate FROM users WHERE id = ?', data.uid);
   if (!user || user.password_hash.slice(-12) !== data.pw) return null;
   delete user.password_hash;
   return user;
 }
 
 function publicUser(u) {
-  return u && { id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role, created_at: u.created_at };
+  return u && { id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role, created_at: u.created_at, emailVerified: !!u.email_verified, birthdate: u.birthdate || null };
 }
 
 // Middleware-style guards

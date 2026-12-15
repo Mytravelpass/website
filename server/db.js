@@ -279,6 +279,10 @@ function addColumn(table, column, type) {
 }
 addColumn('visa_products', 'notes', 'TEXT');
 addColumn('visa_applications', 'package_id', 'INTEGER');            // set when the visa is part of a tour package
+addColumn('users', 'email_verified', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('users', 'verify_code', 'TEXT');                          // current email-verification code, cleared once used
+addColumn('users', 'verify_expires', 'TEXT');                       // ISO timestamp the code above stops working
+addColumn('users', 'birthdate', 'TEXT');                            // YYYY-MM-DD, optional, for birthday messages
 
 function getSetting(key, def) {
   const r = one('SELECT value FROM settings WHERE key = ?', key);

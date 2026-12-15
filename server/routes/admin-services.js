@@ -5,7 +5,8 @@ const { fail } = require('../lib/http');
 const { requireStaff, requireAdmin } = require('../lib/auth');
 const { str, round } = require('../lib/util');
 const { saveUpload } = require('../lib/files');
-const { notify, emit } = require('../lib/notify');
+const { notify, notifyDocument, emit } = require('../lib/notify');
+const { publicDocUrl } = require('../lib/doclinks');
 const H = require('../providers/hotels');
 const { hotelView } = require('./hotels');
 const { planView, policyView } = require('./insurance');
@@ -19,10 +20,18 @@ const userRow = (id) => one('SELECT * FROM users WHERE id = ?', id);
 const paymentsFor = (type, id) => all('SELECT * FROM payments WHERE item_type = ? AND item_id = ? ORDER BY id DESC', type, id)
   .map((p) => ({ ...Pay.view(p), details: parse(p.details, {}) }));
 
-function attach(ctx, itemType, itemId, defaultLabel) {
+// Saves the uploaded file, then — for the kinds a customer actually needs to carry with them —
+// emails and WhatsApps it to them straight away (the public, no-login link lib/doclinks.js makes,
+// so Twilio can fetch the file itself). ownerUserId is the booking/policy's customer.
+function attach(ctx, itemType, itemId, defaultLabel, ownerUserId, sendLabel) {
   const f = saveUpload(ctx.body);
-  run('INSERT INTO attachments(item_type, item_id, label, filename, stored_name, mime, size) VALUES(?,?,?,?,?,?,?)',
-    itemType, itemId, str(ctx.body.label || defaultLabel, 'Document label', { max: 60 }), f.filename, f.stored, f.mime, f.size);
+  const label = str(ctx.body.label || defaultLabel, 'Document label', { max: 60 });
+  const { lastInsertRowid } = run('INSERT INTO attachments(item_type, item_id, label, filename, stored_name, mime, size) VALUES(?,?,?,?,?,?,?)',
+    itemType, itemId, label, f.filename, f.stored, f.mime, f.size);
+  if (sendLabel && ownerUserId) {
+    notifyDocument(userRow(ownerUserId), sendLabel, `Your ${label.toLowerCase()} is attached. Please keep it for your trip.`, publicDocUrl('attachment', lastInsertRowid));
+  }
+  return lastInsertRowid;
 }
 
 module.exports = (r) => {
@@ -121,7 +130,7 @@ module.exports = (r) => {
   r.post('/api/admin/hotels/:ref/attachments', (ctx) => {
     requireStaff(ctx);
     const h = getHotel(ctx.params.ref);
-    attach(ctx, 'hotel', h.id, 'Hotel Voucher');
+    attach(ctx, 'hotel', h.id, 'Hotel Voucher', h.user_id, 'Hotel Voucher');
     return { booking: adminHotel(getHotel(h.ref)) };
   });
 
@@ -164,7 +173,7 @@ module.exports = (r) => {
   r.post('/api/admin/insurance/:ref/attachments', (ctx) => {
     requireStaff(ctx);
     const t = getPolicy(ctx.params.ref);
-    attach(ctx, 'insurance', t.id, 'Policy Certificate');
+    attach(ctx, 'insurance', t.id, 'Policy Certificate', t.user_id, 'Travel Insurance Policy Certificate');
     return { policy: adminPolicy(getPolicy(t.ref)) };
   });
 

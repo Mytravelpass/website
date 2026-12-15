@@ -270,13 +270,18 @@ module.exports = (r) => {
     return { ok: true };
   });
 
-  // Staff can attach files for the customer, e.g. the issued e-visa
+  // Staff can attach files for the customer, e.g. the issued e-visa — sent to them straight away
+  // by email and WhatsApp, not just left to collect in My Bookings.
   r.post('/api/admin/visa/:ref/documents', (ctx) => {
     requireStaff(ctx);
     const a = getApp(ctx.params.ref);
     const f = saveUpload(ctx.body);
-    run(`INSERT INTO visa_documents(application_id, doc_type, filename, stored_name, mime, size, uploaded_by) VALUES(?,?,?,?,?,?,'staff')`,
-      a.id, str(ctx.body.docType || 'issued_visa', 'Document type', { max: 40 }), f.filename, f.stored, f.mime, f.size);
+    const docType = str(ctx.body.docType || 'issued_visa', 'Document type', { max: 40 });
+    const { lastInsertRowid } = run(`INSERT INTO visa_documents(application_id, doc_type, filename, stored_name, mime, size, uploaded_by) VALUES(?,?,?,?,?,?,'staff')`,
+      a.id, docType, f.filename, f.stored, f.mime, f.size);
+    N.notifyDocument(one('SELECT * FROM users WHERE id = ?', a.user_id), 'Your Visa Document Is Ready',
+      `A document for your visa application ${a.ref} (${docType.replace(/_/g, ' ')}) is attached. Please keep it for your trip.`,
+      require('../lib/doclinks').publicDocUrl('visa', lastInsertRowid));
     return { ok: true };
   });
 

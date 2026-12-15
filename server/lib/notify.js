@@ -33,22 +33,28 @@ function normalisePhone(p) {
   return /^\+\d{8,15}$/.test(d) ? d : null;
 }
 
-async function sendText(phone, text, channel) {
+// mediaUrl: an optional public, no-login link (see lib/doclinks.js) to a document — a hotel voucher,
+// a policy certificate, an issued visa — attached to the WhatsApp message. SMS cannot carry it (and
+// most SMS routes don't support MMS outside a few countries), so a document is only ever attached on
+// the whatsapp channel; an sms-only send still goes out as plain text.
+async function sendText(phone, text, channel, mediaUrl) {
   const s = I.get('sms');
   const to = normalisePhone(phone);
   if (s.provider !== 'twilio' || !s.accountSid || !s.authToken || !to) return { skipped: true };
-  const send = async (from, prefix) => {
+  const send = async (from, prefix, withMedia) => {
     if (!from) return;
+    const form = new URLSearchParams({ To: prefix + to, From: prefix + from.replace(/^whatsapp:/, ''), Body: text });
+    if (withMedia && mediaUrl) form.append('MediaUrl', mediaUrl);
     const res = await fetchWithTimeout(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(s.accountSid)}/Messages.json`, {
       method: 'POST',
       headers: { Authorization: 'Basic ' + Buffer.from(`${s.accountSid}:${s.authToken}`).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ To: prefix + to, From: prefix + from.replace(/^whatsapp:/, ''), Body: text }),
+      body: form,
     }, 15000, 'The SMS service');
     if (!res.ok) throw new Error(`Message failed (${res.status}): ${(await res.text()).slice(0, 200)}`);
   };
   const ch = channel || s.channel;
-  if (ch === 'sms' || ch === 'both') await send(s.smsFrom, '');
-  if (ch === 'whatsapp' || ch === 'both') await send(s.whatsappFrom, 'whatsapp:');
+  if (ch === 'sms' || ch === 'both') await send(s.smsFrom, '', false);
+  if (ch === 'whatsapp' || ch === 'both') await send(s.whatsappFrom, 'whatsapp:', true);
   return { sent: true };
 }
 
@@ -63,12 +69,37 @@ async function postWebhook(event, data) {
   return { sent: true };
 }
 
-// Tell a customer about something. Never throws; never blocks the request that called it.
+// Tell a customer about something: an automatic email (and SMS/WhatsApp, if that channel is
+// configured) goes out in the background, in addition to the in-app notice shown in My Bookings.
+// Never throws and never blocks the request that called it — a slow or failing provider only
+// shows up in the server log, it does not affect the booking/payment flow itself.
 function notify(user, subject, message) {
   log(`to=${user?.email || user?.id} | ${subject} | ${message}`);
   if (!user) return;
-  // No email, SMS or WhatsApp is sent to customers: everything they need is shown in the app and on the website
-  // (My Bookings). The notice is kept in the server log for staff.
+  const signOff = `\n\n— ${config.appName}${config.agency?.name && config.agency.name !== config.appName ? ` (${config.agency.name})` : ''}`;
+  const body = `${message}${signOff}`;
+  if (user.email) {
+    sendEmail(user.email, `${subject} — ${config.appName}`, body).catch((e) => log(`email to ${user.email} error:`, e.message));
+  }
+  if (user.phone) {
+    sendText(user.phone, `${subject}: ${message}`).catch((e) => log(`text to ${user.phone} error:`, e.message));
+  }
+}
+
+// Same as notify(), but for when a document is ready (a hotel voucher, a policy certificate, an
+// issued visa): the email gets a download link, and the WhatsApp message carries the document
+// itself as an attachment (docUrl — build one with lib/doclinks.js's publicDocUrl). Twilio fetches
+// that URL itself, so it must already be a no-login link by the time it reaches here.
+function notifyDocument(user, subject, message, docUrl) {
+  log(`to=${user?.email || user?.id} | ${subject} | ${message} | doc=${docUrl}`);
+  if (!user) return;
+  const signOff = `\n\n— ${config.appName}${config.agency?.name && config.agency.name !== config.appName ? ` (${config.agency.name})` : ''}`;
+  if (user.email) {
+    sendEmail(user.email, `${subject} — ${config.appName}`, `${message}\n\nDownload: ${docUrl}${signOff}`).catch((e) => log(`email to ${user.email} error:`, e.message));
+  }
+  if (user.phone) {
+    sendText(user.phone, `${subject}: ${message}`, null, docUrl).catch((e) => log(`text to ${user.phone} error:`, e.message));
+  }
 }
 
 // Send an event to the configured webhook (CRM, accounting, automation tools).
@@ -76,4 +107,4 @@ function emit(event, data) {
   setImmediate(() => postWebhook(event, data).catch((e) => log(`webhook ${event} error:`, e.message)));
 }
 
-module.exports = { notify, emit, sendEmail, sendText, postWebhook };
+module.exports = { notify, notifyDocument, emit, sendEmail, sendText, postWebhook };
