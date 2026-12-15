@@ -431,6 +431,40 @@ function paxForm(i, type, d = {}, intl) {
   </fieldset>`;
 }
 
+// A per-flight detail card styled like a paper boarding pass: a navy header strip, large airport
+// codes either side of the route line, a perforated "tear" between the summary and the stub, and
+// a barcode-style flourish. Connections keep the existing segment-by-segment breakdown underneath,
+// since a non-stop fare's single segment would just repeat what the pass already shows.
+function boardingPass(sl, i, offer, query, paxCount) {
+  const plus = dayDiff(sl.departAt, sl.arriveAt);
+  const label = offer.slices.length > 2 || query.tripType === 'multi' ? `Flight ${i + 1}` : i === 0 ? 'Outbound Flight' : 'Return Flight';
+  const first = sl.segments[0];
+  const cabin = CABIN_LABEL[first.cabin] || first.cabin || CABIN_LABEL[query.cabin] || query.cabin;
+  const sub = [duration(sl.durationMin), stopsText(sl.stops), sl.segments.length === 1 ? first.aircraft : ''].filter(Boolean).join(' · ');
+  return `<div class="card itinerary boarding-pass">
+    <div class="bp-strip">
+      <span class="bp-airline">${airlineMark(first.carrier, { logoUrl: first.logoUrl, name: first.carrierName })}${esc(first.carrierName)}</span>
+      <span class="bp-label">${esc(label)} · ${date(sl.departAt)}</span>
+    </div>
+    <div class="bp-main">
+      <div class="bp-port"><strong>${esc(sl.origin)}</strong><span>${time(sl.departAt)}</span></div>
+      <div class="bp-route" aria-hidden="true"><span class="bp-dot"></span><span class="bp-dash"></span>${icon('plane', 'sm')}<span class="bp-dash"></span><span class="bp-dot"></span></div>
+      <div class="bp-port right"><strong>${esc(sl.destination)}</strong><span>${time(sl.arriveAt)}${plus > 0 ? `<sup title="Arrives the next day">+${plus}</sup>` : ''}</span></div>
+    </div>
+    <p class="bp-sub">${esc(sub)}</p>
+    <div class="bp-cut" aria-hidden="true"><i></i><i></i></div>
+    <div class="bp-stub">
+      <div><small>Passenger${paxCount > 1 ? 's' : ''}</small><strong>${paxCount}</strong></div>
+      <div><small>Class</small><strong>${esc(cabin || '')}</strong></div>
+      <div><small>Flight No.</small><strong>${esc(sl.segments.map((g) => g.flightNumber).join(' / '))}</strong></div>
+      <div class="bp-barcode" aria-hidden="true"></div>
+    </div>
+    ${sl.segments.length > 1 ? `<div class="bp-segs">${sl.segments.map((g, j) => `${j > 0 ? `<div class="layover">Connection at ${esc(g.origin)} · ${duration(Math.round((Date.parse(g.departAt) - Date.parse(sl.segments[j - 1].arriveAt)) / 60000))} layover</div>` : ''}
+      <div class="seg-row"><div class="seg-times"><strong>${time(g.departAt)}</strong><span class="dot"></span><strong>${time(g.arriveAt)}${dayDiff(sl.departAt, g.arriveAt) > 0 ? `<sup class="next-day" title="Arrives the next day">+${dayDiff(sl.departAt, g.arriveAt)}</sup>` : ''}</strong></div>
+      <div class="seg-info"><strong>${esc(g.origin)}</strong><small class="seg-air">${airlineMark(g.carrier, { logoUrl: g.logoUrl, name: g.carrierName })}${esc(g.carrierName)} · ${esc(g.flightNumber)}${g.aircraft ? ' · ' + esc(g.aircraft) : ''} · ${esc(CABIN_LABEL[g.cabin] || g.cabin || '')} · ${duration(g.durationMin)}</small><strong>${esc(g.destination)}</strong></div></div>`).join('')}</div>` : ''}
+  </div>`;
+}
+
 export async function review(view, { id }, _q, alive) {
   view.innerHTML = `<div class="page">${loading('Verifying the current fare with the airline. Please wait…')}</div>`;
   let d;
@@ -455,11 +489,7 @@ export async function review(view, { id }, _q, alive) {
     <div class="results-head"><a href="javascript:history.back()" class="back" aria-label="Back">‹</a><div><h2>Itinerary Review</h2><small>${esc(routeText(offer.slices))}</small></div></div>
     ${progress('flight', 2)}
     ${priceChanged ? '<div class="alert alert-warn">Please note: the airline has revised this fare. The updated amount is shown below.</div>' : ''}
-    ${offer.slices.map((sl, i) => `<div class="card itinerary"><h4>${offer.slices.length > 2 || query.tripType === 'multi' ? `Flight ${i + 1} · ${esc(sl.origin)} → ${esc(sl.destination)}` : i === 0 ? 'Outbound Flight' : 'Return Flight'} · ${date(sl.departAt)}</h4>
-      ${sl.segments.map((g, j) => `${j > 0 ? `<div class="layover">Connection at ${esc(g.origin)} · ${duration(Math.round((Date.parse(g.departAt) - Date.parse(sl.segments[j - 1].arriveAt)) / 60000))} layover</div>` : ''}
-      <div class="seg-row"><div class="seg-times"><strong>${time(g.departAt)}</strong><span class="dot"></span><strong>${time(g.arriveAt)}${dayDiff(sl.departAt, g.arriveAt) > 0 ? `<sup class="next-day" title="Arrives the next day">+${dayDiff(sl.departAt, g.arriveAt)}</sup>` : ''}</strong></div>
-      <div class="seg-info"><strong>${esc(g.origin)}</strong><small class="seg-air">${airlineMark(g.carrier, { logoUrl: g.logoUrl, name: g.carrierName })}${esc(g.carrierName)} · ${esc(g.flightNumber)}${g.aircraft ? ' · ' + esc(g.aircraft) : ''} · ${esc(CABIN_LABEL[g.cabin] || g.cabin || '')} · ${duration(g.durationMin)}</small><strong>${esc(g.destination)}</strong></div></div>`).join('')}
-    </div>`).join('')}
+    ${offer.slices.map((sl, i) => boardingPass(sl, i, offer, query, types.length)).join('')}
     <div class="card fare"><h4>Fare Summary</h4>
       <div class="kv"><span>Base Fare</span><span>${money(offer.price.base, offer.price.currency)}</span></div>
       <div class="kv"><span>Taxes and Charges</span><span>${money(offer.price.taxes, offer.price.currency)}</span></div>
