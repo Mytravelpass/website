@@ -254,6 +254,46 @@ CREATE TABLE IF NOT EXISTS package_bookings (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Standalone tickets: excursions sold on their own (not bundled into a Make Your Tour package),
+-- domestic bus, international bus passes and rail. All four are the same shape (a scheduled route or
+-- activity, priced per adult/child), so they share one catalogue and one booking table, split by category.
+CREATE TABLE IF NOT EXISTS transport_products (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  category TEXT NOT NULL,                         -- excursion | domestic_bus | international_bus | rail
+  name TEXT NOT NULL,
+  operator TEXT,
+  origin TEXT NOT NULL,                           -- for an excursion: the city/area it takes place in
+  destination TEXT NOT NULL,                      -- for an excursion: the same as origin
+  class_label TEXT,                               -- e.g. Business Class, AC Sleeper, Full-Day Guided
+  duration TEXT,
+  frequency TEXT,                                 -- e.g. Daily, Mon/Wed/Fri, Seasonal (Apr-Oct)
+  price_adult REAL NOT NULL DEFAULT 0,
+  price_child REAL NOT NULL DEFAULT 0,
+  currency TEXT NOT NULL DEFAULT 'PKR',
+  description TEXT,
+  notes TEXT,                                     -- e.g. passport/visa requirements for a cross-border route
+  active INTEGER NOT NULL DEFAULT 1,
+  sort INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS transport_bookings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ref TEXT NOT NULL UNIQUE,                       -- e.g. TPT-7K3M9Q
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  product_id INTEGER NOT NULL REFERENCES transport_products(id),
+  product TEXT NOT NULL,                          -- JSON snapshot of the product when booked
+  status TEXT NOT NULL,                           -- pending_payment | payment_review | paid | confirmed | cancelled | failed
+  travel_date TEXT NOT NULL,
+  travellers TEXT NOT NULL,                       -- JSON: [{firstName,lastName,type}]
+  contact TEXT NOT NULL,                          -- JSON
+  amount REAL NOT NULL,
+  currency TEXT NOT NULL,
+  admin_notes TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE INDEX IF NOT EXISTS idx_package_user ON package_bookings(user_id);
 CREATE INDEX IF NOT EXISTS idx_tours_dest ON local_tours(destination_id);
 CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings(user_id);
@@ -263,6 +303,8 @@ CREATE INDEX IF NOT EXISTS idx_attach_item ON attachments(item_type, item_id);
 CREATE INDEX IF NOT EXISTS idx_visa_user ON visa_applications(user_id);
 CREATE INDEX IF NOT EXISTS idx_payments_item ON payments(item_type, item_id);
 CREATE INDEX IF NOT EXISTS idx_messages_item ON messages(item_type, item_id);
+CREATE INDEX IF NOT EXISTS idx_transport_user ON transport_bookings(user_id);
+CREATE INDEX IF NOT EXISTS idx_transport_cat ON transport_products(category);
 `);
 
 // ---- helpers ----

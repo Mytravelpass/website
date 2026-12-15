@@ -36,6 +36,7 @@ require('./routes/visa')(router);
 require('./routes/hotels')(router);
 require('./routes/insurance')(router);
 require('./routes/packages')(router);
+require('./routes/transport')(router);
 require('./routes/payments')(router);
 require('./routes/admin')(router);
 require('./routes/admin-services')(router);

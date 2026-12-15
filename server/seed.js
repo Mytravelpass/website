@@ -17,6 +17,7 @@ function hashPasswordAtStartup(password) {
 
 const { VISA_CATALOGUE, FLAGS } = require('./lib/visa-catalogue');
 const { TOUR_DESTINATIONS } = require('./lib/tour-catalogue');
+const { TRANSPORT_PRODUCTS } = require('./lib/transport-catalogue');
 
 // Sample travel insurance plans (placeholders: set your insurer's real premiums and benefits in Admin › Insurance plans)
 const CORE = ['Emergency medical and hospital expenses', 'Emergency medical evacuation and repatriation', 'Repatriation of mortal remains', 'Loss of passport', 'Accidental death and permanent disability', '24-hour emergency assistance'];
@@ -65,6 +66,13 @@ function seed() {
       run(`INSERT INTO insurance_plans(name, insurer, region, coverage, benefits, pricing, currency, description, sort) VALUES(?,?,?,?,?,?,?,?,?)`,
         name, null, region, coverage, json(benefits), json({ bands, seniorAge: 66, seniorPercent: 50, maxAge: 80 }), config.currency,
         'Sample plan: premiums, benefits and insurer details are placeholders. Please update them in Admin before going live. Cover is subject to the terms, conditions and exclusions of the policy wording.', i);
+    });
+  }
+  if (!one('SELECT id FROM transport_products LIMIT 1')) {
+    TRANSPORT_PRODUCTS.forEach(([category, name, operator, origin, destination, classLabel, duration, frequency, priceAdult, priceChild, description, notes], i) => {
+      run(`INSERT INTO transport_products(category, name, operator, origin, destination, class_label, duration, frequency, price_adult, price_child, currency, description, notes, sort)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        category, name, operator, origin, destination, classLabel, duration, frequency, priceAdult, priceChild, config.currency, description, notes || null, i);
     });
   }
 }

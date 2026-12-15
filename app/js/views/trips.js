@@ -5,7 +5,7 @@ import { needLogin } from '../nav.js';
 import { offerCard } from './flights.js';
 import { tripCard as packageCard } from './packages.js';
 
-const KIND_LABEL = { flight: 'Flight', hotel: 'Hotel', insurance: 'Travel Insurance', package: 'Tour' };
+const KIND_LABEL = { flight: 'Flight', hotel: 'Hotel', insurance: 'Travel Insurance', package: 'Tour', transport: 'Ticket' };
 const shortDate = (x) => date(x, { day: 'numeric', month: 'short', year: 'numeric' });
 
 function card(item) {
@@ -22,6 +22,12 @@ function card(item) {
       <small>${esc(st.city)} · ${shortDate(st.checkIn)} – ${shortDate(st.checkOut)} · ${st.nights} night${st.nights > 1 ? 's' : ''} · ${st.rooms} room${st.rooms > 1 ? 's' : ''}</small>${by ? `<small class="trip-clock">${icon('clock', 'sm')} Pay within <time class="clock" data-payby="${esc(by)}"></time></small>` : ''}
       <div class="trip-bottom"><small class="muted">${esc(h.ref)}${h.supplierRef ? ` · Confirmation ${esc(h.supplierRef)}` : ''}</small><strong>${h.total > 0 ? money(h.total, h.currency) : 'Quotation pending'}</strong></div></a>`;
   }
+  if (item.kind === 'transport') {
+    const t = item.data;
+    return `<a class="card trip" href="#/ticket-booking/${t.ref}"><div class="trip-top"><span><span class="kind-tag">${icon('ticket', 'sm')}Ticket</span><strong>${esc(t.product.name)}</strong></span>${badge(t.status, 'transport')}</div>
+      <small>${shortDate(t.travelDate)} · ${t.travellers.length} traveller${t.travellers.length > 1 ? 's' : ''}</small>
+      <div class="trip-bottom"><small class="muted">${esc(t.ref)}</small><strong>${money(t.amount, t.currency)}</strong></div></a>`;
+  }
   const t = item.data;
   return `<a class="card trip" href="#/policy/${t.ref}"><div class="trip-top"><span><span class="kind-tag">${icon('shield', 'sm')}Travel Insurance</span><strong>${esc(t.plan.name)}</strong></span>${badge(t.status, 'insurance')}</div>
     <small>${esc(t.trip.destination)} · ${shortDate(t.trip.startDate)} – ${shortDate(t.trip.endDate)} · ${t.travellers.length} traveller${t.travellers.length > 1 ? 's' : ''}</small>
@@ -33,19 +39,20 @@ export async function list(view, _p, q) {
     view.innerHTML = `<div class="page">${empty('My Bookings', 'Please log in to view your flight, hotel and travel insurance bookings.', '<a class="btn btn-primary" href="#/login?next=/trips">Log In</a>', 'suitcase')}</div>`;
     return;
   }
-  const filter = ['flight', 'hotel', 'package', 'insurance'].includes(q?.get('type')) ? q.get('type') : 'all';
+  const filter = ['flight', 'hotel', 'package', 'insurance', 'transport'].includes(q?.get('type')) ? q.get('type') : 'all';
   view.innerHTML = `<div class="page"><h1 class="page-title">My Bookings</h1>
-    <div class="chips">${[['all', 'All'], ['flight', 'Flights'], ['hotel', 'Hotels'], ['package', 'Tours'], ['insurance', 'Travel Insurance']].map(([k, l]) => `<a class="chip ${filter === k ? 'active' : ''}" href="#/trips${k === 'all' ? '' : '?type=' + k}">${l}</a>`).join('')}</div>
+    <div class="chips">${[['all', 'All'], ['flight', 'Flights'], ['hotel', 'Hotels'], ['package', 'Tours'], ['insurance', 'Travel Insurance'], ['transport', 'Tickets']].map(([k, l]) => `<a class="chip ${filter === k ? 'active' : ''}" href="#/trips${k === 'all' ? '' : '?type=' + k}">${l}</a>`).join('')}</div>
     <div id="tlist">${loading()}</div></div>`;
   const el = $('#tlist', view);
-  const [f, h, i, k] = await Promise.all([api('/api/bookings'), api('/api/hotels/bookings'), api('/api/insurance/policies'), api('/api/packages/bookings')]);
+  const [f, h, i, k, tk] = await Promise.all([api('/api/bookings'), api('/api/hotels/bookings'), api('/api/insurance/policies'), api('/api/packages/bookings'), api('/api/transport/bookings')]);
   const items = [
     ...f.bookings.map((data) => ({ kind: 'flight', data, at: data.createdAt })),
     ...h.bookings.map((data) => ({ kind: 'hotel', data, at: data.createdAt })),
     ...i.policies.map((data) => ({ kind: 'insurance', data, at: data.createdAt })),
     ...k.bookings.map((data) => ({ kind: 'package', data, at: data.createdAt })),
+    ...tk.bookings.map((data) => ({ kind: 'transport', data, at: data.createdAt })),
   ].filter((x) => filter === 'all' || x.kind === filter).sort((a, b) => b.at.localeCompare(a.at));
-  const action = { all: ['Search Flights', '#/'], flight: ['Search Flights', '#/'], hotel: ['Search Hotels', '#/hotels'], package: ['Make Your Tour', '#/packages'], insurance: ['View Insurance Plans', '#/insurance'] }[filter];
+  const action = { all: ['Search Flights', '#/'], flight: ['Search Flights', '#/'], hotel: ['Search Hotels', '#/hotels'], package: ['Make Your Tour', '#/packages'], insurance: ['View Insurance Plans', '#/insurance'], transport: ['View Tickets', '#/tickets'] }[filter];
   queueMicrotask(() => $$('[data-payby]', el).forEach((t) => countdown(t, t.dataset.payby, () => { t.closest('.trip-clock').textContent = 'Payment time has passed'; })));
   el.innerHTML = items.length ? items.map(card).join('')
     : empty('No Bookings on Record', filter === 'all' ? 'Flight, hotel, tour and travel insurance bookings made through this service will be listed here.' : `No ${KIND_LABEL[filter].toLowerCase()} bookings have been made from this account.`, `<a class="btn btn-primary" href="${action[1]}">${action[0]}</a>`, 'suitcase');

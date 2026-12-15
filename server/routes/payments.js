@@ -20,6 +20,7 @@ const ITEMS = {
   hotel: { table: 'hotel_bookings', due: 'pending_payment', paid: 'paid', label: 'hotel booking' },
   insurance: { table: 'insurance_policies', due: 'pending_payment', paid: 'paid', label: 'travel insurance' },
   package: { table: 'package_bookings', due: 'pending_payment', paid: 'paid', label: 'tour' },
+  transport: { table: 'transport_bookings', due: 'pending_payment', paid: 'confirmed', label: 'ticket' },
 };
 
 function payable(itemType, ref, userId) {
@@ -59,6 +60,12 @@ function payable(itemType, ref, userId) {
     if (k.status !== 'pending_payment') fail(400, 'No payment is due for this tour.');
     if (released(k)) fail(410, RELEASED);
     return { item: k, amount: k.total_amount, currency: k.currency, title: `Tour ${k.ref} (${k.destination})` };
+  }
+  if (itemType === 'transport') {
+    const t = one('SELECT * FROM transport_bookings WHERE ref = ? AND user_id = ?', ref, userId);
+    if (!t) fail(404, 'No ticket booking was found with this reference.');
+    if (t.status !== 'pending_payment') fail(400, 'No payment is due for this booking.');
+    return { item: t, amount: t.amount, currency: t.currency, title: `${parse(t.product, {}).name || 'Ticket'} booking ${t.ref}` };
   }
   fail(400, 'The item to be paid is not recognised.');
 }

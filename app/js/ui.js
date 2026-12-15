@@ -191,6 +191,7 @@ const FLOWS = {
   insurance: ['Select Plan', 'Traveller Details', 'Payment', 'Policy Issued'],
   visa: ['Visa Requirements', 'Applicant Details', 'Supporting Documents', 'Payment'],
   package: ['Select Package', 'Traveller Details', 'Payment', 'Documents and Confirmation'],
+  transport: ['Select Ticket', 'Traveller Details', 'Payment', 'Booking Confirmed'],
 };
 // progress('visa', 2) → "Step 2 of 4 · Applicant Details" with the four stages
 export function progress(flow, n) {

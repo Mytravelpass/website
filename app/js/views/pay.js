@@ -3,7 +3,7 @@ import { api, state } from '../api.js';
 import { routeText, $, $$, esc, money, toast, sheet, busy, loading, errorBox, prepareUpload, crumbs, progress } from '../ui.js';
 import { go, needLogin } from '../nav.js';
 
-const backTo = (type, ref) => ({ booking: `/booking/${ref}`, visa: `/visa-app/${ref}`, hotel: `/hotel-booking/${ref}`, insurance: `/policy/${ref}`, package: `/package-booking/${ref}` }[type] || '/trips');
+const backTo = (type, ref) => ({ booking: `/booking/${ref}`, visa: `/visa-app/${ref}`, hotel: `/hotel-booking/${ref}`, insurance: `/policy/${ref}`, package: `/package-booking/${ref}`, transport: `/ticket-booking/${ref}` }[type] || '/trips');
 
 export async function checkout(view, { type, ref }, _q, alive) {
   if (!state.user) return needLogin();
@@ -33,6 +33,12 @@ export async function checkout(view, { type, ref }, _q, alive) {
     ({ amount, currency } = t);
     title = t.plan.name;
     sub = `Travel insurance ${t.ref} · ${t.travellers.length} traveller${t.travellers.length > 1 ? 's' : ''}`;
+  } else if (type === 'transport') {
+    const { booking: t } = await api(`/api/transport/bookings/${encodeURIComponent(ref)}`);
+    if (t.status !== 'pending_payment') return go(backTo(type, ref), { replace: true });
+    ({ amount, currency } = t);
+    title = t.product.name;
+    sub = `Ticket ${t.ref} · ${t.travellers.length} traveller${t.travellers.length > 1 ? 's' : ''}`;
   } else {
     const { application: a } = await api(`/api/visa/applications/${encodeURIComponent(ref)}`);
     if (a.status !== 'awaiting_payment') return go(backTo(type, ref), { replace: true });
@@ -43,9 +49,9 @@ export async function checkout(view, { type, ref }, _q, alive) {
   if (!alive()) return;
   const { methods } = await api('/api/payments/methods');
   view.innerHTML = `<div class="page narrow">
-    ${crumbs(type === 'visa' ? [['Visa', '#/visa'], ['Application Status', '#/visa?tab=mine'], ['Payment']] : [['My Bookings', '#/trips'], [{ booking: 'Flight Booking', hotel: 'Hotel Booking', insurance: 'Travel Insurance', package: 'Tour Package' }[type] || 'Booking', `#${backTo(type, ref)}`], ['Payment']])}
+    ${crumbs(type === 'visa' ? [['Visa', '#/visa'], ['Application Status', '#/visa?tab=mine'], ['Payment']] : [['My Bookings', '#/trips'], [{ booking: 'Flight Booking', hotel: 'Hotel Booking', insurance: 'Travel Insurance', package: 'Tour Package', transport: 'Ticket Booking' }[type] || 'Booking', `#${backTo(type, ref)}`], ['Payment']])}
     <div class="results-head"><a href="#${backTo(type, ref)}" class="back" aria-label="Back">‹</a><div><h2>Payment</h2><small>${esc(sub)}</small></div></div>
-    ${progress(type === 'booking' ? 'flight' : type, { booking: 3, hotel: 4, insurance: 3, visa: 4, package: 3 }[type])}
+    ${progress(type === 'booking' ? 'flight' : type, { booking: 3, hotel: 4, insurance: 3, visa: 4, package: 3, transport: 3 }[type])}
     <div class="card pay-summary"><div><strong>${esc(title)}</strong><small>${esc(sub)}</small></div><div class="price">${money(amount, currency, { exact: true })}</div></div>
     <h3 class="mt">Select Payment Method</h3>
     <form id="pm">${methods.map((m, i) => `<label class="card method"><input type="radio" name="method" value="${m.id}" ${i === 0 ? 'checked' : ''}><div><strong>${esc(m.label)}</strong><small>${esc(m.description)}</small></div></label>`).join('') || errorBox('No payment methods are available at the moment. Please try again later.')}
