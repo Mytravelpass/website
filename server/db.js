@@ -263,6 +263,79 @@ CREATE INDEX IF NOT EXISTS idx_attach_item ON attachments(item_type, item_id);
 CREATE INDEX IF NOT EXISTS idx_visa_user ON visa_applications(user_id);
 CREATE INDEX IF NOT EXISTS idx_payments_item ON payments(item_type, item_id);
 CREATE INDEX IF NOT EXISTS idx_messages_item ON messages(item_type, item_id);
+
+-- ---- Finance: company-level accounting on top of the service tables above ----
+-- Flights and hotels already split base_amount (supplier cost) / markup_amount (our profit) per booking;
+-- Tour Packages, Visa Services and Travel Insurance get a cost_amount column (added below) that staff fill
+-- in once the real supplier/government/insurer cost is known, since those three don't price with a markup.
+CREATE TABLE IF NOT EXISTS vendors (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  category TEXT,                                  -- Airline | Hotel | Visa Agent | Insurer | Tour Operator | Other
+  contact TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS payables (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  vendor_id INTEGER NOT NULL REFERENCES vendors(id),
+  amount REAL NOT NULL,
+  currency TEXT NOT NULL DEFAULT 'PKR',
+  due_date TEXT,
+  status TEXT NOT NULL DEFAULT 'pending',         -- pending | paid
+  notes TEXT,
+  paid_at TEXT,
+  paid_account_id INTEGER REFERENCES cash_accounts(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS receivables (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER REFERENCES users(id),
+  customer_name TEXT,                             -- free text when not tied to a registered customer
+  amount REAL NOT NULL,
+  currency TEXT NOT NULL DEFAULT 'PKR',
+  due_date TEXT,
+  status TEXT NOT NULL DEFAULT 'pending',         -- pending | collected
+  notes TEXT,
+  collected_at TEXT,
+  collected_account_id INTEGER REFERENCES cash_accounts(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS investments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  investor_name TEXT NOT NULL,
+  amount REAL NOT NULL,
+  currency TEXT NOT NULL DEFAULT 'PKR',
+  account_id INTEGER REFERENCES cash_accounts(id),
+  notes TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS cash_accounts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL UNIQUE,
+  opening_balance REAL NOT NULL DEFAULT 0,
+  currency TEXT NOT NULL DEFAULT 'PKR',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS cash_transactions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  account_id INTEGER NOT NULL REFERENCES cash_accounts(id),
+  type TEXT NOT NULL,                             -- income | expense | investment | payable_payment | receivable_collection
+  amount REAL NOT NULL,
+  category TEXT,
+  description TEXT,
+  created_by INTEGER REFERENCES users(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_payables_vendor ON payables(vendor_id);
+CREATE INDEX IF NOT EXISTS idx_payables_status ON payables(status);
+CREATE INDEX IF NOT EXISTS idx_receivables_status ON receivables(status);
+CREATE INDEX IF NOT EXISTS idx_cashtx_account ON cash_transactions(account_id);
 `);
 
 // ---- helpers ----
@@ -279,6 +352,11 @@ function addColumn(table, column, type) {
 }
 addColumn('visa_products', 'notes', 'TEXT');
 addColumn('visa_applications', 'package_id', 'INTEGER');            // set when the visa is part of a tour package
+addColumn('package_bookings', 'cost_amount', 'REAL');                // actual supplier cost, entered by staff in Admin › Finance
+addColumn('visa_applications', 'cost_amount', 'REAL');               // actual government/agent cost, entered by staff in Admin › Finance
+addColumn('insurance_policies', 'cost_amount', 'REAL');              // actual premium paid to the insurer, entered by staff in Admin › Finance
+addColumn('payments', 'flagged', 'INTEGER NOT NULL DEFAULT 0');      // set automatically when a payment looks suspicious (reused reference, repeated failures)
+addColumn('payments', 'flag_reason', 'TEXT');                        // why it was flagged, shown to staff in Admin › Payments
 
 function getSetting(key, def) {
   const r = one('SELECT value FROM settings WHERE key = ?', key);

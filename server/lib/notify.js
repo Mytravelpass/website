@@ -76,4 +76,12 @@ function emit(event, data) {
   setImmediate(() => postWebhook(event, data).catch((e) => log(`webhook ${event} error:`, e.message)));
 }
 
-module.exports = { notify, emit, sendEmail, sendText, postWebhook };
+// Alert the business owner/staff about something that needs their attention (e.g. a suspicious payment).
+// Unlike notify() above, this does send email — the "no contact" rule in CLAUDE.md is about customers, not staff.
+// Never throws and never blocks the request that triggered it; if no email provider is configured, it is a no-op.
+function notifyAdmin(subject, message) {
+  log(`ADMIN ALERT: ${subject} | ${message}`);
+  setImmediate(() => sendEmail(config.admin.email, subject, message).catch((e) => log('admin alert email error:', e.message)));
+}
+
+module.exports = { notify, notifyAdmin, emit, sendEmail, sendText, postWebhook };

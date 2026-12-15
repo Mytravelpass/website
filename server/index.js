@@ -39,6 +39,7 @@ require('./routes/packages')(router);
 require('./routes/payments')(router);
 require('./routes/admin')(router);
 require('./routes/admin-services')(router);
+require('./routes/finance')(router);
 
 router.get('/api/config', () => ({
   appName: config.appName,

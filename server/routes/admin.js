@@ -27,7 +27,7 @@ function paymentAdminView(p) {
   const u = one('SELECT id, name, email FROM users WHERE id = ?', p.user_id);
   const it = Pay.ITEMS[p.item_type];
   const item = it ? one(`SELECT ref FROM ${it.table} WHERE id = ?`, p.item_id) : null;
-  return { ...Pay.view(p), itemRef: item?.ref, customer: u, details: parse(p.details, {}) };
+  return { ...Pay.view(p), itemRef: item?.ref, customer: u, details: parse(p.details, {}), flagged: !!p.flagged, flagReason: p.flag_reason };
 }
 
 function like(q) { return `%${String(q || '').trim()}%`; }
@@ -155,6 +155,7 @@ module.exports = (r) => {
         toConfirm: n(`SELECT COUNT(*) n FROM package_bookings WHERE status IN ('paid','in_progress','visa_processing')`),
       },
       paymentsToReview: n(`SELECT COUNT(*) n FROM payments WHERE status = 'review'`),
+      paymentsFlagged: n(`SELECT COUNT(*) n FROM payments WHERE flagged = 1`),
       revenue30d: all(`SELECT currency, ROUND(SUM(amount), 2) AS amount FROM payments WHERE status = 'paid' AND created_at >= datetime('now','-30 days') GROUP BY currency`),
       customers: n(`SELECT COUNT(*) n FROM users WHERE role = 'customer'`),
       provider: F.getProvider().label,
@@ -284,6 +285,7 @@ module.exports = (r) => {
   r.get('/api/admin/payments', (ctx) => {
     requireStaff(ctx);
     const status = ctx.query.get('status');
+    if (status === 'flagged') return { payments: all(`SELECT * FROM payments WHERE flagged = 1 ORDER BY id DESC LIMIT 300`).map(paymentAdminView) };
     return { payments: all('SELECT * FROM payments WHERE (? IS NULL OR status = ?) ORDER BY id DESC LIMIT 300', status || null, status || null).map(paymentAdminView) };
   });
 

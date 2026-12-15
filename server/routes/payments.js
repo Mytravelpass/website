@@ -5,7 +5,7 @@ const { requireUser } = require('../lib/auth');
 const { makeRef, str } = require('../lib/util');
 const { saveUpload } = require('../lib/files');
 const P = require('../providers/payments');
-const { notify, emit } = require('../lib/notify');
+const { notify, notifyAdmin, emit } = require('../lib/notify');
 const config = require('../config');
 const { payByOf } = require('../lib/planner-core');
 // a booked tour or hotel can be paid only while its prices are still held
@@ -107,6 +107,23 @@ function markFailed(paymentRef) {
 
 const view = (p) => p && ({ ref: p.ref, itemType: p.item_type, method: p.method, amount: p.amount, currency: p.currency, status: p.status, createdAt: p.created_at });
 
+// Simple, explainable fraud checks run the moment a customer submits a bank/crypto reference for review.
+// Flags the payment (shown to staff in Admin › Payments) and emails the owner — it never blocks the submission,
+// since a false positive should still reach manual review rather than be silently rejected.
+function checkSuspicious(p, details) {
+  const reasons = [];
+  if (details.transactionId) {
+    const needle = `"transactionId":"${details.transactionId.replace(/"/g, '\\"')}"`;
+    const dup = one(`SELECT id FROM payments WHERE id != ? AND method = ? AND details LIKE ?`, p.id, p.method, `%${needle}%`);
+    if (dup) reasons.push(`The reference "${details.transactionId}" was already submitted on another payment (possible reuse).`);
+  }
+  const recentFailed = one(`SELECT COUNT(*) n FROM payments WHERE user_id = ? AND status = 'failed' AND created_at >= datetime('now', '-24 hours')`, p.user_id).n;
+  if (recentFailed >= 3) reasons.push(`This customer has had ${recentFailed} failed payment attempts in the last 24 hours.`);
+  const recentSubmissions = one(`SELECT COUNT(*) n FROM payments WHERE user_id = ? AND method = ? AND status = 'review' AND created_at >= datetime('now', '-1 hours')`, p.user_id, p.method).n;
+  if (recentSubmissions >= 3) reasons.push(`This customer has submitted ${recentSubmissions} ${p.method.replace('_', ' ')} references for review in the last hour.`);
+  return reasons;
+}
+
 module.exports = (r) => {
   r.get('/api/payments/methods', () => ({ methods: P.enabled().map((m) => m.info()) }));
 
@@ -157,9 +174,18 @@ module.exports = (r) => {
     if (p.status !== 'pending') fail(400, 'Payment details have already been submitted for this transaction.');
     const details = { transactionId: str(ctx.body.transactionId, 'Transaction ID', { min: 3, max: 140 }), paidFrom: str(ctx.body.paidFrom, 'Paid from', { required: false, max: 80 }) };
     if (ctx.body.slip) details.slip = saveUpload(ctx.body.slip);
-    run(`UPDATE payments SET status = 'review', details = ?, updated_at = datetime('now') WHERE id = ?`, json(details), p.id);
+    const reasons = checkSuspicious(p, details);
+    run(`UPDATE payments SET status = 'review', details = ?, flagged = ?, flag_reason = ?, updated_at = datetime('now') WHERE id = ?`,
+      json(details), reasons.length ? 1 : 0, reasons.join(' ') || null, p.id);
     const it = ITEMS[p.item_type];
     if (it && p.item_type !== 'package') run(`UPDATE ${it.table} SET status = 'payment_review', updated_at = datetime('now') WHERE id = ?`, p.item_id);
+    if (reasons.length) {
+      const user = one('SELECT * FROM users WHERE id = ?', p.user_id);
+      notifyAdmin(
+        `Suspicious payment submitted — ${p.ref}`,
+        `Payment ${p.ref} (${p.currency} ${p.amount}, ${p.method.replace('_', ' ')}) from ${user?.name || 'a customer'} <${user?.email || 'no email'}> looks suspicious:\n\n- ${reasons.join('\n- ')}\n\nReview it in Admin › Payments before approving.`
+      );
+    }
     return { payment: view(one('SELECT * FROM payments WHERE id = ?', p.id)) };
   });
 

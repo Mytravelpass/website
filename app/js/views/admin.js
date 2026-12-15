@@ -8,7 +8,7 @@ const isStaff = () => ['staff', 'admin'].includes(state.user?.role);
 const isAdmin = () => state.user?.role === 'admin';
 function guard() { if (!state.user) { const e = new Error('Sign in'); e.status = 401; throw e; } if (!isStaff()) throw new Error('Staff access only'); }
 
-const NAV = [['', 'Dashboard'], ['bookings', 'Flights'], ['hotels', 'Hotels'], ['packages', 'Tours'], ['visa', 'Visa files'], ['insurance', 'Insurance'], ['payments', 'Payments'], ['products', 'Visa services'], ['plans', 'Insurance plans'], ['package-setup', 'Package setup'], ['integrations', 'Integrations'], ['settings', 'Pricing'], ['users', 'Users'], ['system', 'System']];
+const NAV = [['', 'Dashboard'], ['bookings', 'Flights'], ['hotels', 'Hotels'], ['packages', 'Tours'], ['visa', 'Visa files'], ['insurance', 'Insurance'], ['payments', 'Payments'], ['finance', 'Finance'], ['products', 'Visa services'], ['plans', 'Insurance plans'], ['package-setup', 'Package setup'], ['integrations', 'Integrations'], ['settings', 'Pricing'], ['users', 'Users'], ['system', 'System']];
 const ADMIN_ONLY = ['users', 'integrations', 'system'];
 function shell(active, inner) {
   return `<div class="page admin"><div class="admin-nav">${NAV.filter(([k]) => isAdmin() || !ADMIN_ONLY.includes(k)).map(([k, l]) => `<a href="#/admin${k ? '/' + k : ''}" class="${active === k ? 'active' : ''}">${l}</a>`).join('')}</div>${inner}</div>`;
@@ -23,6 +23,7 @@ export async function dashboard(view) {
     <div class="stats">
       <a class="stat" href="#/admin/bookings?status=paid"><strong>${s.bookings.awaitingTicket}</strong><span>Paid flights · need ticketing</span></a>
       <a class="stat" href="#/admin/payments?status=review"><strong>${s.paymentsToReview}</strong><span>Payments to verify</span></a>
+      ${s.paymentsFlagged ? `<a class="stat danger" href="#/admin/payments?status=flagged"><strong>${s.paymentsFlagged}</strong><span>⚠ Suspicious payments</span></a>` : ''}
       <a class="stat" href="#/admin/hotels?status=quote_requested"><strong>${s.hotels.toQuote}</strong><span>Hotel requests · need quotation</span></a>
       <a class="stat" href="#/admin/hotels?status=paid"><strong>${s.hotels.toConfirm}</strong><span>Paid hotels · need confirmation</span></a>
       <a class="stat" href="#/admin/packages?status=paid"><strong>${s.packages?.toConfirm ?? 0}</strong><span>Tours · need action</span></a>
@@ -36,7 +37,7 @@ export async function dashboard(view) {
 
 export async function section(view, { section: sec }, q) {
   guard();
-  const fn = { bookings, hotels, packages: packageOrders, 'package-setup': packageSetup, visa, insurance, payments, products, plans, settings, users, integrations, system }[sec];
+  const fn = { bookings, hotels, packages: packageOrders, 'package-setup': packageSetup, visa, insurance, payments, finance, products, plans, settings, users, integrations, system }[sec];
   if (!fn) return dashboard(view);
   return fn(view, q);
 }
@@ -179,8 +180,8 @@ async function payments(view, q) {
   const status = q.get('status') || 'review';
   const { payments: rows } = await api(`/api/admin/payments?status=${encodeURIComponent(status === 'all' ? '' : status)}`);
   view.innerHTML = shell('payments', `<h1 class="page-title">Payments</h1>
-    <div class="chips">${[['review', 'To verify'], ['pending', 'Pending'], ['paid', 'Paid'], ['failed', 'Failed'], ['all', 'All']].map(([k, l]) => `<a class="chip ${status === k ? 'active' : ''}" href="#/admin/payments?status=${k}">${l}</a>`).join('')}</div>
-    ${rows.map((p) => `<div class="card pay-row"><div><strong>${money(p.amount, p.currency)}</strong> · ${esc(p.method.replace('_', ' '))} ${payBadge(p.status)}<br>
+    <div class="chips">${[['review', 'To verify'], ['pending', 'Pending'], ['paid', 'Paid'], ['failed', 'Failed'], ['flagged', 'Flagged'], ['all', 'All']].map(([k, l]) => `<a class="chip ${status === k ? 'active' : ''}" href="#/admin/payments?status=${k}">${l}</a>`).join('')}</div>
+    ${rows.map((p) => `<div class="card pay-row">${p.flagged ? `<div class="alert alert-warn">⚠ ${esc(p.flagReason || 'Flagged as suspicious — review carefully before approving.')}</div>` : ''}<div><strong>${money(p.amount, p.currency)}</strong> · ${esc(p.method.replace('_', ' '))} ${payBadge(p.status)}<br>
       <small>${esc(p.ref)} · ${p.itemType} <a href="#/admin/${{ booking: 'bookings', visa: 'visa', hotel: 'hotels', insurance: 'insurance' }[p.itemType] || 'payments'}/${esc(p.itemRef)}">${esc(p.itemRef)}</a> · ${esc(p.customer?.name || '')} · ${dateTime(p.createdAt)}</small>
       ${p.details?.transactionId ? `<br><small>TID <strong>${esc(p.details.transactionId)}</strong>${p.details.paidFrom ? ' from ' + esc(p.details.paidFrom) : ''}</small>` : ''}</div>
       <div class="row gap">${p.details?.slip ? `<button class="btn btn-ghost btn-sm" data-slip="${p.ref}">Slip</button>` : ''}
@@ -823,4 +824,211 @@ async function destinationItem(view, id) {
       try { await api(`/api/admin/local-tours/${tf.dataset.tour}`, { method: 'DELETE' }); toast('Tour deleted'); destinationItem(view, id); } catch (err) { toast(err.message, 'error'); }
     });
   });
+}
+
+// ---- Finance: profit across every service, payables, receivables, investments, cash accounts ----
+const FIN_TABS = [['overview', 'Overview'], ['payables', 'Payables'], ['receivables', 'Receivables'], ['investments', 'Investments'], ['accounts', 'Accounts & Ledger']];
+const finBadge = (s) => `<span class="badge badge-${s === 'pending' ? 'warn' : 'ok'}">${esc(s === 'pending' ? 'Pending' : s === 'paid' ? 'Paid' : 'Collected')}</span>`;
+
+async function finance(view, q) {
+  if (!isStaff()) throw new Error('Staff access only');
+  const tab = FIN_TABS.some(([k]) => k === q.get('tab')) ? q.get('tab') : 'overview';
+  view.innerHTML = shell('finance', loading());
+  const fn = { overview: financeOverview, payables: financePayables, receivables: financeReceivables, investments: financeInvestments, accounts: financeAccounts }[tab];
+  const body = await fn();
+  view.innerHTML = shell('finance', `<h1 class="page-title">Finance</h1>
+    <div class="chips">${FIN_TABS.map(([k, l]) => `<a class="chip ${tab === k ? 'active' : ''}" href="#/admin/finance?tab=${k}">${l}</a>`).join('')}</div>
+    ${body.html}`);
+  body.wire?.(view);
+}
+
+async function financeOverview() {
+  const s = await api('/api/admin/finance/summary');
+  const pendingCostNote = s.byCategory.some((c) => c.pendingCost > 0)
+    ? `<p class="muted small">${s.byCategory.filter((c) => c.pendingCost > 0).map((c) => `${c.pendingCost} ${c.category.toLowerCase()} booking(s)`).join(', ')} still need their real cost entered before their profit is counted.</p>` : '';
+  return {
+    html: `
+    <div class="stats">
+      <div class="stat"><strong>${money(s.revenue)}</strong><span>Total revenue</span></div>
+      <div class="stat"><strong>${money(s.cost)}</strong><span>Total cost</span></div>
+      <div class="stat"><strong>${money(s.profit)}</strong><span>Net profit</span></div>
+      <div class="stat"><strong>${money(s.cashOnHand)}</strong><span>Cash on hand</span></div>
+      <div class="stat"><strong>${money(s.totalInvestments)}</strong><span>Total investments</span></div>
+      <a class="stat" href="#/admin/finance?tab=payables"><strong>${money(s.payablesPending.amount)}</strong><span>Owed to vendors (${s.payablesPending.count})</span></a>
+      <a class="stat" href="#/admin/finance?tab=receivables"><strong>${money(s.receivablesPending.amount)}</strong><span>Owed by customers (${s.receivablesPending.count})</span></a>
+    </div>
+    <div class="card">
+      <h4>Profit by service</h4>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Service</th><th>Bookings</th><th>Revenue</th><th>Cost</th><th>Profit</th></tr></thead><tbody>
+      ${s.byCategory.map((c) => `<tr><td>${esc(c.category)}</td><td>${c.bookings}</td><td>${money(c.revenue)}</td><td>${money(c.cost)}</td><td>${money(c.profit)}</td></tr>`).join('')}
+      </tbody></table></div>
+      ${pendingCostNote}
+    </div>
+    <div class="card">
+      <h4>Account balances</h4>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Account</th><th>Balance</th></tr></thead><tbody>
+      ${s.accounts.map((a) => `<tr><td>${esc(a.name)}</td><td>${money(a.balance, a.currency)}</td></tr>`).join('')}
+      </tbody></table></div>
+    </div>`,
+  };
+}
+
+async function financePayables() {
+  const [{ payables }, { vendors }, { accounts }] = await Promise.all([
+    api('/api/admin/finance/payables'), api('/api/admin/finance/vendors'), api('/api/admin/finance/accounts'),
+  ]);
+  const acctOpts = accounts.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+  const vendorOpts = vendors.map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join('');
+  return {
+    html: `
+    <div class="card">
+      <h4>Add a vendor</h4>
+      <form id="vendor-form" class="row gap"><input class="input" name="name" placeholder="Vendor name" required>
+        <input class="input" name="category" placeholder="Category (Airline, Visa Agent...)">
+        <input class="input" name="contact" placeholder="Contact (optional)">
+        <button class="btn btn-ghost">Add vendor</button></form>
+    </div>
+    <div class="card">
+      <h4>Record an amount owed</h4>
+      ${vendors.length ? `<form id="payable-form" class="row gap">
+        <select class="input" name="vendorId" required>${vendorOpts}</select>
+        <input class="input" name="amount" type="number" step="0.01" min="0.01" placeholder="Amount" required>
+        <input class="input" name="dueDate" type="date">
+        <input class="input" name="notes" placeholder="Note (optional)">
+        <button class="btn btn-primary">Add</button></form>` : '<p class="muted">Add a vendor above first.</p>'}
+    </div>
+    <div class="card">
+      <h4>Who we owe</h4>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Vendor</th><th>Amount</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>
+      ${payables.map((p) => `<tr><td>${esc(p.vendorName)}</td><td>${money(p.amount, p.currency)}</td><td>${p.due_date || '—'}</td><td>${finBadge(p.status)}</td>
+        <td>${p.status === 'pending' ? `<span class="row gap"><select class="input input-sm" data-pay-account="${p.id}">${acctOpts}</select><button class="btn btn-sm btn-primary" data-pay="${p.id}">Mark paid</button></span>` : ''}</td></tr>`).join('')}
+      ${payables.length ? '' : '<tr><td colspan="5" class="muted">Nothing owed to vendors right now</td></tr>'}
+      </tbody></table></div>
+    </div>`,
+    wire(view) {
+      $('#vendor-form', view)?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await busy(e.submitter, async () => { try { await api('/api/admin/finance/vendors', { method: 'POST', body: formData(e.target) }); toast('Vendor added', 'success'); finance(view, new URLSearchParams('tab=payables')); } catch (err) { toast(err.message, 'error'); } });
+      });
+      $('#payable-form', view)?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = formData(e.target);
+        await busy(e.submitter, async () => { try { await api('/api/admin/finance/payables', { method: 'POST', body: { ...f, amount: Number(f.amount) } }); toast('Recorded', 'success'); finance(view, new URLSearchParams('tab=payables')); } catch (err) { toast(err.message, 'error'); } });
+      });
+      $$('[data-pay]', view).forEach((btn) => btn.addEventListener('click', async () => {
+        if (!(await confirmSheet('Mark this payable as paid? This records the outflow against the selected account.', { ok: 'Mark paid' }))) return;
+        const accountId = $(`[data-pay-account="${btn.dataset.pay}"]`, view).value;
+        try { await api(`/api/admin/finance/payables/${btn.dataset.pay}/pay`, { method: 'POST', body: { accountId } }); toast('Marked paid', 'success'); finance(view, new URLSearchParams('tab=payables')); } catch (err) { toast(err.message, 'error'); }
+      }));
+    },
+  };
+}
+
+async function financeReceivables() {
+  const [{ receivables }, { accounts }] = await Promise.all([api('/api/admin/finance/receivables'), api('/api/admin/finance/accounts')]);
+  const acctOpts = accounts.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+  return {
+    html: `
+    <div class="card">
+      <h4>Record an amount owed to us</h4>
+      <form id="receivable-form" class="row gap"><input class="input" name="customerName" placeholder="Customer name" required>
+        <input class="input" name="amount" type="number" step="0.01" min="0.01" placeholder="Amount" required>
+        <input class="input" name="dueDate" type="date">
+        <input class="input" name="notes" placeholder="Note (optional)">
+        <button class="btn btn-primary">Add</button></form>
+    </div>
+    <div class="card">
+      <h4>Who owes us</h4>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Customer</th><th>Amount</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>
+      ${receivables.map((re) => `<tr><td>${esc(re.customerName || '')}</td><td>${money(re.amount, re.currency)}</td><td>${re.due_date || '—'}</td><td>${finBadge(re.status)}</td>
+        <td>${re.status === 'pending' ? `<span class="row gap"><select class="input input-sm" data-collect-account="${re.id}">${acctOpts}</select><button class="btn btn-sm btn-primary" data-collect="${re.id}">Mark collected</button></span>` : ''}</td></tr>`).join('')}
+      ${receivables.length ? '' : '<tr><td colspan="5" class="muted">No one owes you money right now</td></tr>'}
+      </tbody></table></div>
+    </div>`,
+    wire(view) {
+      $('#receivable-form', view)?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = formData(e.target);
+        await busy(e.submitter, async () => { try { await api('/api/admin/finance/receivables', { method: 'POST', body: { ...f, amount: Number(f.amount) } }); toast('Recorded', 'success'); finance(view, new URLSearchParams('tab=receivables')); } catch (err) { toast(err.message, 'error'); } });
+      });
+      $$('[data-collect]', view).forEach((btn) => btn.addEventListener('click', async () => {
+        if (!(await confirmSheet('Mark this as collected? This records the money into the selected account.', { ok: 'Mark collected' }))) return;
+        const accountId = $(`[data-collect-account="${btn.dataset.collect}"]`, view).value;
+        try { await api(`/api/admin/finance/receivables/${btn.dataset.collect}/collect`, { method: 'POST', body: { accountId } }); toast('Marked collected', 'success'); finance(view, new URLSearchParams('tab=receivables')); } catch (err) { toast(err.message, 'error'); }
+      }));
+    },
+  };
+}
+
+async function financeInvestments() {
+  const [{ investments }, { accounts }] = await Promise.all([api('/api/admin/finance/investments'), api('/api/admin/finance/accounts')]);
+  const acctOpts = accounts.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+  return {
+    html: `
+    ${isAdmin() ? `<div class="card">
+      <h4>Record an investment</h4>
+      <form id="investment-form" class="row gap"><input class="input" name="investorName" placeholder="Investor name" required>
+        <input class="input" name="amount" type="number" step="0.01" min="0.01" placeholder="Amount" required>
+        <select class="input" name="accountId"><option value="">Don't deposit anywhere yet</option>${acctOpts}</select>
+        <input class="input" name="notes" placeholder="Note (optional)">
+        <button class="btn btn-primary">Add</button></form>
+    </div>` : ''}
+    <div class="card">
+      <h4>Investments</h4>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Investor</th><th>Amount</th><th>Notes</th><th>Date</th></tr></thead><tbody>
+      ${investments.map((i) => `<tr><td>${esc(i.investor_name)}</td><td>${money(i.amount, i.currency)}</td><td>${esc(i.notes || '')}</td><td><small>${dateTime(i.created_at)}</small></td></tr>`).join('')}
+      ${investments.length ? '' : '<tr><td colspan="4" class="muted">No investments recorded yet</td></tr>'}
+      </tbody></table></div>
+    </div>`,
+    wire(view) {
+      $('#investment-form', view)?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = formData(e.target);
+        await busy(e.submitter, async () => { try { await api('/api/admin/finance/investments', { method: 'POST', body: { ...f, amount: Number(f.amount) } }); toast('Recorded', 'success'); finance(view, new URLSearchParams('tab=investments')); } catch (err) { toast(err.message, 'error'); } });
+      });
+    },
+  };
+}
+
+async function financeAccounts() {
+  const [{ accounts }, { transactions }] = await Promise.all([api('/api/admin/finance/accounts'), api('/api/admin/finance/transactions')]);
+  const acctOpts = accounts.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+  return {
+    html: `
+    <div class="stats">${accounts.map((a) => `<div class="stat"><strong>${money(a.balance, a.currency)}</strong><span>${esc(a.name)}</span></div>`).join('')}</div>
+    ${isAdmin() ? `<div class="card">
+      <h4>Add a cash/bank account</h4>
+      <form id="account-form" class="row gap"><input class="input" name="name" placeholder="Account name (e.g. JazzCash)" required>
+        <input class="input" name="openingBalance" type="number" step="0.01" placeholder="Opening balance" value="0">
+        <button class="btn btn-ghost">Add</button></form>
+    </div>` : ''}
+    <div class="card">
+      <h4>Record income or an expense</h4>
+      <form id="txn-form" class="row gap"><select class="input" name="accountId" required>${acctOpts}</select>
+        <select class="input" name="type"><option value="income">Income</option><option value="expense">Expense</option></select>
+        <input class="input" name="category" placeholder="Category (e.g. Office rent)">
+        <input class="input" name="amount" type="number" step="0.01" min="0.01" placeholder="Amount" required>
+        <input class="input" name="description" placeholder="Description (optional)">
+        <button class="btn btn-primary">Record</button></form>
+    </div>
+    <div class="card">
+      <h4>Ledger</h4>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Account</th><th>Type</th><th>Category</th><th>Amount</th><th>Note</th><th>By</th><th>When</th></tr></thead><tbody>
+      ${transactions.map((t) => `<tr><td>${esc(t.accountName)}</td><td>${esc(t.type)}</td><td>${esc(t.category || '')}</td><td>${money(t.amount)}</td><td>${esc(t.description || '')}</td><td>${esc(t.createdByName || '')}</td><td><small>${dateTime(t.created_at)}</small></td></tr>`).join('')}
+      ${transactions.length ? '' : '<tr><td colspan="7" class="muted">No ledger entries yet</td></tr>'}
+      </tbody></table></div>
+    </div>`,
+    wire(view) {
+      $('#account-form', view)?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = formData(e.target);
+        await busy(e.submitter, async () => { try { await api('/api/admin/finance/accounts', { method: 'POST', body: { ...f, openingBalance: Number(f.openingBalance || 0) } }); toast('Account added', 'success'); finance(view, new URLSearchParams('tab=accounts')); } catch (err) { toast(err.message, 'error'); } });
+      });
+      $('#txn-form', view)?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = formData(e.target);
+        await busy(e.submitter, async () => { try { await api('/api/admin/finance/transactions', { method: 'POST', body: { ...f, amount: Number(f.amount) } }); toast('Recorded', 'success'); finance(view, new URLSearchParams('tab=accounts')); } catch (err) { toast(err.message, 'error'); } });
+      });
+    },
+  };
 }
