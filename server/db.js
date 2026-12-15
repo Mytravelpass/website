@@ -5,7 +5,12 @@ const { DatabaseSync } = require('node:sqlite');
 const config = require('./config');
 
 const db = new DatabaseSync(config.dbFile);
-db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+// WAL lets bookings be written while other requests are still reading. busy_timeout matters once there
+// is more than one process touching this same file (e.g. a process manager started with more than one
+// instance, or a manual backup/maintenance script running at the same time): without it, SQLite's
+// default is to fail an overlapping write immediately instead of briefly waiting its turn, which would
+// otherwise surface as a booking or payment failing for no reason the customer caused.
+db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS users (

@@ -13,6 +13,19 @@ const F = require('./providers/flights');
 const H = require('./providers/hotels');
 const P = require('./providers/payments');
 
+// Refuse to boot in production with placeholder secrets a real attacker could guess from this
+// public repository. In any other environment (local dev, the demo build) this is a warning only.
+if (process.env.NODE_ENV === 'production') {
+  const problems = [];
+  if (!process.env.ADMIN_PASSWORD || config.admin.password === 'ChangeMe123!') problems.push('ADMIN_PASSWORD is not set (or is still the placeholder default)');
+  if (!process.env.SESSION_SECRET) problems.push('SESSION_SECRET is not set (a random one was generated and saved to disk; set it explicitly so sessions survive a move to new hosting)');
+  if (config.appUrl.startsWith('http://')) problems.push('APP_URL is not https:// - cookies, HSTS and the Secure flag all depend on this being correct');
+  if (problems.length) {
+    console.error('Refusing to start in production with insecure configuration:\n - ' + problems.join('\n - '));
+    process.exit(1);
+  }
+}
+
 seed();
 
 const router = new Router();
@@ -76,6 +89,26 @@ function serveStatic(req, res, pathname) {
   return true;
 }
 
+// Same policy as the public demo build (scripts/build-demo.js), but set as a real response header here
+// (not just a <meta> tag) so it also covers frame-ancestors, which meta tags can't express, and can't be
+// stripped by anything that edits the HTML after the fact.
+const isHttps = config.appUrl.startsWith('https');
+function securityHeaders(res) {
+  const logoHost = (() => { try { const u = require('./lib/integrations').get('flights').airlineLogoUrl; return u ? new URL(u.replace('{code}', 'EK')).origin : ''; } catch { return ''; } })();
+  const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+    "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://images.unsplash.com" + (logoHost ? ` ${logoHost}` : '') +
+    "; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'self'; upgrade-insecure-requests";
+  res.setHeader('Content-Security-Policy', csp);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), usb=(), payment=(self)');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  // Only sent over HTTPS: a Secure-flagged header on a plain-HTTP response would be ignored anyway,
+  // and wrongly sending it in local http:// development would needlessly lock the browser into https.
+  if (isHttps) res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
+}
+
 function cors(req, res) {
   const origin = req.headers.origin;
   if (origin && (config.corsOrigins.includes(origin) || origin === new URL(config.appUrl).origin)) {
@@ -88,9 +121,7 @@ function cors(req, res) {
 }
 
 const server = http.createServer(async (req, res) => {
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  securityHeaders(res);
   const url = new URL(req.url, 'http://local');
   try {
     if (!url.pathname.startsWith('/api/')) {

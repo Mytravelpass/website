@@ -12,7 +12,7 @@ function cookie(ctx, token, maxAge) {
 }
 
 module.exports = (r) => {
-  r.post('/api/auth/register', (ctx) => {
+  r.post('/api/auth/register', async (ctx) => {
     A.rateLimit(`reg:${ctx.ip}`, 10, 15 * 60000);
     const b = ctx.body;
     const name = str(b.name, 'Name', { min: 2, max: 80 });
@@ -22,7 +22,7 @@ module.exports = (r) => {
     const password = String(b.password || '');
     if (password.length < 8) fail(400, 'The password must contain at least 8 characters.');
     if (one('SELECT id FROM users WHERE email = ?', email)) fail(409, 'An account is already registered with this email address.');
-    const hash = A.hashPassword(password);
+    const hash = await A.hashPassword(password);
     const { lastInsertRowid } = run('INSERT INTO users(name, email, phone, password_hash) VALUES(?,?,?,?)', name, email, phone, hash);
     const user = one('SELECT * FROM users WHERE id = ?', lastInsertRowid);
     const token = A.createToken(user);
@@ -30,11 +30,11 @@ module.exports = (r) => {
     return { user: A.publicUser(user), token };
   });
 
-  r.post('/api/auth/login', (ctx) => {
+  r.post('/api/auth/login', async (ctx) => {
     A.rateLimit(`login:${ctx.ip}`, 20, 15 * 60000);
     const email = String(ctx.body.email || '').trim().toLowerCase();
     const user = one('SELECT * FROM users WHERE email = ?', email);
-    if (!user || !A.verifyPassword(String(ctx.body.password || ''), user.password_hash)) fail(401, 'The email address or password entered is incorrect.');
+    if (!user || !(await A.verifyPassword(String(ctx.body.password || ''), user.password_hash))) fail(401, 'The email address or password entered is incorrect.');
     const token = A.createToken(user);
     cookie(ctx, token, config.sessionDays * 86400);
     return { user: A.publicUser(user), token };
@@ -52,13 +52,13 @@ module.exports = (r) => {
     return { user: A.publicUser(one('SELECT * FROM users WHERE id = ?', ctx.user.id)) };
   });
 
-  r.post('/api/me/password', (ctx) => {
+  r.post('/api/me/password', async (ctx) => {
     A.requireUser(ctx);
     const u = one('SELECT * FROM users WHERE id = ?', ctx.user.id);
-    if (!A.verifyPassword(String(ctx.body.currentPassword || ''), u.password_hash)) fail(400, 'The current password entered is incorrect.');
+    if (!(await A.verifyPassword(String(ctx.body.currentPassword || ''), u.password_hash))) fail(400, 'The current password entered is incorrect.');
     const np = String(ctx.body.newPassword || '');
     if (np.length < 8) fail(400, 'The new password must contain at least 8 characters.');
-    run('UPDATE users SET password_hash = ? WHERE id = ?', A.hashPassword(np), u.id);
+    run('UPDATE users SET password_hash = ? WHERE id = ?', await A.hashPassword(np), u.id);
     const token = A.createToken(one('SELECT * FROM users WHERE id = ?', u.id));
     cookie(ctx, token, config.sessionDays * 86400);
     return { ok: true, token };
@@ -66,13 +66,13 @@ module.exports = (r) => {
 
   // Account deletion — required by Apple (App Store guideline 5.1.1) and Google Play.
   // Personal details are removed; booking/payment records are kept anonymised for accounting.
-  r.delete('/api/me', (ctx) => {
+  r.delete('/api/me', async (ctx) => {
     A.requireUser(ctx);
     const u = one('SELECT * FROM users WHERE id = ?', ctx.user.id);
-    if (!A.verifyPassword(String(ctx.body.password || ''), u.password_hash)) fail(400, 'The password entered is incorrect.');
+    if (!(await A.verifyPassword(String(ctx.body.password || ''), u.password_hash))) fail(400, 'The password entered is incorrect.');
     if (u.role === 'admin') fail(400, 'Administrator accounts cannot be closed through the application.');
     run(`UPDATE users SET name = 'Deleted user', email = ?, phone = NULL, password_hash = ? WHERE id = ?`,
-      `deleted-${u.id}-${Date.now()}@deleted.invalid`, A.hashPassword(require('crypto').randomUUID()), u.id);
+      `deleted-${u.id}-${Date.now()}@deleted.invalid`, await A.hashPassword(require('crypto').randomUUID()), u.id);
     cookie(ctx, '', 0);
     return { ok: true };
   });

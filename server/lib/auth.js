@@ -2,20 +2,31 @@
 // Password hashing (scrypt) and signed session tokens.
 // Tokens work both as a cookie (website) and as "Authorization: Bearer" (iOS/Android app).
 const crypto = require('crypto');
+const { promisify } = require('util');
 const config = require('../config');
 const { one } = require('../db');
 const { fail } = require('./http');
 
-function hashPassword(password) {
+// scrypt is deliberately slow (that's what makes a stolen hash expensive to crack), which is exactly
+// why it must never run as *Sync: the server is a single Node process with one JS thread, so a
+// synchronous scrypt call freezes every other request - every other customer's search, booking or
+// payment - for its whole duration. With hundreds of people logging in or registering around the same
+// time (a launch, a sale, simply a busy evening), those pauses stack up and the whole site looks like
+// it has hung, even though no single request was slow. The async form below still does the same
+// CPU-heavy hashing, but on Node's background thread pool, so the main thread stays free to keep
+// serving everyone else while it runs.
+const scrypt = promisify(crypto.scrypt);
+
+async function hashPassword(password) {
   const salt = crypto.randomBytes(16);
-  const hash = crypto.scryptSync(password, salt, 64);
+  const hash = await scrypt(password, salt, 64);
   return `scrypt$${salt.toString('hex')}$${hash.toString('hex')}`;
 }
 
-function verifyPassword(password, stored) {
+async function verifyPassword(password, stored) {
   const [alg, saltHex, hashHex] = String(stored).split('$');
   if (alg !== 'scrypt') return false;
-  const hash = crypto.scryptSync(password, Buffer.from(saltHex, 'hex'), 64);
+  const hash = await scrypt(password, Buffer.from(saltHex, 'hex'), 64);
   const expected = Buffer.from(hashHex, 'hex');
   return expected.length === hash.length && crypto.timingSafeEqual(hash, expected);
 }

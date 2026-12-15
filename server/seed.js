@@ -2,8 +2,18 @@
 // First-run data: the admin account, visa services (detailed document checklists in lib/visa-catalogue.js)
 // and sample insurance plans. Visa fees are placeholders: edit them in Admin › Visa services.
 const { one, all, run, json, parse, getSetting, setSetting } = require('./db');
-const { hashPassword } = require('./lib/auth');
+const crypto = require('crypto');
 const config = require('./config');
+
+// Only the admin bootstrap account is hashed here, once, at startup before the server accepts any
+// requests - there is no concurrent traffic yet to block, so the plain synchronous scrypt is fine and
+// keeps this one-time setup file simple. (server/lib/auth.js uses the async, non-blocking form for
+// every hash made while the server is live and serving real users - see the comment there for why.)
+function hashPasswordAtStartup(password) {
+  const salt = crypto.randomBytes(16);
+  const hash = crypto.scryptSync(password, salt, 64);
+  return `scrypt$${salt.toString('hex')}$${hash.toString('hex')}`;
+}
 
 const { VISA_CATALOGUE, FLAGS } = require('./lib/visa-catalogue');
 const { TOUR_DESTINATIONS } = require('./lib/tour-catalogue');
@@ -20,7 +30,7 @@ const SAMPLE_PLANS = [
 
 function seed() {
   if (!one('SELECT id FROM users WHERE role = ?', 'admin')) {
-    run('INSERT INTO users(name, email, password_hash, role) VALUES(?,?,?,?)', config.admin.name, config.admin.email.toLowerCase(), hashPassword(config.admin.password), 'admin');
+    run('INSERT INTO users(name, email, password_hash, role) VALUES(?,?,?,?)', config.admin.name, config.admin.email.toLowerCase(), hashPasswordAtStartup(config.admin.password), 'admin');
     console.log(`Created admin account: ${config.admin.email} (change ADMIN_PASSWORD in .env before first run in production)`);
   }
   if (!one('SELECT id FROM visa_products LIMIT 1')) {
