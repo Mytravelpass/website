@@ -18,17 +18,17 @@ const TICKET_GROUPS = [
 ];
 
 const TRANSPORT_CATEGORIES = [
-  { key: 'excursion', group: 'activities', label: 'Excursions', path: '/excursions', icon: 'compass', search: 'city', dateLabel: 'Date', title: 'Excursions and Day Trips', note: 'Guided walks, day trips and activities, bookable without a flight or hotel.' },
-  { key: 'attraction', group: 'activities', label: 'Attractions', path: '/attractions', icon: 'star', search: 'city', dateLabel: 'Visit Date', title: 'Attraction Tickets', note: 'Entry tickets for landmarks, museums, observation decks and theme parks.' },
-  { key: 'cruise', group: 'activities', label: 'Cruises', path: '/cruises', icon: 'cruise', search: 'city', searchLabel: 'Departure Port', dateLabel: 'Sailing Date', title: 'Cruises', note: 'Multi-night cruises with your choice of cabin, priced per cabin for the whole voyage.' },
-  { key: 'event', group: 'activities', label: 'Events', path: '/events', icon: 'ticket', search: 'city', dateLabel: 'Event Date', title: 'Event Tickets', note: 'Tickets for matches, concerts, festivals and cultural evenings.' },
-  { key: 'car_rental', group: 'transport', label: 'Car Rental', path: '/car-rental', icon: 'car', search: 'city', dateLabel: 'Pick-up Date', title: 'Car Rental', note: 'Cars with a driver, or self-drive, priced per day.' },
-  { key: 'airport_transfer', group: 'transport', label: 'Airport Transfers', path: '/airport-transfers', icon: 'plane', search: 'city', dateLabel: 'Transfer Date', title: 'Airport Transfers', note: 'Private transfers between the airport and your hotel, priced per vehicle.' },
-  { key: 'domestic_bus', group: 'transport', label: 'Bus', path: '/bus', icon: 'bus', search: 'route', dateLabel: 'Travel Date', title: 'Bus Tickets', note: 'Intercity coach travel within one country.' },
-  { key: 'international_bus', group: 'transport', label: 'International Bus', path: '/international-bus', icon: 'bus', search: 'route', dateLabel: 'Travel Date', title: 'International Bus Tickets', note: 'Cross-border coach routes. Every traveller must already hold a valid visa for the destination.' },
-  { key: 'rail', group: 'transport', label: 'Rail', path: '/rail', icon: 'train', search: 'route', dateLabel: 'Travel Date', title: 'Rail Tickets', note: 'Intercity train travel.' },
-  { key: 'ferry', group: 'transport', label: 'Ferry', path: '/ferry', icon: 'ship', search: 'route', dateLabel: 'Sailing Date', title: 'Ferry Tickets', note: 'Ferry crossings between islands and coastal cities.' },
-  { key: 'esim', group: 'transport', label: 'eSIM', path: '/esim', icon: 'sim', search: 'city', dateLabel: 'Activation Date', title: 'Travel eSIM', note: 'Mobile data for your trip, delivered to your phone before you travel.' },
+  { key: 'excursion', one: 'Excursion', group: 'activities', label: 'Excursions', path: '/excursions', icon: 'compass', search: 'city', dateLabel: 'Date', title: 'Excursions and Day Trips', note: 'Guided walks, day trips and activities, bookable without a flight or hotel.' },
+  { key: 'attraction', one: 'Attraction', group: 'activities', label: 'Attractions', path: '/attractions', icon: 'star', search: 'city', dateLabel: 'Visit Date', title: 'Attraction Tickets', note: 'Entry tickets for landmarks, museums, observation decks and theme parks.' },
+  { key: 'cruise', one: 'Cruise', group: 'activities', label: 'Cruises', path: '/cruises', icon: 'cruise', search: 'city', searchLabel: 'Departure Port', dateLabel: 'Sailing Date', title: 'Cruises', note: 'Multi-night cruises with your choice of cabin, priced per cabin for the whole voyage.' },
+  { key: 'event', one: 'Event', group: 'activities', label: 'Events', path: '/events', icon: 'ticket', search: 'city', dateLabel: 'Event Date', title: 'Event Tickets', note: 'Tickets for matches, concerts, festivals and cultural evenings.' },
+  { key: 'car_rental', one: 'Car Rental', group: 'transport', label: 'Car Rental', path: '/car-rental', icon: 'car', search: 'city', dateLabel: 'Pick-up Date', title: 'Car Rental', note: 'Cars with a driver, or self-drive, priced per day.' },
+  { key: 'airport_transfer', one: 'Airport Transfer', group: 'transport', label: 'Airport Transfers', path: '/airport-transfers', icon: 'plane', search: 'city', dateLabel: 'Transfer Date', title: 'Airport Transfers', note: 'Private transfers between the airport and your hotel, priced per vehicle.' },
+  { key: 'domestic_bus', one: 'Bus', group: 'transport', label: 'Bus', path: '/bus', icon: 'bus', search: 'route', dateLabel: 'Travel Date', title: 'Bus Tickets', note: 'Intercity coach travel within one country.' },
+  { key: 'international_bus', one: 'International Bus', group: 'transport', label: 'International Bus', path: '/international-bus', icon: 'bus', search: 'route', dateLabel: 'Travel Date', title: 'International Bus Tickets', note: 'Cross-border coach routes. Every traveller must already hold a valid visa for the destination.' },
+  { key: 'rail', one: 'Rail', group: 'transport', label: 'Rail', path: '/rail', icon: 'train', search: 'route', dateLabel: 'Travel Date', title: 'Rail Tickets', note: 'Intercity train travel.' },
+  { key: 'ferry', one: 'Ferry', group: 'transport', label: 'Ferry', path: '/ferry', icon: 'ship', search: 'route', dateLabel: 'Sailing Date', title: 'Ferry Tickets', note: 'Ferry crossings between islands and coastal cities.' },
+  { key: 'esim', one: 'eSIM', group: 'transport', label: 'eSIM', path: '/esim', icon: 'sim', search: 'city', dateLabel: 'Activation Date', title: 'Travel eSIM', note: 'Mobile data for your trip, delivered to your phone before you travel.' },
 ];
 
 const SAMPLE_EVENT = 'Sample listing: dates, venues and seating are confirmed when booking opens.';

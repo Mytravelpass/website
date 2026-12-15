@@ -104,7 +104,9 @@ async function render() {
   // when the person asked for less motion, and never used to hide or delay anything - `paint()` runs the same either way.
   const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if (document.startViewTransition && !reduceMotion) {
-    await document.startViewTransition(paint).finished.catch(() => {});
+    const vt = document.startViewTransition(paint);
+    vt.ready?.catch(() => {}); vt.updateCallbackDone?.catch(() => {});
+    await vt.finished.catch(() => {});
   } else {
     await paint();
   }
@@ -141,7 +143,7 @@ function renderFooter() {
 
 // Safety net: an unexpected error shows a message instead of freezing the screen
 window.addEventListener('error', (e) => { console.error(e.error || e.message); toast('An unexpected error has occurred. Please try again.', 'error'); });
-window.addEventListener('unhandledrejection', (e) => { if (e.reason?.cancelled) return; console.error(e.reason); toast(e.reason?.message || 'An unexpected error has occurred. Please try again.', 'error'); });
+window.addEventListener('unhandledrejection', (e) => { if (e.reason?.cancelled || e.reason?.name === 'AbortError' || /ViewTransition|Transition was/i.test(e.reason?.message || '')) return; console.error(e.reason); toast(e.reason?.message || 'An unexpected error has occurred. Please try again.', 'error'); });
 
 function connectivity() {
   const bar = $('#offline-banner');

@@ -43,7 +43,7 @@ export function optionsText(o = {}, category) {
 }
 const routeText = (p) => (p.origin === p.destination ? p.origin : `${p.origin} → ${p.destination}`);
 
-function defaults() { return { category: 'excursion', city: '', from: '', to: '', travelDate: todayISO(7), adult: 1, child: 0, quantity: 1, days: 1 }; }
+function defaults() { return { category: 'excursion', q: {}, travelDate: todayISO(7), adult: 1, child: 0, quantity: 1, days: 1 }; }
 function saved() { try { return JSON.parse(sessionStorage.getItem(KEY)) || null; } catch { return null; } }
 const save = (s) => { try { sessionStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
 function countText(s) {
@@ -81,6 +81,9 @@ export async function home(view, _p, query) {
   s.category = (byPath || (byQuery?.group === group.key && byQuery) || cats.find((c) => c.key === s.category) || cats[0]).key;
   if (!s.travelDate || s.travelDate < todayISO()) s.travelDate = todayISO(7);
   const cat = cats.find((c) => c.key === s.category);
+  // the search words belong to one category: a city typed for attractions must not empty the cruise list
+  s.q = s.q || {};
+  const text = s.q[cat.key] || (s.q[cat.key] = { city: '', from: '', to: '' });
   const unit = unitOf(cat.key);
   view.innerHTML = `
   <section class="hero hero-travel">
@@ -95,9 +98,9 @@ export async function home(view, _p, query) {
       <div class="chips ticket-cats" role="tablist" aria-label="${esc(group.label)}">${cats.map((c) => `<a class="chip ${c.key === cat.key ? 'active' : ''}" role="tab" aria-selected="${c.key === cat.key}" href="#${c.path}">${icon(c.icon, 'sm')} ${esc(c.label)}</a>`).join('')}</div>
       <div class="search-grid ticket-grid">
         ${cat.search === 'route'
-          ? `<label class="field"><small>From</small><input name="from" value="${esc(s.from)}" placeholder="Any city"></label>
-             <label class="field"><small>To</small><input name="to" value="${esc(s.to)}" placeholder="Any city"></label>`
-          : `<label class="field"><small>${esc(cat.searchLabel || (cat.key === 'esim' ? 'Country' : 'City'))}</small><input name="city" value="${esc(s.city)}" placeholder="${cat.key === 'esim' ? 'Any country' : cat.key === 'cruise' ? 'Any port' : 'Any city'}"></label>`}
+          ? `<label class="field"><small>From</small><input name="from" value="${esc(text.from)}" placeholder="Any city"></label>
+             <label class="field"><small>To</small><input name="to" value="${esc(text.to)}" placeholder="Any city"></label>`
+          : `<label class="field"><small>${esc(cat.searchLabel || (cat.key === 'esim' ? 'Country' : 'City'))}</small><input name="city" value="${esc(text.city)}" placeholder="${cat.key === 'esim' ? 'Any country' : cat.key === 'cruise' ? 'Any port' : 'Any city'}"></label>`}
         <label class="field"><small>${esc(cat.dateLabel)}</small><input type="date" name="travelDate" value="${s.travelDate}" min="${todayISO()}" required></label>
         <button type="button" class="field-btn pax-btn" data-count><small>${isVehicle(unit) ? (unit === 'vehicle_day' ? 'Vehicles and Days' : 'Vehicles') : unit === 'cabin' ? 'Cabins and Guests' : cat.key === 'esim' ? 'eSIMs' : 'Travellers'}</small><span id="count-label"></span></button>
         <button class="btn btn-primary btn-lg search-go" type="submit">${icon('search')}<span>Search</span></button>
@@ -115,17 +118,25 @@ export async function home(view, _p, query) {
     el.innerHTML = loading('Searching…');
     try {
       const q = new URLSearchParams({ category: cat.key });
-      if (cat.search === 'route') { if (s.from) q.set('from', s.from); if (s.to) q.set('to', s.to); } else if (s.city) q.set('city', s.city);
-      const d = await api(`/api/transport/products?${q}`);
+      const asked = cat.search === 'route' ? [text.from, text.to].filter(Boolean).join(' to ') : text.city;
+      if (cat.search === 'route') { if (text.from) q.set('from', text.from); if (text.to) q.set('to', text.to); } else if (text.city) q.set('city', text.city);
+      let d = await api(`/api/transport/products?${q}`);
+      let none = '';
+      if (!d.products.length && asked) { // nothing for that search: say so and show everything rather than an empty page
+        d = await api(`/api/transport/products?category=${cat.key}`);
+        if (d.products.length) none = `<div class="alert alert-info">Nothing found for \u201c${esc(asked)}\u201d yet. Here is everything available in ${esc(cat.label)}.</div>`;
+      }
       const list = localFirst(d.products), local = list.filter((p) => p.countries?.includes(regionCode())).length;
-      el.innerHTML = list.length ? `${local && local < list.length && region().name ? `<p class="muted small local-note">${icon('pin', 'sm')} Options in ${esc(region().name)} are shown first.</p>` : ''}<div class="plan-grid">${list.map((p) => productCard(p, s)).join('')}</div>`
+      el.innerHTML = list.length ? `${none}${local && local < list.length && region().name ? `<p class="muted small local-note">${icon('pin', 'sm')} Options in ${esc(region().name)} are shown first.</p>` : ''}<div class="plan-grid">${list.map((p) => productCard(p, s)).join('')}</div>`
         : empty(`No ${cat.label} Found`, 'Nothing matches that search yet. Try another city, or clear the search to see everything available.', '', cat.icon);
     } catch (e) { el.innerHTML = errorBox(e.message); }
   };
   label(); save(s); results();
+  // on a phone the category row scrolls sideways: bring the chosen one into view
+  { const row = $('.ticket-cats', view), on = $('.ticket-cats .chip.active', view); if (row && on) row.scrollLeft = Math.max(0, on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2); }
   $('[data-count]', view).onclick = () => countSheet(s, unit, cat, () => { save(s); label(); results(); });
-  form.addEventListener('change', (e) => { const n = e.target.name; if (['from', 'to', 'city', 'travelDate'].includes(n)) { s[n] = e.target.value.trim(); save(s); } });
-  form.addEventListener('submit', (e) => { e.preventDefault(); save(s); results(); });
+  form.addEventListener('change', (e) => { const n = e.target.name; if (['from', 'to', 'city'].includes(n)) text[n] = e.target.value.trim(); else if (n === 'travelDate') s.travelDate = e.target.value; save(s); });
+  form.addEventListener('submit', (e) => { e.preventDefault(); ['from', 'to', 'city'].forEach((n) => { if (form[n]) text[n] = form[n].value.trim(); }); save(s); results(); });
 }
 
 function countSheet(s, unit, cat, onDone) {
@@ -184,7 +195,7 @@ export async function book(view, _p, params) {
   const c = dr.contact || {};
   view.innerHTML = `<div class="page narrow">
     ${crumbs([[group.label, `#${group.path}`], [cat.label, `#${cat.path}`], ['Booking']])}
-    <div class="results-head"><a href="#${cat.path}" class="back" aria-label="Back">‹</a><div><h2>${esc(cat.label)} Booking</h2><small>${esc(p.name)}</small></div></div>
+    <div class="results-head"><a href="#${cat.path}" class="back" aria-label="Back">‹</a><div><h2>${esc(cat.one || cat.label)} Booking</h2><small>${esc(p.name)}</small></div></div>
     ${progress('transport', 2)}
     <div class="card"><h4>${esc(p.name)}</h4>
       <p class="plan-cover">${icon('clock', 'sm')}<span>${esc([p.duration, p.frequency].filter(Boolean).join(' · '))}</span></p>
@@ -259,8 +270,8 @@ export async function booking(view, { ref }) {
     confirmed: 'Payment received. Your booking is confirmed; tickets and vouchers will appear here.',
   };
   view.innerHTML = `<div class="page narrow">
-    ${crumbs([['My Bookings', '#/trips'], [`${cat.label} ${t.ref}`]])}
-    <div class="results-head"><a href="#/trips" class="back" aria-label="Back">‹</a><div><h2>${esc(cat.label)} ${esc(t.ref)}</h2><small>Booked on ${dateTime(t.createdAt)}</small></div>${badge(t.status, 'transport')}</div>
+    ${crumbs([['My Bookings', '#/trips'], [`${cat.one || cat.label} ${t.ref}`]])}
+    <div class="results-head"><a href="#/trips" class="back" aria-label="Back">‹</a><div><h2>${esc(cat.one || cat.label)} ${esc(t.ref)}</h2><small>Booked on ${dateTime(t.createdAt)}</small></div>${badge(t.status, 'transport')}</div>
     ${alerts[t.status] ? `<div class="alert ${t.status === 'pending_payment' ? 'alert-warn' : 'alert-info'}">${esc(alerts[t.status])}</div>` : ''}
     <div class="card"><h4>${esc(t.product.name)}</h4>
       <div class="kv"><span>${t.product.origin === t.product.destination ? 'Location' : 'Route'}</span><span>${esc(routeText(t.product))}</span></div>

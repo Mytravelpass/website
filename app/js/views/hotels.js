@@ -176,6 +176,7 @@ export async function results(view, _p, params, alive) {
     rooms: Number(params.get('rooms') || 1), adults: Number(params.get('adults') || 2), children: Number(params.get('children') || 0),
     childAges: (params.get('ages') || '').split('.').filter((x) => x !== '').map(Number),
   };
+  if (!q.city || !q.checkIn || !q.checkOut) return go('/hotels', { replace: true }); // opened without a search
   const key = params.toString();
   const nights = nightsBetween(q.checkIn, q.checkOut);
   const cityName = (saved()?.city?.code === q.city ? saved().city.city : null) || POPULAR.find((p) => p[0] === q.city)?.[1] || q.city;

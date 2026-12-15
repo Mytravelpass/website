@@ -29,6 +29,15 @@ const TOPICS = [
     ['Can I cancel a hotel?', 'Each room shows whether it can be cancelled free of charge and until when. Those terms apply to your booking.'],
     ['When do I get my tickets and vouchers?', 'Once your booking is paid and confirmed, your e-tickets and hotel vouchers are available with your booking.'],
   ]],
+  ['compass', 'Things to Do and Getting Around', [
+    ['What can I book under Things to Do?', 'Excursions and day trips, attraction tickets, multi-night cruises and event tickets. Each can be booked on its own, without a flight or hotel.'],
+    ['What can I book under Getting Around?', 'Car rental with a driver or self-drive, private airport transfers, bus, rail and ferry tickets, and travel eSIMs for mobile data abroad.'],
+    ['How are these priced?', 'Excursions, attractions, events, bus, rail and ferry tickets are priced per person, with child prices where they apply. Airport transfers are priced per vehicle, car rental per vehicle per day, and cruises per cabin for the whole cruise.'],
+    ['How do cruise cabins work?', 'Choose the number of cabins and guests, then the cabin type: Interior, Ocean View, Balcony or Suite. Each cabin type shows how many guests it sleeps. Every guest needs a visa, or visa-free entry, for each country the ship visits.'],
+    ['Why do I see options for my own country first?', 'The website shows buses, trains, transfers and attractions in the country you are connecting from first, and prices in your local currency where available. You can still book for any other country; all payments are charged in Pakistani rupees.'],
+    ['Do I need a visa for international buses, ferries and cruises?', 'Yes, where the destination requires one. Every traveller must already hold the visa before booking; it is not arranged as part of the ticket. Visas are applied for in the Visa section.'],
+    ['How does a travel eSIM work?', 'After booking you receive a QR code to install on your phone before you travel. Your phone must be unlocked and support eSIM. The eSIMs are data only and do not include a local phone number.'],
+  ]],
   ['shield', 'Safety and Trust', [
     ['Who is My Travel Pass?', 'My Travel Pass (SMC-Private) Limited is a private travel company registered with the Securities and Exchange Commission of Pakistan. Its registration details are shown at the foot of every page.'],
     ['Is this a government website?', 'No. My Travel Pass is a private travel agency and is not affiliated with any embassy, consulate or government department.'],

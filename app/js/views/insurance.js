@@ -111,6 +111,7 @@ const DRAFT = (k) => `tp_ins_${k}`;
 export async function buy(view, _p, params) {
   const s = { startDate: params.get('start'), endDate: params.get('end'), standard: Number(params.get('std') || 1), senior: Number(params.get('sen') || 0) };
   const planId = Number(params.get('plan'));
+  if (!planId || !s.startDate || !s.endDate) return go('/insurance', { replace: true }); // opened without choosing a plan
   view.innerHTML = `<div class="page narrow">${loading()}</div>`;
   let d;
   try { d = await api('/api/insurance/quote', { method: 'POST', body: s }); }

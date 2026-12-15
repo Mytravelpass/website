@@ -91,7 +91,7 @@ function match(path) {`);
 export async function api(path, { method = 'GET', body } = {}) {
   if (method === 'POST' && HELD.test(path)) {
     await new Promise((r) => setTimeout(r, 400));
-    const e = new Error(path.startsWith('/api/careers/') ? 'Online job applications are opening soon. Your application has not been sent yet; please check back shortly.' : 'Online booking is opening soon. This is a preview of how booking works: nothing has been booked and no payment has been taken.'); e.status = 503; throw e;
+    const e = new Error(path.startsWith('/api/careers/') ? 'Online job applications are opening soon. Your application has not been sent yet; please check back shortly.' : path.startsWith('/api/visa/') ? 'Online visa applications are opening soon. This is a preview of how applying works: nothing has been submitted and no payment has been taken.' : 'Online booking is opening soon. This is a preview of how booking works: nothing has been booked and no payment has been taken.'); e.status = 503; throw e;
   }`);
   patch(js('api.js'), '  state.user = me.user;\n', "  state.user = me.user || { id: 0, name: '', email: '', phone: '', role: 'customer', guest: true };\n");
   patch(js('app.js'), /\n\s*\['\/pay\/:type\/:ref', pay\.checkout[^\n]*/, '', false);

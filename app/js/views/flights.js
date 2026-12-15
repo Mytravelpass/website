@@ -327,6 +327,7 @@ export function offerCard(o, { link = true } = {}) {
 }
 
 export async function results(view, _p, params, alive) {
+  if (!params.get('origin') && !params.get('legs') && !params.toString()) return go('/', { replace: true }); // opened without a search
   const q = queryFrom(params);
   const key = params.toString();
   const pax = q.adults + q.children + q.infants;

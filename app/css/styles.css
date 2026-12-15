@@ -2559,3 +2559,13 @@ figure.visa-img.is-photo { aspect-ratio: auto; min-height: 150px; }
 .cruise-ports span { font-weight: 500; }
 .local-note { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; }
 .local-note .ic { width: 15px; height: 15px; }
+/* home page: the arrow of a recent search sits at the end of its row; the payment cards are equal height */
+.route .r-go { margin-left: auto; }
+.pay-mc-grid { align-items: stretch; }
+.pay-mc-grid > div { height: 100%; box-sizing: border-box; }
+/* cruise cabin choices */
+.cabin-opt .price { font-size: 17px; }
+.cabin-opt small { display: block; line-height: 1.4; }
+@media (max-width: 480px) { .cabin-opt { grid-template-columns: auto minmax(0, 1fr); } .cabin-opt .price { grid-column: 2; text-align: left; font-size: 16px; } }
+.ticket-cats { position: relative; }
+@media (max-width: 480px) { .paybar { gap: 10px; } .paybar strong { font-size: 19px; white-space: nowrap; } .paybar .btn-lg { padding-left: 16px; padding-right: 16px; font-size: 15px; white-space: nowrap; flex: none; } }
