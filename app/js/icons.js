@@ -32,5 +32,11 @@ const P = {
   compass: '<circle cx="12" cy="12" r="9.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
   sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
   external: '<path d="M14 4h6v6M20 4l-9 9M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>',
+  bus: '<rect x="4" y="3" width="16" height="14.5" rx="2.5"/><path d="M4 8h16M4 12.5h16M7.5 17.5V20M16.5 17.5V20"/><circle cx="8" cy="15" r=".7"/><circle cx="16" cy="15" r=".7"/>',
+  train: '<rect x="5.5" y="2.5" width="13" height="15" rx="3.5"/><path d="M5.5 10.5h13M12 2.5v8M9 17.5 6.5 21.5M15 17.5l2.5 4M8 19.8h8"/><circle cx="9" cy="14" r=".7"/><circle cx="15" cy="14" r=".7"/>',
+  ship: '<path d="M3 14h18l-2.3 4.6a2 2 0 0 1-1.8 1.1H7.1a2 2 0 0 1-1.8-1.1z"/><path d="M6 14V9h12v5M9.5 9V5.5h5V9M12 2.5v3"/>',
+  sim: '<path d="M7 2.5h7.5l4 4V19a2.5 2.5 0 0 1-2.5 2.5H7A2.5 2.5 0 0 1 4.5 19V5A2.5 2.5 0 0 1 7 2.5z"/><rect x="8" y="10.5" width="8" height="7.5" rx="1.2"/><path d="M12 10.5V18M8 14.2h8"/>',
+  star: '<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6-4.5-4.2 6.1-.8z"/>',
+  news: '<path d="M4.5 4.5h12v14a2 2 0 0 0 2 2H6.5a2 2 0 0 1-2-2z"/><path d="M16.5 8.5h3v10a2 2 0 0 1-4 0M7.5 8h6M7.5 11.5h6M7.5 15h4"/>',
 };
 export const icon = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[name] || ''}</svg>`;

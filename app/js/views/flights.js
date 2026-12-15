@@ -48,7 +48,7 @@ export async function home(view, _p, q) {
     <div class="hero-inner">
       <span class="overline">Flight Reservation Service</span>
       <h1>Your whole trip, in one place</h1>
-      <p>Flights, hotels, your own tour, visas and travel insurance, with the full price shown before you book.</p>
+      <p>Flights, hotels, your own tour, visas, travel insurance, tickets and transport, with the full price shown before you book.</p>
     </div>
   </section>
   <div class="page page-overlap">
@@ -95,6 +95,24 @@ export async function home(view, _p, q) {
         <a class="service" href="#/packages"><span class="fi">${icon('sparkle')}</span><strong>Make Your Tour</strong><small>Flights, hotels and excursions, step by step</small></a>
         <a class="service" href="#/visa"><span class="fi">${icon('passport')}</span><strong>Visa</strong><small>Document checklists and online applications</small></a>
         <a class="service" href="#/insurance"><span class="fi">${icon('shield')}</span><strong>Travel Insurance</strong><small>Medical, repatriation and disruption cover</small></a>
+      </div>
+    </section>
+
+    <section class="section services" aria-labelledby="tickets-head">
+      <div class="section-head"><h2 id="tickets-head">Tickets, Transport and More</h2></div>
+      <div class="services-grid">
+        <a class="service" href="#/excursions"><span class="fi">${icon('compass')}</span><strong>Excursions</strong><small>Day trips, guided walks and activities</small></a>
+        <a class="service" href="#/attractions"><span class="fi">${icon('star')}</span><strong>Attractions</strong><small>Landmarks, museums and theme parks</small></a>
+        <a class="service" href="#/events"><span class="fi">${icon('ticket')}</span><strong>Events</strong><small>Matches, concerts and festivals</small></a>
+        <a class="service" href="#/car-rental"><span class="fi">${icon('car')}</span><strong>Car Rental</strong><small>With a driver or self-drive, per day</small></a>
+        <a class="service" href="#/airport-transfers"><span class="fi">${icon('plane')}</span><strong>Airport Transfers</strong><small>Private car between airport and hotel</small></a>
+        <a class="service" href="#/bus"><span class="fi">${icon('bus')}</span><strong>Bus Tickets</strong><small>Intercity coaches across Pakistan</small></a>
+        <a class="service" href="#/international-bus"><span class="fi">${icon('bus')}</span><strong>International Bus</strong><small>Cross-border coach routes</small></a>
+        <a class="service" href="#/rail"><span class="fi">${icon('train')}</span><strong>Rail</strong><small>Intercity and high-speed trains</small></a>
+        <a class="service" href="#/ferry"><span class="fi">${icon('ship')}</span><strong>Ferry</strong><small>Island and coastal crossings</small></a>
+        <a class="service" href="#/esim"><span class="fi">${icon('sim')}</span><strong>Travel eSIM</strong><small>Mobile data before you land</small></a>
+        <a class="service" href="#/news"><span class="fi">${icon('news')}</span><strong>Travel News</strong><small>Advisories, airlines and visa updates</small></a>
+        <a class="service" href="#/news?tab=guide"><span class="fi">${icon('guide')}</span><strong>Safe Travel Guide</strong><small>Travel abroad safely and respectfully</small></a>
       </div>
     </section>
 

@@ -1,62 +1,167 @@
 'use strict';
-// Starting catalogue for standalone Tickets: excursions sold on their own (not bundled into a Make
-// Your Tour package), domestic bus, international bus passes and rail. Managed afterwards in
-// Admin › Ticket catalogue (prices, routes, on/off). Prices are PKR placeholders.
+// Starting catalogue for Tickets: everything bought on its own, without a flight or hotel.
+// Excursions, attraction and event tickets, car rental, airport transfers, domestic and international
+// bus, rail, ferry and travel eSIMs. Prices are PKR placeholders: replace them before launch.
+// The browser demo receives this data as JSON (scripts/demo-gen.js), so keep ticketQuote() free of require().
 //
-// Fields: [category, name, operator, origin, destination, classLabel, duration, frequency, priceAdult, priceChild, description, notes]
+// unit: how the price is counted
+//   person       priceAdult per adult, priceChild per child
+//   vehicle      priceAdult per vehicle (airport transfers)
+//   vehicle_day  priceAdult per vehicle per day (car rental)
 
 const TRANSPORT_CATEGORIES = [
-  { key: 'excursion', label: 'Excursions', note: 'Standalone activities and day trips, bookable without a flight or hotel.' },
-  { key: 'domestic_bus', label: 'Domestic Bus', note: 'Intercity coach travel within Pakistan.' },
-  { key: 'international_bus', label: 'International Bus', note: 'Cross-border coach routes. A valid visa for the destination country is the traveller’s own responsibility.' },
-  { key: 'rail', label: 'Rail', note: 'Intercity train travel within Pakistan.' },
+  { key: 'excursion', label: 'Excursions', path: '/excursions', icon: 'compass', search: 'city', dateLabel: 'Date', title: 'Excursions and Day Trips', note: 'Guided walks, day trips and activities, bookable without a flight or hotel.' },
+  { key: 'attraction', label: 'Attractions', path: '/attractions', icon: 'star', search: 'city', dateLabel: 'Visit Date', title: 'Attraction Tickets', note: 'Entry tickets for landmarks, museums, observation decks and theme parks.' },
+  { key: 'event', label: 'Events', path: '/events', icon: 'ticket', search: 'city', dateLabel: 'Event Date', title: 'Event Tickets', note: 'Tickets for matches, concerts, festivals and cultural evenings.' },
+  { key: 'car_rental', label: 'Car Rental', path: '/car-rental', icon: 'car', search: 'city', dateLabel: 'Pick-up Date', title: 'Car Rental', note: 'Cars with a driver, or self-drive, priced per day.' },
+  { key: 'airport_transfer', label: 'Airport Transfers', path: '/airport-transfers', icon: 'plane', search: 'city', dateLabel: 'Transfer Date', title: 'Airport Transfers', note: 'Private transfers between the airport and your hotel, priced per vehicle.' },
+  { key: 'domestic_bus', label: 'Domestic Bus', path: '/bus', icon: 'bus', search: 'route', dateLabel: 'Travel Date', title: 'Bus Tickets', note: 'Intercity coach travel within Pakistan.' },
+  { key: 'international_bus', label: 'International Bus', path: '/international-bus', icon: 'bus', search: 'route', dateLabel: 'Travel Date', title: 'International Bus Tickets', note: 'Cross-border coach routes. Every traveller must already hold a valid visa for the destination.' },
+  { key: 'rail', label: 'Rail', path: '/rail', icon: 'train', search: 'route', dateLabel: 'Travel Date', title: 'Rail Tickets', note: 'Intercity train travel.' },
+  { key: 'ferry', label: 'Ferry', path: '/ferry', icon: 'ship', search: 'route', dateLabel: 'Sailing Date', title: 'Ferry Tickets', note: 'Ferry crossings between islands and coastal cities.' },
+  { key: 'esim', label: 'eSIM', path: '/esim', icon: 'sim', search: 'city', dateLabel: 'Activation Date', title: 'Travel eSIM', note: 'Mobile data for your trip, delivered to your phone before you travel.' },
 ];
+
+const SAMPLE_EVENT = 'Sample listing: dates, venues and seating are confirmed when booking opens.';
+const VISA_IN = (c) => `A valid ${c} visa, held by every traveller before booking, is required. It is not arranged as part of this ticket.`;
+const P = (category, name, operator, origin, destination, classLabel, duration, frequency, priceAdult, priceChild, unit, description, notes) =>
+  ({ category, name, operator, origin, destination, classLabel, duration, frequency, priceAdult, priceChild, unit, description, notes: notes || null });
 
 const TRANSPORT_PRODUCTS = [
-  // ---- Excursions (standalone activities) ----
-  ['excursion', 'Lahore Old City Food Street Walking Tour', 'Local Guide', 'Lahore', 'Lahore', 'Guided, small group', '3 hours', 'Daily (evenings)', 3500, 2000,
-    'A guided walk through the Walled City’s food street, sampling Lahori specialities with a local guide.'],
-  ['excursion', 'Karachi Harbour Sunset Cruise', 'Local Operator', 'Karachi', 'Karachi', 'Boat, shared', '2 hours', 'Daily', 4500, 3000,
-    'A boat cruise along the Karachi coastline at sunset, with light refreshments on board.'],
-  ['excursion', 'Islamabad Margalla Hills Guided Hike', 'Local Guide', 'Islamabad', 'Islamabad', 'Guided, small group', 'Half day', 'Daily (weather permitting)', 3000, 2000,
-    'A guided hike on the Margalla Trail with a local guide, ending at a viewpoint over the city.'],
-  ['excursion', 'Hunza Valley Day Excursion', 'Local Operator', 'Hunza', 'Hunza', 'Private car with driver-guide', 'Full day', 'Seasonal (April to October)', 8000, 5000,
-    'A full day covering Karimabad, Altit and Baltit forts and the Attabad Lake viewpoint.'],
-  ['excursion', 'Skardu Valley Jeep Safari', 'Local Operator', 'Skardu', 'Skardu', '4x4 jeep, shared', 'Full day', 'Seasonal (May to September)', 9500, 6000,
-    'A jeep safari to Shangrila and Upper Kachura Lake with a local driver-guide.'],
+  // ---- Excursions ----
+  P('excursion', 'Lahore Old City Food Street Walking Tour', 'Local guide', 'Lahore', 'Lahore', 'Guided, small group', '3 hours', 'Daily (evenings)', 3500, 2000, 'person',
+    'A guided walk through the Walled City food street, tasting Lahori specialities with a local guide.'),
+  P('excursion', 'Karachi Harbour Sunset Cruise', 'Local operator', 'Karachi', 'Karachi', 'Boat, shared', '2 hours', 'Daily', 4500, 3000, 'person',
+    'A boat trip along the Karachi coastline at sunset, with light refreshments on board.'),
+  P('excursion', 'Islamabad Margalla Hills Guided Hike', 'Local guide', 'Islamabad', 'Islamabad', 'Guided, small group', 'Half day', 'Daily (weather permitting)', 3000, 2000, 'person',
+    'A guided hike on the Margalla trails, ending at a viewpoint over the city.'),
+  P('excursion', 'Hunza Valley Day Excursion', 'Local operator', 'Hunza', 'Hunza', 'Private car with driver-guide', 'Full day', 'April to October', 8000, 5000, 'person',
+    'Karimabad, Altit and Baltit forts and the Attabad Lake viewpoint in one day.'),
+  P('excursion', 'Skardu Valley Jeep Safari', 'Local operator', 'Skardu', 'Skardu', '4x4 jeep, shared', 'Full day', 'May to September', 9500, 6000, 'person',
+    'A jeep safari to Shangrila and Upper Kachura Lake with a local driver-guide.'),
+  P('excursion', 'Dubai Desert Safari with Barbecue Dinner', 'Local operator', 'Dubai', 'Dubai', 'Shared 4x4', 'Evening (about 6 hours)', 'Daily', 14000, 11000, 'person',
+    'Dune drive, camel ride, sandboarding and a barbecue dinner at a desert camp.'),
+  P('excursion', 'Istanbul Bosphorus Cruise', 'Local operator', 'Istanbul', 'Istanbul', 'Shared cruise', '2 hours', 'Daily', 8000, 6000, 'person',
+    'A cruise along the Bosphorus between Europe and Asia, past palaces and waterfront mansions.'),
 
-  // ---- Domestic Bus ----
-  ['domestic_bus', 'Lahore → Islamabad', 'Partner Coach Operator', 'Lahore', 'Islamabad', 'Business Class (reclining seats, Wi-Fi)', '5 hours', 'Multiple daily departures', 2500, 2000,
-    'Direct motorway coach service between Lahore and Islamabad.'],
-  ['domestic_bus', 'Karachi → Hyderabad', 'Partner Coach Operator', 'Karachi', 'Hyderabad', 'Standard AC', '3 hours', 'Multiple daily departures', 1200, 900,
-    'Direct coach service along the national highway between Karachi and Hyderabad.'],
-  ['domestic_bus', 'Lahore → Multan', 'Partner Coach Operator', 'Lahore', 'Multan', 'Standard AC', '6 hours', 'Multiple daily departures', 2200, 1800,
-    'Direct motorway coach service between Lahore and Multan.'],
-  ['domestic_bus', 'Islamabad → Peshawar', 'Partner Coach Operator', 'Islamabad', 'Peshawar', 'Business Class (reclining seats, Wi-Fi)', '2.5 hours', 'Multiple daily departures', 1500, 1200,
-    'Direct motorway coach service between Islamabad and Peshawar.'],
-  ['domestic_bus', 'Quetta → Karachi', 'Partner Coach Operator', 'Quetta', 'Karachi', 'Sleeper', '14 hours', 'Daily (overnight)', 4800, 3800,
-    'Overnight sleeper coach service between Quetta and Karachi.'],
+  // ---- Attraction tickets ----
+  P('attraction', 'Lahore Fort and Badshahi Mosque, Guided Entry', 'Local guide', 'Lahore', 'Lahore', 'Entry with guide', '3 hours', 'Daily', 2500, 1500, 'person',
+    'Entry to Lahore Fort with a guide, followed by a visit to the Badshahi Mosque. Modest dress is required at the mosque.'),
+  P('attraction', 'Burj Khalifa, At the Top (Levels 124 and 125)', 'Attraction operator', 'Dubai', 'Dubai', 'Timed entry', '1 to 2 hours', 'Daily', 16000, 13000, 'person',
+    'Timed entry to the observation decks of the world’s tallest building.'),
+  P('attraction', 'Dubai Frame', 'Attraction operator', 'Dubai', 'Dubai', 'General admission', '1 hour', 'Daily', 5500, 3500, 'person',
+    'Entry to the sky deck with views over old and new Dubai.'),
+  P('attraction', 'Topkapi Palace, Istanbul', 'Attraction operator', 'Istanbul', 'Istanbul', 'Entry ticket', '2 to 3 hours', 'Wednesday to Monday', 12000, 6000, 'person',
+    'Entry to the palace of the Ottoman sultans, including the main courtyards and treasury.'),
+  P('attraction', 'Universal Studios Singapore, One-Day Pass', 'Attraction operator', 'Singapore', 'Singapore', 'One-day pass', 'Full day', 'Daily', 22000, 17000, 'person',
+    'Full-day entry to the theme park on Sentosa Island.'),
 
-  // ---- International Bus (passes/cross-border routes) ----
-  ['international_bus', 'Lahore → Delhi (via Wagah)', 'Partner Coach Operator', 'Lahore', 'Delhi', 'Economy', '10 hours', 'Twice weekly (Mon/Thu)', 6000, 5000,
-    'Cross-border coach service via the Wagah border crossing, including the border formalities stop.',
-    'A valid Indian visa, held by every traveller before booking, is required. We do not arrange this visa as part of the ticket.'],
-  ['international_bus', 'Lahore → Amritsar', 'Partner Coach Operator', 'Lahore', 'Amritsar', 'Economy', '4 hours', 'Daily', 3500, 3000,
-    'Cross-border coach service via the Wagah border crossing.',
-    'A valid Indian visa, held by every traveller before booking, is required. We do not arrange this visa as part of the ticket.'],
-  ['international_bus', 'Quetta → Kandahar', 'Partner Coach Operator', 'Quetta', 'Kandahar', 'Standard', '8 hours', 'Mon/Wed/Fri', 4500, 3800,
-    'Cross-border coach service via the Chaman border crossing.',
-    'A valid Afghan visa, held by every traveller before booking, is required. We do not arrange this visa as part of the ticket.'],
+  // ---- Event tickets ----
+  P('event', 'Cricket Match, Enclosure Seat', 'Event organiser', 'Lahore', 'Lahore', 'Enclosure seating', 'Match day', 'As scheduled', 3000, 3000, 'person',
+    'A reserved enclosure seat for a scheduled match at the stadium.', SAMPLE_EVENT),
+  P('event', 'Qawwali Night, Reserved Seating', 'Event organiser', 'Lahore', 'Lahore', 'Reserved seat', 'Evening', 'As scheduled', 4500, 4500, 'person',
+    'An evening of live qawwali in a reserved seat.', SAMPLE_EVENT),
+  P('event', 'Concert, General Admission', 'Event organiser', 'Dubai', 'Dubai', 'General admission', 'Evening', 'As scheduled', 18000, 18000, 'person',
+    'General admission to a scheduled concert.', SAMPLE_EVENT),
+
+  // ---- Car rental (per vehicle per day) ----
+  P('car_rental', 'Economy Car with Driver', 'Partner rental company', 'Lahore', 'Lahore', 'Sedan (Toyota Corolla or similar), up to 3 passengers', '10 hours a day, within the city', 'Daily', 9000, 0, 'vehicle_day',
+    'A car with a driver for city travel. Fuel and the driver are included within city limits.'),
+  P('car_rental', 'SUV with Driver', 'Partner rental company', 'Islamabad', 'Islamabad', 'SUV, up to 5 passengers', '10 hours a day', 'Daily', 16000, 0, 'vehicle_day',
+    'A larger vehicle with a driver, suited to families and groups.'),
+  P('car_rental', 'Northern Areas 4x4 with Driver', 'Partner rental company', 'Islamabad', 'Gilgit-Baltistan', 'Toyota Prado or similar, up to 5 passengers', 'Per day', 'Daily', 22000, 0, 'vehicle_day',
+    'A 4x4 with an experienced mountain driver for Hunza, Skardu and the northern valleys. Fuel is included on the agreed route.'),
+  P('car_rental', 'Karachi Economy Car with Driver', 'Partner rental company', 'Karachi', 'Karachi', 'Sedan, up to 3 passengers', '10 hours a day, within the city', 'Daily', 9000, 0, 'vehicle_day',
+    'A car with a driver for city travel in Karachi.'),
+  P('car_rental', 'Self-Drive Compact Car, Dubai', 'Partner rental company', 'Dubai', 'Dubai', 'Compact (Nissan Sunny or similar)', 'Per day', 'Daily', 7500, 0, 'vehicle_day',
+    'A compact self-drive car with basic insurance.', 'An International Driving Permit and a credit card in the driver’s name are required at pick-up.'),
+
+  // ---- Airport transfers (per vehicle) ----
+  P('airport_transfer', 'Lahore Airport (LHE) to City Hotel', 'Partner transfer company', 'Lahore', 'Lahore', 'Private sedan, up to 3 passengers', 'About 45 minutes', '24 hours', 3500, 0, 'vehicle',
+    'Meet-and-greet at arrivals and a private car to your hotel in Lahore.'),
+  P('airport_transfer', 'Islamabad Airport (ISB) to City Hotel', 'Partner transfer company', 'Islamabad', 'Islamabad', 'Private sedan, up to 3 passengers', 'About 45 minutes', '24 hours', 4500, 0, 'vehicle',
+    'Meet-and-greet at arrivals and a private car to your hotel in Islamabad or Rawalpindi.'),
+  P('airport_transfer', 'Karachi Airport (KHI) to City Hotel', 'Partner transfer company', 'Karachi', 'Karachi', 'Private sedan, up to 3 passengers', 'About 40 minutes', '24 hours', 3500, 0, 'vehicle',
+    'Meet-and-greet at arrivals and a private car to your hotel in Karachi.'),
+  P('airport_transfer', 'Dubai Airport (DXB) to Hotel', 'Partner transfer company', 'Dubai', 'Dubai', 'Private sedan, up to 3 passengers', 'About 30 minutes', '24 hours', 9000, 0, 'vehicle',
+    'A private car from Dubai International Airport to your hotel.'),
+  P('airport_transfer', 'Istanbul Airport (IST) to Hotel', 'Partner transfer company', 'Istanbul', 'Istanbul', 'Private van, up to 6 passengers', 'About 60 minutes', '24 hours', 14000, 0, 'vehicle',
+    'A private van from Istanbul Airport to your hotel, suited to families.'),
+  P('airport_transfer', 'Jeddah Airport (JED) to Makkah Hotel', 'Partner transfer company', 'Jeddah', 'Makkah', 'Private van, up to 6 passengers', 'About 90 minutes', '24 hours', 18000, 0, 'vehicle',
+    'A private van from King Abdulaziz International Airport to your hotel in Makkah.'),
+
+  // ---- Domestic bus ----
+  P('domestic_bus', 'Lahore to Islamabad', 'Partner coach operator', 'Lahore', 'Islamabad', 'Business class (reclining seats, Wi-Fi)', '5 hours', 'Several departures a day', 2500, 2000, 'person',
+    'Direct motorway coach between Lahore and Islamabad.'),
+  P('domestic_bus', 'Karachi to Hyderabad', 'Partner coach operator', 'Karachi', 'Hyderabad', 'Standard AC', '3 hours', 'Several departures a day', 1200, 900, 'person',
+    'Direct coach between Karachi and Hyderabad.'),
+  P('domestic_bus', 'Lahore to Multan', 'Partner coach operator', 'Lahore', 'Multan', 'Standard AC', '6 hours', 'Several departures a day', 2200, 1800, 'person',
+    'Direct motorway coach between Lahore and Multan.'),
+  P('domestic_bus', 'Islamabad to Peshawar', 'Partner coach operator', 'Islamabad', 'Peshawar', 'Business class (reclining seats, Wi-Fi)', '2.5 hours', 'Several departures a day', 1500, 1200, 'person',
+    'Direct motorway coach between Islamabad and Peshawar.'),
+  P('domestic_bus', 'Quetta to Karachi', 'Partner coach operator', 'Quetta', 'Karachi', 'Sleeper', '14 hours', 'Daily (overnight)', 4800, 3800, 'person',
+    'Overnight sleeper coach between Quetta and Karachi.'),
+  P('domestic_bus', 'Rawalpindi to Gilgit', 'Partner coach operator', 'Rawalpindi', 'Gilgit', 'Executive', 'About 18 hours', 'Daily', 5500, 4500, 'person',
+    'Coach along the Karakoram Highway to Gilgit. Road conditions can affect timings.'),
+
+  // ---- International bus ----
+  P('international_bus', 'Lahore to Delhi (via Wagah)', 'Partner coach operator', 'Lahore', 'Delhi', 'Economy', '10 hours', 'Twice a week', 6000, 5000, 'person',
+    'Cross-border coach via the Wagah border, including the border formalities stop.', VISA_IN('Indian')),
+  P('international_bus', 'Lahore to Amritsar', 'Partner coach operator', 'Lahore', 'Amritsar', 'Economy', '4 hours', 'Daily', 3500, 3000, 'person',
+    'Cross-border coach via the Wagah border.', VISA_IN('Indian')),
+  P('international_bus', 'Quetta to Taftan and Zahedan', 'Partner coach operator', 'Quetta', 'Zahedan', 'Standard', 'About 12 hours', 'Several days a week', 5500, 4500, 'person',
+    'Coach to the Taftan border and on to Zahedan, used by pilgrims travelling by road to Iran.', VISA_IN('Iranian')),
+  P('international_bus', 'Islamabad to Kashgar (via Khunjerab)', 'Partner coach operator', 'Islamabad', 'Kashgar', 'Standard', 'About 3 days (with overnight stops)', 'May to November', 28000, 24000, 'person',
+    'Coach along the Karakoram Highway via the Khunjerab Pass to Kashgar in western China.', VISA_IN('Chinese')),
 
   // ---- Rail ----
-  ['rail', 'Lahore → Karachi', 'Pakistan Railways', 'Lahore', 'Karachi', 'Business Class', '18 hours', 'Daily (overnight)', 6500, 5000,
-    'Overnight intercity rail service between Lahore and Karachi.'],
-  ['rail', 'Rawalpindi → Peshawar', 'Pakistan Railways', 'Rawalpindi', 'Peshawar', 'Economy AC', '4 hours', 'Daily', 1800, 1400,
-    'Daytime intercity rail service between Rawalpindi and Peshawar.'],
-  ['rail', 'Karachi → Quetta', 'Pakistan Railways', 'Karachi', 'Quetta', 'Sleeper', '20 hours', 'Daily (overnight)', 5000, 4000,
-    'Overnight intercity rail service between Karachi and Quetta.'],
-  ['rail', 'Lahore → Islamabad', 'Pakistan Railways', 'Lahore', 'Islamabad', 'AC Standard', '4 hours', 'Multiple daily departures', 2000, 1600,
-    'Daytime intercity rail service between Lahore and Islamabad.'],
+  P('rail', 'Lahore to Karachi', 'Pakistan Railways', 'Lahore', 'Karachi', 'Business class', '18 hours', 'Daily (overnight)', 6500, 5000, 'person',
+    'Overnight intercity train between Lahore and Karachi.'),
+  P('rail', 'Rawalpindi to Peshawar', 'Pakistan Railways', 'Rawalpindi', 'Peshawar', 'Economy AC', '4 hours', 'Daily', 1800, 1400, 'person',
+    'Daytime intercity train between Rawalpindi and Peshawar.'),
+  P('rail', 'Karachi to Quetta', 'Pakistan Railways', 'Karachi', 'Quetta', 'Sleeper', '20 hours', 'Daily (overnight)', 5000, 4000, 'person',
+    'Overnight intercity train between Karachi and Quetta.'),
+  P('rail', 'Lahore to Rawalpindi', 'Pakistan Railways', 'Lahore', 'Rawalpindi', 'AC Standard', '4.5 hours', 'Several departures a day', 2000, 1600, 'person',
+    'Daytime intercity train between Lahore and Rawalpindi.'),
+  P('rail', 'Haramain High-Speed Railway, Jeddah to Madinah', 'Rail operator', 'Jeddah', 'Madinah', 'Economy', 'About 2 hours', 'Several departures a day', 14000, 10000, 'person',
+    'High-speed train between Jeddah and Madinah, popular with Umrah travellers.', 'A valid Saudi visa (Umrah or tourist) is required.'),
+
+  // ---- Ferry ----
+  P('ferry', 'Piraeus (Athens) to Santorini', 'Partner ferry operator', 'Athens', 'Santorini', 'Economy seat', '5 to 8 hours', 'Daily (more often in summer)', 18000, 9000, 'person',
+    'Ferry from the port of Athens to Santorini.', VISA_IN('Schengen')),
+  P('ferry', 'Bodrum to Kos', 'Partner ferry operator', 'Bodrum', 'Kos', 'Economy', 'About 1 hour', 'Daily (summer)', 14000, 7000, 'person',
+    'Short crossing from Turkey to the Greek island of Kos. You leave Turkey and enter the Schengen Area.', 'Valid Turkish and Schengen visas are required.'),
+  P('ferry', 'Penang to Langkawi', 'Partner ferry operator', 'Penang', 'Langkawi', 'Economy', 'About 3 hours', 'Daily', 9000, 6000, 'person',
+    'Ferry between Penang and Langkawi in Malaysia.'),
+  P('ferry', 'Singapore to Batam', 'Partner ferry operator', 'Singapore', 'Batam', 'Economy', 'About 1 hour', 'Several sailings a day', 8000, 6000, 'person',
+    'Ferry from Singapore to Batam island in Indonesia.', 'Indonesian entry rules apply.'),
+  P('ferry', 'Istanbul: Eminonu to Kadikoy', 'City ferry', 'Istanbul', 'Istanbul', 'Standard', 'About 20 minutes', 'Every 20 minutes', 600, 300, 'person',
+    'The classic city ferry across the Bosphorus between the European and Asian sides of Istanbul.'),
+
+  // ---- eSIM ----
+  P('esim', 'UAE eSIM, 10 GB for 30 days', 'eSIM provider', 'United Arab Emirates', 'United Arab Emirates', 'Data only', '30 days', 'Delivered before you travel', 5500, 5500, 'person',
+    'Mobile data in the UAE, activated when you land.', 'Needs an unlocked phone that supports eSIM. Data only: no local phone number.'),
+  P('esim', 'Saudi Arabia eSIM, 10 GB for 30 days', 'eSIM provider', 'Saudi Arabia', 'Saudi Arabia', 'Data only', '30 days', 'Delivered before you travel', 6000, 6000, 'person',
+    'Mobile data in Saudi Arabia, suited to Umrah travellers.', 'Needs an unlocked phone that supports eSIM. Data only: no local phone number.'),
+  P('esim', 'Europe eSIM, 20 GB for 30 days', 'eSIM provider', 'Europe (Schengen countries)', 'Europe (Schengen countries)', 'Data only', '30 days', 'Delivered before you travel', 9500, 9500, 'person',
+    'Mobile data across the Schengen countries on one eSIM.', 'Needs an unlocked phone that supports eSIM. Data only: no local phone number.'),
+  P('esim', 'Turkey eSIM, 10 GB for 15 days', 'eSIM provider', 'Turkey', 'Turkey', 'Data only', '15 days', 'Delivered before you travel', 5000, 5000, 'person',
+    'Mobile data in Turkey.', 'Needs an unlocked phone that supports eSIM. Data only: no local phone number.'),
+  P('esim', 'Asia eSIM, 15 GB for 30 days', 'eSIM provider', 'Thailand, Malaysia, Singapore, Indonesia', 'Thailand, Malaysia, Singapore, Indonesia', 'Data only', '30 days', 'Delivered before you travel', 7500, 7500, 'person',
+    'Mobile data across four South-East Asian countries.', 'Needs an unlocked phone that supports eSIM. Data only: no local phone number.'),
 ];
 
-module.exports = { TRANSPORT_CATEGORIES, TRANSPORT_PRODUCTS };
+// Price for a booking. Used by the server and, copied as text, by the browser demo.
+function ticketQuote(p, o) {
+  const unit = p.unit || 'person';
+  const whole = (v, d) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? n : d; };
+  if (unit === 'vehicle' || unit === 'vehicle_day') {
+    const quantity = Math.max(1, whole(o.quantity, 1));
+    const days = unit === 'vehicle_day' ? Math.max(1, whole(o.days, 1)) : 1;
+    return { unit, quantity, days, adult: 0, child: 0, total: p.priceAdult * quantity * days };
+  }
+  const adult = Math.max(0, whole(o.adult, 0)), child = Math.max(0, whole(o.child, 0));
+  return { unit, quantity: adult + child, days: 1, adult, child, total: adult * p.priceAdult + child * p.priceChild };
+}
+
+module.exports = { TRANSPORT_CATEGORIES, TRANSPORT_PRODUCTS, ticketQuote };

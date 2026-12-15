@@ -69,12 +69,15 @@ function seed() {
         'Sample plan: premiums, benefits and insurer details are placeholders. Please update them in Admin before going live. Cover is subject to the terms, conditions and exclusions of the policy wording.', i);
     });
   }
-  if (!one('SELECT id FROM transport_products LIMIT 1')) {
-    TRANSPORT_PRODUCTS.forEach(([category, name, operator, origin, destination, classLabel, duration, frequency, priceAdult, priceChild, description, notes], i) => {
-      run(`INSERT INTO transport_products(category, name, operator, origin, destination, class_label, duration, frequency, price_adult, price_child, currency, description, notes, sort)
-           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        category, name, operator, origin, destination, classLabel, duration, frequency, priceAdult, priceChild, config.currency, description, notes || null, i);
+  // Tickets catalogue: products missing from the database are added (existing ones, and staff edits, are kept)
+  if ((getSetting('transportCatalogueVersion', 0) || 0) < 2) {
+    TRANSPORT_PRODUCTS.forEach((p, i) => {
+      if (one('SELECT id FROM transport_products WHERE category = ? AND name = ?', p.category, p.name)) return;
+      run(`INSERT INTO transport_products(category, name, operator, origin, destination, class_label, duration, frequency, price_adult, price_child, unit, currency, description, notes, sort)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        p.category, p.name, p.operator, p.origin, p.destination, p.classLabel, p.duration, p.frequency, p.priceAdult, p.priceChild, p.unit, config.currency, p.description, p.notes, i);
     });
+    setSetting('transportCatalogueVersion', 2);
   }
   if (!one('SELECT id FROM job_postings LIMIT 1')) {
     JOB_POSTINGS.forEach(([title, department, location, employmentType, summary, description, requirements], i) => {

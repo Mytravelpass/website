@@ -1,90 +1,135 @@
+// Tickets: excursions, attractions, events, car rental, airport transfers, domestic and international bus,
+// rail, ferry and eSIM. Each category is its own section (#/car-rental, #/rail, ...) on one shared screen.
 import { icon } from '../icons.js';
 import { api, state } from '../api.js';
-import { $, $$, esc, money, date, dateTime, todayISO, toast, sheet, busy, loading, empty, errorBox, badge, payBadge, crumbs, progress } from '../ui.js';
+import { $, $$, esc, money, date, dateTime, todayISO, toast, sheet, busy, loading, empty, errorBox, badge, crumbs, progress } from '../ui.js';
 import { go, needLogin } from '../nav.js';
 
 const KEY = 'tp_tsearch';
-const CATEGORIES = [
-  ['excursion', 'Excursions'],
-  ['domestic_bus', 'Domestic Bus'],
-  ['international_bus', 'International Bus'],
-  ['rail', 'Rail'],
-];
-function defaults() { return { category: 'excursion', from: '', to: '', travelDate: todayISO(7), adult: 1, child: 0 }; }
+let CATS = null;
+async function categories() {
+  if (!CATS) CATS = (await api('/api/transport/categories')).categories;
+  return CATS;
+}
+// how a category is priced (matches the products in server/lib/transport-catalogue.js)
+export const unitOf = (category) => (category === 'car_rental' ? 'vehicle_day' : category === 'airport_transfer' ? 'vehicle' : 'person');
+const isVehicle = (unit) => unit === 'vehicle' || unit === 'vehicle_day';
+
+// Same arithmetic as ticketQuote() on the server, for showing totals while choosing
+export function quote(p, s) {
+  const unit = p.unit || 'person';
+  if (isVehicle(unit)) { const q = Math.max(1, s.quantity || 1), d = unit === 'vehicle_day' ? Math.max(1, s.days || 1) : 1; return p.priceAdult * q * d; }
+  return (s.adult || 0) * p.priceAdult + (s.child || 0) * p.priceChild;
+}
+export function priceLabel(p) {
+  if (p.unit === 'vehicle_day') return 'per vehicle per day';
+  if (p.unit === 'vehicle') return 'per vehicle';
+  if (p.category === 'esim') return 'per eSIM';
+  return p.priceChild === p.priceAdult ? 'per person' : 'per adult';
+}
+export function optionsText(o = {}, category) {
+  if (o.unit === 'vehicle_day') return `${o.quantity} vehicle${o.quantity > 1 ? 's' : ''} · ${o.days} day${o.days > 1 ? 's' : ''}`;
+  if (o.unit === 'vehicle') return `${o.quantity} vehicle${o.quantity > 1 ? 's' : ''}`;
+  const n = (o.adult || 0) + (o.child || 0);
+  if (category === 'esim') return `${n} eSIM${n > 1 ? 's' : ''}`;
+  return `${n} traveller${n > 1 ? 's' : ''}${o.child ? ` (${o.child} child${o.child > 1 ? 'ren' : ''})` : ''}`;
+}
+const routeText = (p) => (p.origin === p.destination ? p.origin : `${p.origin} → ${p.destination}`);
+
+function defaults() { return { category: 'excursion', city: '', from: '', to: '', travelDate: todayISO(7), adult: 1, child: 0, quantity: 1, days: 1 }; }
 function saved() { try { return JSON.parse(sessionStorage.getItem(KEY)) || null; } catch { return null; } }
 const save = (s) => { try { sessionStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
-const travellersText = (s) => { const n = s.adult + s.child; return `${n} traveller${n > 1 ? 's' : ''}${s.child ? ` (${s.child} child)` : ''}`; };
+function countText(s) {
+  const unit = unitOf(s.category);
+  if (isVehicle(unit)) return optionsText({ unit, quantity: s.quantity, days: s.days });
+  return optionsText({ unit, adult: s.adult, child: s.child }, s.category);
+}
 
 function productCard(p, s) {
-  const q = new URLSearchParams({ product: p.id, date: s.travelDate, adult: s.adult, child: s.child });
+  const q = new URLSearchParams({ product: p.id, date: s.travelDate, adult: s.adult, child: s.child, quantity: s.quantity, days: s.days });
+  const total = quote(p, s);
   return `<div class="card plan-card">
-    <div class="plan-head"><div><h3>${esc(p.name)}</h3><small>${esc(p.operator || '')}${p.classLabel ? ` · ${esc(p.classLabel)}` : ''}</small></div>
-      <div class="plan-price"><strong>${money(p.priceAdult, p.currency)}</strong><small>per adult${p.duration ? ` · ${esc(p.duration)}` : ''}</small></div></div>
-    <p class="plan-cover">${icon('clock', 'sm')}<span>${esc(p.frequency || '')}</span></p>
+    <div class="plan-head"><div><h3>${esc(p.name)}</h3><small>${esc(routeText(p))}${p.classLabel ? ` · ${esc(p.classLabel)}` : ''}</small></div>
+      <div class="plan-price"><strong>${money(p.priceAdult, p.currency)}</strong><small>${esc(priceLabel(p))}${p.unit === 'person' && p.priceChild !== p.priceAdult && p.priceChild > 0 ? ` · child ${money(p.priceChild, p.currency)}` : ''}</small></div></div>
+    <p class="plan-cover">${icon('clock', 'sm')}<span>${esc([p.duration, p.frequency].filter(Boolean).join(' · '))}</span></p>
     ${p.description ? `<p class="muted small">${esc(p.description)}</p>` : ''}
     ${p.notes ? `<div class="alert alert-warn">${esc(p.notes)}</div>` : ''}
-    <div class="plan-foot"><small class="muted">${esc(p.origin)}${p.origin !== p.destination ? ` → ${esc(p.destination)}` : ''}</small>
+    <div class="plan-foot"><small class="muted">${esc(p.operator || '')}</small>
+      <span class="plan-total"><small class="muted">${esc(countText(s))}: </small><strong>${money(total, p.currency)}</strong></span>
       <a class="btn btn-primary" href="#/tickets/book?${q}">Book</a></div>
   </div>`;
 }
 
 export async function home(view, _p, query) {
+  view.innerHTML = `<div class="page">${loading()}</div>`;
+  const cats = await categories();
   const s = { ...defaults(), ...(saved() || {}) };
-  if (query?.get('category') && CATEGORIES.some(([k]) => k === query.get('category'))) s.category = query.get('category');
-  if (s.travelDate < todayISO()) s.travelDate = todayISO(7);
+  const byPath = cats.find((c) => c.path === view.dataset.route);
+  const byQuery = cats.find((c) => c.key === query?.get('category'));
+  s.category = (byPath || byQuery || cats.find((c) => c.key === s.category) || cats[0]).key;
+  if (!s.travelDate || s.travelDate < todayISO()) s.travelDate = todayISO(7);
+  const cat = cats.find((c) => c.key === s.category);
+  const unit = unitOf(cat.key);
   view.innerHTML = `
   <section class="hero hero-travel">
     <div class="hero-inner">
       <span class="overline">Tickets</span>
-      <h1>Excursions, Bus and Rail Tickets</h1>
-      <p>Book standalone excursions, domestic and international bus routes, and rail tickets — no flight or hotel required.</p>
+      <h1>${esc(cat.title)}</h1>
+      <p>${esc(cat.note)}</p>
     </div>
   </section>
   <div class="page page-overlap">
-    <div class="seg seg-tabs" role="tablist" aria-label="Ticket category">${CATEGORIES.map(([k, l]) => `<button type="button" role="tab" data-cat="${k}" class="${s.category === k ? 'on' : ''}" aria-selected="${s.category === k}">${l}</button>`).join('')}</div>
     <form class="card search-card" id="tsearch" novalidate>
-      <div class="search-grid">
-        <label class="field"><small>From (optional)</small><input name="from" value="${esc(s.from)}" placeholder="e.g. Lahore"></label>
-        <label class="field"><small>To (optional)</small><input name="to" value="${esc(s.to)}" placeholder="e.g. Islamabad"></label>
-        <label class="field"><small>Travel Date</small><input type="date" name="travelDate" value="${s.travelDate}" min="${todayISO()}" required></label>
-        <button type="button" class="field-btn pax-btn" data-trav><small>Travellers</small><span id="trav-label"></span></button>
+      <div class="chips ticket-cats" role="tablist" aria-label="Ticket type">${cats.map((c) => `<a class="chip ${c.key === cat.key ? 'active' : ''}" role="tab" aria-selected="${c.key === cat.key}" href="#${c.path}">${icon(c.icon, 'sm')} ${esc(c.label)}</a>`).join('')}</div>
+      <div class="search-grid ticket-grid">
+        ${cat.search === 'route'
+          ? `<label class="field"><small>From</small><input name="from" value="${esc(s.from)}" placeholder="Any city"></label>
+             <label class="field"><small>To</small><input name="to" value="${esc(s.to)}" placeholder="Any city"></label>`
+          : `<label class="field"><small>${cat.key === 'esim' ? 'Country' : 'City'}</small><input name="city" value="${esc(s.city)}" placeholder="${cat.key === 'esim' ? 'Any country' : 'Any city'}"></label>`}
+        <label class="field"><small>${esc(cat.dateLabel)}</small><input type="date" name="travelDate" value="${s.travelDate}" min="${todayISO()}" required></label>
+        <button type="button" class="field-btn pax-btn" data-count><small>${isVehicle(unit) ? (unit === 'vehicle_day' ? 'Vehicles and Days' : 'Vehicles') : cat.key === 'esim' ? 'eSIMs' : 'Travellers'}</small><span id="count-label"></span></button>
         <button class="btn btn-primary btn-lg search-go" type="submit">${icon('search')}<span>Search</span></button>
       </div>
     </form>
     <section class="section">
-      <div class="section-head"><h2>Available Tickets</h2></div>
+      <div class="section-head"><h2>Available ${esc(cat.label)}</h2><span class="muted small">Prices include applicable taxes and charges.</span></div>
       <div id="results">${loading('Searching…')}</div>
     </section>
   </div>`;
   const form = $('#tsearch', view);
-  const label = () => { $('#trav-label', view).textContent = travellersText(s); };
+  const label = () => { $('#count-label', view).textContent = countText(s); };
   const results = async () => {
     const el = $('#results', view);
     el.innerHTML = loading('Searching…');
     try {
-      const q = new URLSearchParams({ category: s.category }); if (s.from) q.set('from', s.from); if (s.to) q.set('to', s.to);
+      const q = new URLSearchParams({ category: cat.key });
+      if (cat.search === 'route') { if (s.from) q.set('from', s.from); if (s.to) q.set('to', s.to); } else if (s.city) q.set('city', s.city);
       const d = await api(`/api/transport/products?${q}`);
       el.innerHTML = d.products.length ? `<div class="plan-grid">${d.products.map((p) => productCard(p, s)).join('')}</div>`
-        : empty('No Tickets Available', 'No tickets match the selected route or category at the moment.', '', 'ticket');
+        : empty(`No ${cat.label} Found`, 'Nothing matches that search yet. Try another city, or clear the search to see everything available.', '', cat.icon);
     } catch (e) { el.innerHTML = errorBox(e.message); }
   };
-  label(); results();
-  $$('[data-cat]', view).forEach((b) => { b.onclick = () => { s.category = b.dataset.cat; save(s); $$('[data-cat]', view).forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); }); results(); }; });
-  $('[data-trav]', view).onclick = () => travellerSheet(s, () => { save(s); label(); });
-  form.addEventListener('change', (e) => { if (e.target.name === 'from' || e.target.name === 'to' || e.target.name === 'travelDate') { s[e.target.name] = e.target.value; save(s); } });
+  label(); save(s); results();
+  $('[data-count]', view).onclick = () => countSheet(s, unit, cat, () => { save(s); label(); results(); });
+  form.addEventListener('change', (e) => { const n = e.target.name; if (['from', 'to', 'city', 'travelDate'].includes(n)) { s[n] = e.target.value.trim(); save(s); } });
   form.addEventListener('submit', (e) => { e.preventDefault(); save(s); results(); });
 }
 
-function travellerSheet(s, onDone) {
-  const row = (k, label) => `<div class="stepper-row"><div><strong>${label}</strong></div><div class="stepper"><button type="button" data-dec="${k}" aria-label="Fewer ${label}">−</button><span data-val="${k}">${s[k]}</span><button type="button" data-inc="${k}" aria-label="More ${label}">+</button></div></div>`;
-  const sh = sheet(`<h3>Travellers</h3>${row('adult', 'Adults')}${row('child', 'Children')}<button class="btn btn-primary block mt" data-done>Confirm</button>`, { onClose: onDone });
+function countSheet(s, unit, cat, onDone) {
+  const row = (k, lab, hint = '') => `<div class="stepper-row"><div><strong>${lab}</strong>${hint ? `<small>${hint}</small>` : ''}</div><div class="stepper"><button type="button" data-dec="${k}" aria-label="Fewer ${lab}">−</button><span data-val="${k}">${s[k]}</span><button type="button" data-inc="${k}" aria-label="More ${lab}">+</button></div></div>`;
+  const rows = isVehicle(unit)
+    ? row('quantity', 'Vehicles', 'Check the passenger limit on each vehicle') + (unit === 'vehicle_day' ? row('days', 'Days') : '')
+    : cat.key === 'esim' ? row('adult', 'eSIMs', 'One for each phone') : row('adult', 'Adults', 'Aged 12 and over') + row('child', 'Children', 'Aged 2 to 11');
+  const max = { adult: 9, child: 8, quantity: 5, days: 30 };
+  const sh = sheet(`<h3>${isVehicle(unit) ? 'Vehicles' : cat.key === 'esim' ? 'eSIMs' : 'Travellers'}</h3>${rows}<button class="btn btn-primary block mt" data-done>Confirm</button>`, { onClose: onDone });
   sh.el.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return;
     const k = t.dataset.inc || t.dataset.dec;
     if (k) {
       const next = s[k] + (t.dataset.inc ? 1 : -1);
-      if (next < 0 || (t.dataset.inc && s.adult + s.child >= 9)) return t.dataset.inc ? toast('A maximum of nine (9) travellers may be booked at a time.') : null;
-      if (!t.dataset.inc && k === 'adult' && s.adult + s.child <= 1) return;
+      const min = k === 'child' ? 0 : 1;
+      if (next < min) return;
+      if (next > max[k] || (['adult', 'child'].includes(k) && t.dataset.inc && s.adult + s.child >= 9)) return toast(k === 'days' ? 'Car rental can be booked for up to 30 days.' : k === 'quantity' ? 'Up to five (5) vehicles can be booked at a time.' : 'Up to nine (9) can be booked at a time.');
       s[k] = next;
       $$('[data-val]', sh.el).forEach((v) => { v.textContent = s[v.dataset.val]; });
     }
@@ -96,38 +141,45 @@ function travellerSheet(s, onDone) {
 const DRAFT = (k) => `tp_ticket_${k}`;
 export async function book(view, _p, params) {
   const productId = Number(params.get('product'));
-  const travelDate = params.get('date');
-  const adult = Number(params.get('adult') || 1);
-  const child = Number(params.get('child') || 0);
-  const n = adult + child;
+  const travelDate = params.get('date') && params.get('date') >= todayISO() ? params.get('date') : todayISO(7);
+  const int = (k, d, lo, hi) => Math.min(hi, Math.max(lo, Math.floor(Number(params.get(k))) || d));
   view.innerHTML = `<div class="page narrow">${loading()}</div>`;
   let p;
   try { ({ product: p } = await api(`/api/transport/products/${productId}`)); }
   catch (e) { view.innerHTML = `<div class="page">${empty('Ticket Not Available', e.message, '<a class="btn btn-primary" href="#/tickets">Return to Tickets</a>', 'ticket')}</div>`; return; }
-  const total = adult * p.priceAdult + child * p.priceChild;
+  const cats = await categories();
+  const cat = cats.find((c) => c.key === p.category) || { label: 'Tickets', path: '/tickets', dateLabel: 'Date' };
+  const vehicle = isVehicle(p.unit);
+  const s = { adult: int('adult', 1, 1, 9), child: int('child', 0, 0, 8), quantity: int('quantity', 1, 1, 5), days: int('days', 1, 1, 30) };
+  if (!vehicle && s.adult + s.child > 9) s.child = 9 - s.adult;
+  const total = quote(p, s);
+  const people = vehicle ? [{ type: 'adult', label: 'Lead Passenger' }]
+    : Array.from({ length: s.adult + s.child }, (_, i) => ({ type: i < s.adult ? 'adult' : 'child', label: p.category === 'esim' ? `eSIM ${i + 1} · Holder` : `Traveller ${i + 1}${i >= s.adult ? ' · Child' : ''}` }));
   const draftKey = DRAFT(params.toString());
   let dr = {};
   try { dr = JSON.parse(sessionStorage.getItem(draftKey)) || {}; } catch {}
   const u = state.user;
   const c = dr.contact || {};
   view.innerHTML = `<div class="page narrow">
-    ${crumbs([['Tickets', '#/tickets'], ['Booking']])}
-    <div class="results-head"><a href="#/tickets" class="back" aria-label="Back">‹</a><div><h2>Ticket Booking</h2><small>${esc(p.name)}</small></div></div>
+    ${crumbs([[cat.label, `#${cat.path}`], ['Booking']])}
+    <div class="results-head"><a href="#${cat.path}" class="back" aria-label="Back">‹</a><div><h2>${esc(cat.label)} Booking</h2><small>${esc(p.name)}</small></div></div>
     ${progress('transport', 2)}
     <div class="card"><h4>${esc(p.name)}</h4>
-      <p class="plan-cover">${icon('clock', 'sm')}<span>${esc(p.duration || '')}${p.frequency ? ` · ${esc(p.frequency)}` : ''}</span></p>
-      <div class="kv"><span>Route</span><span>${esc(p.origin)}${p.origin !== p.destination ? ` → ${esc(p.destination)}` : ''}</span></div>
-      <div class="kv"><span>Travel Date</span><span>${date(travelDate, { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
-      <div class="kv"><span>Travellers</span><span>${n} (${adult} adult${adult > 1 ? 's' : ''}${child ? `, ${child} child` : ''})</span></div>
-      ${p.operator ? `<div class="kv"><span>Operator</span><span>${esc(p.operator)}</span></div>` : ''}
+      <p class="plan-cover">${icon('clock', 'sm')}<span>${esc([p.duration, p.frequency].filter(Boolean).join(' · '))}</span></p>
+      <div class="kv"><span>${p.origin === p.destination ? 'Location' : 'Route'}</span><span>${esc(routeText(p))}</span></div>
+      ${p.classLabel ? `<div class="kv"><span>Type</span><span>${esc(p.classLabel)}</span></div>` : ''}
+      <div class="kv"><span>${esc(cat.dateLabel)}</span><span>${date(travelDate, { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
+      <div class="kv"><span>Booking For</span><span>${esc(optionsText({ unit: p.unit, ...s }, p.category))}</span></div>
+      <div class="kv"><span>Price</span><span>${money(p.priceAdult, p.currency)} ${esc(priceLabel(p))}</span></div>
       ${p.notes ? `<div class="alert alert-warn mt">${esc(p.notes)}</div>` : ''}
     </div>
     <form id="t-form" novalidate>
-      ${Array.from({ length: n }, (_, i) => { const t = dr.travellers?.[i] || {}; const type = i < adult ? 'adult' : 'child'; return `<fieldset class="card trav" data-i="${i}" data-type="${type}"><legend>Traveller ${i + 1}${type === 'child' ? ' · Child' : ''}</legend>
+      ${people.map((x, i) => { const t = dr.travellers?.[i] || {}; return `<fieldset class="card trav" data-type="${x.type}"><legend>${esc(x.label)}</legend>
+        <p class="hint">${p.category === 'esim' ? 'The name of the person who will use this eSIM.' : 'Enter names exactly as they appear in the passport or CNIC.'}</p>
         <div class="grid-2"><label class="field"><small>Given Name(s)</small><input name="firstName" value="${esc(t.firstName)}" required></label>
         <label class="field"><small>Surname</small><input name="lastName" value="${esc(t.lastName)}" required></label></div>
       </fieldset>`; }).join('')}
-      <fieldset class="card"><legend>Contact Information</legend>
+      <fieldset class="card"><legend>Contact Information</legend><p class="hint">Your tickets and booking confirmation will be sent to these details.</p>
         <label class="field"><small>Full Name</small><input name="c_name" value="${esc(c.name || u?.name || '')}" autocomplete="name" required></label>
         <div class="grid-2"><label class="field"><small>Email Address</small><input type="email" name="c_email" value="${esc(c.email || u?.email || '')}" autocomplete="email" required></label>
         <label class="field"><small>Mobile Number</small><input type="tel" name="c_phone" value="${esc(c.phone || u?.phone || '')}" autocomplete="tel" placeholder="+92 300 1234567" required></label></div>
@@ -138,21 +190,21 @@ export async function book(view, _p, params) {
 
   const form = $('#t-form', view);
   const collect = () => ({
-    travellers: $$('.trav', form).map((fs) => ({ firstName: fs.firstName.value.trim(), lastName: fs.lastName.value.trim(), type: fs.dataset.type })),
+    travellers: $$('.trav', form).map((fs) => ({ firstName: fs.querySelector('[name=firstName]').value.trim(), lastName: fs.querySelector('[name=lastName]').value.trim(), type: fs.dataset.type })),
     contact: { name: form.c_name.value.trim(), email: form.c_email.value.trim(), phone: form.c_phone.value.trim() },
   });
-  form.addEventListener('input', () => sessionStorage.setItem(draftKey, JSON.stringify(collect())));
+  form.addEventListener('input', () => { try { sessionStorage.setItem(draftKey, JSON.stringify(collect())); } catch {} });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const data = collect();
-    sessionStorage.setItem(draftKey, JSON.stringify(data));
+    try { sessionStorage.setItem(draftKey, JSON.stringify(data)); } catch {}
     if (!state.user) return needLogin();
     const missing = [...form.querySelectorAll('[required]')].find((el) => !el.value.trim());
     if (missing) { missing.focus(); return toast('Please complete all mandatory fields.', 'error'); }
     await busy(e.submitter, async () => {
       try {
-        const { booking } = await api('/api/transport/bookings', { method: 'POST', body: { productId, travelDate, ...data } });
-        sessionStorage.removeItem(draftKey);
+        const { booking } = await api('/api/transport/bookings', { method: 'POST', body: { productId, travelDate, quantity: s.quantity, days: s.days, ...data } });
+        try { sessionStorage.removeItem(draftKey); } catch {}
         toast('Booking received. Payment is required to confirm it.', 'success');
         go(`/pay/transport/${booking.ref}`, { replace: true });
       } catch (err) { toast(err.message, 'error'); }
@@ -165,24 +217,34 @@ export async function booking(view, { ref }) {
   if (!state.user) return needLogin();
   view.innerHTML = `<div class="page narrow">${loading()}</div>`;
   const { booking: t } = await api(`/api/transport/bookings/${encodeURIComponent(ref)}`);
+  const cats = await categories();
+  const cat = cats.find((c) => c.key === t.product.category) || { label: 'Ticket', dateLabel: 'Date' };
   const longDate = (x) => date(x, { day: 'numeric', month: 'short', year: 'numeric' });
   const alerts = {
     pending_payment: 'Payment is required to confirm this booking.',
-    payment_review: 'Your bank transfer is being verified.',
-    paid: 'Payment received. Your booking is being confirmed.',
-    confirmed: 'Your booking is confirmed.',
+    payment_review: 'Your payment is being verified.',
+    confirmed: 'Payment received. Your booking is confirmed; tickets and vouchers will appear here.',
   };
   view.innerHTML = `<div class="page narrow">
-    ${crumbs([['My Bookings', '#/trips'], [`Ticket ${t.ref}`]])}
-    <div class="results-head"><a href="#/trips" class="back" aria-label="Back">‹</a><div><h2>Ticket ${esc(t.ref)}</h2><small>Booked on ${dateTime(t.createdAt)}</small></div>${badge(t.status, 'transport')}</div>
+    ${crumbs([['My Bookings', '#/trips'], [`${cat.label} ${t.ref}`]])}
+    <div class="results-head"><a href="#/trips" class="back" aria-label="Back">‹</a><div><h2>${esc(cat.label)} ${esc(t.ref)}</h2><small>Booked on ${dateTime(t.createdAt)}</small></div>${badge(t.status, 'transport')}</div>
     ${alerts[t.status] ? `<div class="alert ${t.status === 'pending_payment' ? 'alert-warn' : 'alert-info'}">${esc(alerts[t.status])}</div>` : ''}
     <div class="card"><h4>${esc(t.product.name)}</h4>
-      <div class="kv"><span>Route</span><span>${esc(t.product.origin)}${t.product.origin !== t.product.destination ? ` → ${esc(t.product.destination)}` : ''}</span></div>
-      <div class="kv"><span>Travel Date</span><span>${longDate(t.travelDate)}</span></div>
+      <div class="kv"><span>${t.product.origin === t.product.destination ? 'Location' : 'Route'}</span><span>${esc(routeText(t.product))}</span></div>
+      <div class="kv"><span>${esc(cat.dateLabel)}</span><span>${longDate(t.travelDate)}</span></div>
+      <div class="kv"><span>Booking For</span><span>${esc(optionsText(t.options, t.product.category))}</span></div>
       ${t.product.operator ? `<div class="kv"><span>Operator</span><span>${esc(t.product.operator)}</span></div>` : ''}
+      ${t.product.notes ? `<div class="alert alert-warn mt">${esc(t.product.notes)}</div>` : ''}
     </div>
-    <div class="card"><h4>Travellers</h4>${t.travellers.map((x) => `<div class="kv"><span>${esc(x.firstName)} ${esc(x.lastName)}<br><small class="muted">${x.type === 'child' ? 'Child' : 'Adult'}</small></span></div>`).join('')}</div>
+    <div class="card"><h4>${isVehicle(t.options?.unit) ? 'Lead Passenger' : 'Travellers'}</h4>${t.travellers.map((x) => `<div class="kv"><span>${esc(x.firstName)} ${esc(x.lastName)}</span><span class="muted">${x.type === 'child' ? 'Child' : isVehicle(t.options?.unit) ? '' : 'Adult'}</span></div>`).join('')}</div>
     <div class="card"><h4>Payment Details</h4><div class="kv total"><span>Total Amount</span><span>${money(t.amount, t.currency)}</span></div></div>
+    ${t.status === 'pending_payment' ? '<button class="link danger block-center" id="cancel-t">Withdraw Booking</button>' : ''}
     ${t.status === 'pending_payment' ? `<div class="paybar"><div><small>Amount Payable</small><strong>${money(t.amount, t.currency)}</strong></div><a class="btn btn-primary btn-lg" href="#/pay/transport/${t.ref}">Make Payment</a></div>` : ''}
   </div>`;
+  $('#cancel-t', view)?.addEventListener('click', async (e) => {
+    await busy(e.target, async () => {
+      try { await api(`/api/transport/bookings/${t.ref}/cancel`, { method: 'POST' }); toast('The booking has been withdrawn.'); booking(view, { ref }); }
+      catch (err) { toast(err.message, 'error'); }
+    });
+  });
 }

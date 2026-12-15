@@ -6,3 +6,6 @@ android/app/src/main/assets/public/
 *.log
 dist-demo/
 dist-site/
+
+# collected at publish time by scripts/fetch-news.js
+demo/news.json

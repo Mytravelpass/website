@@ -4,6 +4,7 @@ import { routeText, $, $$, esc, money, date, dateTime, loading, empty, badge, pa
 import { needLogin } from '../nav.js';
 import { offerCard } from './flights.js';
 import { tripCard as packageCard } from './packages.js';
+import { optionsText as ticketOptions } from './transport.js';
 
 const KIND_LABEL = { flight: 'Flight', hotel: 'Hotel', insurance: 'Travel Insurance', package: 'Tour', transport: 'Ticket' };
 const shortDate = (x) => date(x, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -25,7 +26,7 @@ function card(item) {
   if (item.kind === 'transport') {
     const t = item.data;
     return `<a class="card trip" href="#/ticket-booking/${t.ref}"><div class="trip-top"><span><span class="kind-tag">${icon('ticket', 'sm')}Ticket</span><strong>${esc(t.product.name)}</strong></span>${badge(t.status, 'transport')}</div>
-      <small>${shortDate(t.travelDate)} · ${t.travellers.length} traveller${t.travellers.length > 1 ? 's' : ''}</small>
+      <small>${shortDate(t.travelDate)} · ${esc(ticketOptions(t.options, t.product.category))}</small>
       <div class="trip-bottom"><small class="muted">${esc(t.ref)}</small><strong>${money(t.amount, t.currency)}</strong></div></a>`;
   }
   const t = item.data;

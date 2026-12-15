@@ -8,6 +8,9 @@ name: Publish website
 on:
   push:
     branches: [main]
+  # republish every 3 hours so the Travel News headlines stay current
+  schedule:
+    - cron: '23 */3 * * *'
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,6 +28,8 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      - run: node scripts/fetch-news.js
+        continue-on-error: true
       - run: node scripts/build-demo.js --public dist-site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

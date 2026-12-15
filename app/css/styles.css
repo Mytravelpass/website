@@ -2531,3 +2531,21 @@ figure.visa-img.is-photo { aspect-ratio: auto; min-height: 150px; }
 .crypto-kv > strong:last-child { text-align: left; }
 .crypto-kv code { font-size: 15px; overflow-wrap: anywhere; word-break: break-all; }
 .crypto-copy { margin: 2px 0 8px; min-height: 44px; }
+
+/* ===== TICKETS, TRAVEL NEWS, CAREERS (added after the layers above; same tokens) ===== */
+/* bottom bar: as many equal columns as visible buttons, so a hidden one (My Bookings on the public website) leaves no gap */
+.tabbar { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+/* ticket categories: one scrolling row on phones, wrapped on wider screens */
+.ticket-cats { margin-bottom: 14px; }
+.ticket-cats .chip { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.ticket-cats .chip .ic { width: 16px; height: 16px; }
+@media (max-width: 759px) {
+  .ticket-cats { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -4px; margin-right: -4px; padding: 2px 4px 4px; }
+  .ticket-cats::-webkit-scrollbar { display: none; }
+}
+#tsearch .search-grid.ticket-grid { grid-template-areas: none; grid-template-columns: minmax(0, 1fr); }
+#tsearch .search-grid.ticket-grid > * { grid-area: auto; }
+@media (min-width: 760px) { #tsearch .search-grid.ticket-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: stretch; } }
+.plan-total { margin-left: auto; text-align: right; white-space: nowrap; }
+.plan-total strong { font-size: 15px; color: var(--night); }
+.news-item strong { display: block; margin: 6px 0 4px; line-height: 1.35; }

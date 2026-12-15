@@ -37,6 +37,8 @@ const routes = [
   ['/policy/:ref', insurance.policy, 'trips'],
   ['/tickets', transport.home, 'tickets'],
   ['/tickets/book', transport.book, 'tickets'],
+  // each ticket category is its own section (paths match TRANSPORT_CATEGORIES in server/lib/transport-catalogue.js)
+  ...['/excursions', '/attractions', '/events', '/car-rental', '/airport-transfers', '/bus', '/international-bus', '/rail', '/ferry', '/esim'].map((p) => [p, transport.home, 'tickets']),
   ['/ticket-booking/:ref', transport.booking, 'trips'],
   ['/requirements', requirements.page, 'requirements'],
   ['/news', news.page, 'news'],

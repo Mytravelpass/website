@@ -1,7 +1,7 @@
 // In-browser stand-in for the Travel Pass server, used only by the online demo.
 // It answers the same API calls with sample data and keeps it in this browser.
 import { AIRPORTS, CARRIERS, VISAS, INTEGRATIONS, VISA_GENERAL_NOTES, COORDS } from './demo-data.js';
-import { pkVisaNeeded, pkConveyance, pkCompose, pkVaccines, pkLayoverOk, pkPayPlan, payByOf, HOTEL_CITIES, mockHotelsFor, insDays, insAge, insPremium, insQuote, SAMPLE_PLANS, pkAddDays, pkSplitNights, pkRooms, pkBuild, pkSort, pkInsuranceFits, PK_SCOPES, TOUR_TIERS, TOUR_THEMES, TOUR_DESTINATIONS } from './demo-services.js';
+import { pkVisaNeeded, pkConveyance, pkCompose, pkVaccines, pkLayoverOk, pkPayPlan, payByOf, HOTEL_CITIES, mockHotelsFor, insDays, insAge, insPremium, insQuote, SAMPLE_PLANS, pkAddDays, pkSplitNights, pkRooms, pkBuild, pkSort, pkInsuranceFits, PK_SCOPES, TOUR_TIERS, TOUR_THEMES, TOUR_DESTINATIONS, TRANSPORT_CATEGORIES, TRANSPORT_PRODUCTS, ticketQuote, JOB_POSTINGS, NEWS } from './demo-services.js';
 
 const KEY = 'tp_demo_db_v2';
 // Contact and company details shown in the footer. The public website build (npm run site) fills these from demo/site.json.
@@ -28,6 +28,7 @@ const fresh = () => ({
   products: VISAS.map((p) => ({ ...p })), markup: { percent: 0, fixed: 0 }, integ: { payments: { methods: 'bank_transfer,crypto,mock' } },
   hotels: [], policies: [], attachments: [], hotelMarkup: { percent: 0, fixed: 0 },
   packages: [], packageCharge: { percent: 0, fixed: 0 }, ...tourSeed(),
+  transport: [], jobApps: [],
   plans: SAMPLE_PLANS.map(([name, region, coverage, benefits, bands], i) => ({ id: i + 1, name, insurer: null, region, coverage, benefits, pricing: { bands, seniorAge: 66, seniorPercent: 50, maxAge: 80 }, currency: 'PKR',
     description: 'Sample plan: premiums, benefits and insurer details are placeholders. Please update them in Admin before going live.', active: true, sort: i })),
 });
@@ -183,6 +184,7 @@ const ITEMS = {
   hotel: { list: () => db.hotels, due: 'pending_payment', paid: 'paid', amount: (x) => x.total },
   insurance: { list: () => db.policies, due: 'pending_payment', paid: 'paid', amount: (x) => x.amount },
   package: { list: () => db.packages, due: 'pending_payment', paid: 'paid', amount: (x) => pkDue(x) },
+  transport: { list: () => db.transport, due: 'pending_payment', paid: 'confirmed', amount: (x) => x.amount },
 };
 // A tour that needs a visa is paid in two stages: visa and travel insurance first, the balance once the visa is approved
 const PK_DUE = ['visa_payment_pending', 'visa_approved', 'pending_payment'];
@@ -571,6 +573,50 @@ on('GET', '/api/insurance/policies', (c) => ({ policies: db.policies.filter((t) 
 const myPolicy = (c) => db.policies.find((t) => t.ref === c.params.ref && t.user_id === me(c).id) || fail(404, 'No insurance policy was found with this reference.');
 on('GET', '/api/insurance/policies/:ref', (c) => ({ policy: policyView(myPolicy(c)) }));
 on('POST', '/api/insurance/policies/:ref/cancel', (c) => { const t = myPolicy(c); if (t.status !== 'pending_payment') fail(400, 'Only applications pending payment can be withdrawn.'); t.status = 'cancelled'; return { policy: policyView(t) }; });
+
+// ---------- tickets: excursions, attractions, events, car rental, transfers, bus, rail, ferry, eSIM ----------
+const VEHICLE = (u) => u === 'vehicle' || u === 'vehicle_day';
+const tProducts = () => TRANSPORT_PRODUCTS.filter((p) => p.active);
+const tBooking = (t) => ({ ref: t.ref, status: t.status, product: t.product, travelDate: t.travel_date, travellers: t.travellers, options: t.options, contact: t.contact, amount: t.amount, currency: t.currency, createdAt: t.created_at, updatedAt: t.updated_at });
+on('GET', '/api/transport/categories', () => ({ categories: TRANSPORT_CATEGORIES }));
+on('GET', '/api/transport/products', (c) => {
+  const category = c.query.get('category') || '';
+  if (!TRANSPORT_CATEGORIES.some((x) => x.key === category)) fail(400, 'Please select a valid ticket category.');
+  const has = (a, b) => !b || String(a || '').toLowerCase().includes(b.trim().toLowerCase());
+  const city = c.query.get('city') || '', from = c.query.get('from') || '', to = c.query.get('to') || '';
+  return { products: tProducts().filter((p) => p.category === category && (has(p.origin, city) || has(p.destination, city)) && has(p.origin, from) && has(p.destination, to)) };
+});
+on('GET', '/api/transport/products/:id', (c) => ({ product: tProducts().find((p) => p.id === Number(c.params.id)) || fail(404, 'The selected ticket is not available.') }));
+on('POST', '/api/transport/bookings', (c) => {
+  const u = me(c); const b = c.body;
+  const p = tProducts().find((x) => x.id === Number(b.productId)) || fail(404, 'The selected ticket is not available.');
+  if (!b.travelDate || b.travelDate < today()) fail(400, 'Please select a date from today onwards.');
+  const vehicle = VEHICLE(p.unit);
+  const list = (Array.isArray(b.travellers) ? b.travellers : []).slice(0, vehicle ? 1 : 9);
+  if (!list.length) fail(400, vehicle ? 'Please enter the lead passenger’s name.' : 'Please provide the details of one to nine (9) travellers.');
+  const travellers = list.map((x = {}, i) => { const n = vehicle ? 'Lead passenger' : `Traveller ${i + 1}`; return { firstName: req(x.firstName, `${n} given name(s)`), lastName: req(x.lastName, `${n} surname`), type: vehicle ? 'adult' : x.type === 'child' ? 'child' : 'adult' }; });
+  const q = ticketQuote(p, { adult: travellers.filter((t) => t.type === 'adult').length, child: travellers.filter((t) => t.type === 'child').length, quantity: Math.min(5, Number(b.quantity) || 1), days: Math.min(30, Number(b.days) || 1) });
+  const t = { id: id(), ref: ref('TPT'), user_id: u.id, status: 'pending_payment', travel_date: b.travelDate, travellers, contact: contactOf(b.contact), amount: q.total, currency: 'PKR',
+    product: { id: p.id, category: p.category, name: p.name, operator: p.operator, origin: p.origin, destination: p.destination, classLabel: p.classLabel, duration: p.duration, unit: p.unit, notes: p.notes },
+    options: { unit: q.unit, adult: q.adult, child: q.child, quantity: q.quantity, days: q.days }, created_at: now(), updated_at: now() };
+  db.transport.push(t); return { booking: tBooking(t) };
+});
+on('GET', '/api/transport/bookings', (c) => ({ bookings: db.transport.filter((t) => t.user_id === me(c).id).reverse().map(tBooking) }));
+const myTicket = (c) => db.transport.find((t) => t.ref === c.params.ref && t.user_id === me(c).id) || fail(404, 'No booking was found with this reference.');
+on('GET', '/api/transport/bookings/:ref', (c) => ({ booking: tBooking(myTicket(c)) }));
+on('POST', '/api/transport/bookings/:ref/cancel', (c) => { const t = myTicket(c); if (t.status !== 'pending_payment') fail(400, 'Only bookings pending payment can be withdrawn.'); t.status = 'cancelled'; return { booking: tBooking(t) }; });
+
+// ---------- travel news (collected when the website is published) and careers ----------
+on('GET', '/api/news', () => NEWS);
+on('GET', '/api/careers/postings', () => ({ postings: JOB_POSTINGS.filter((p) => p.active) }));
+on('GET', '/api/careers/postings/:id', (c) => ({ posting: JOB_POSTINGS.find((p) => p.id === Number(c.params.id) && p.active) || fail(404, 'This role is no longer open.') }));
+on('POST', '/api/careers/applications', (c) => {
+  const b = c.body; const p = JOB_POSTINGS.find((x) => x.id === Number(b.postingId)) || fail(404, 'This role is no longer open.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(b.email || '').trim())) fail(400, 'Please enter a valid email address.');
+  const a = { id: id(), ref: ref('TPC'), postingId: p.id, postingTitle: p.title, name: req(b.name, 'Full name'), email: String(b.email).trim().toLowerCase(), phone: req(b.phone, 'Mobile number'), coverNote: b.coverNote || '', status: 'new', createdAt: now() };
+  db.jobApps.push(a); return { application: a };
+});
+on('GET', '/api/careers/applications', (c) => { staff(c); return { applications: [...db.jobApps].reverse() }; });
 
 // ---------- admin: hotels, insurance, plans (demo) ----------
 const adminHotel = (h) => ({ ...hotelView(h), customer: customer(h.user_id), adminNotes: h.notes, baseAmount: h.base, markupAmount: h.markup, providerData: {}, supplierEnabled: h.provider === 'mock' });

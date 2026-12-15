@@ -15,6 +15,11 @@ fs.writeFileSync(dataFile, refreshData(fs.readFileSync(dataFile, 'utf8')));
 if (process.argv.includes('--refresh-data')) { console.log('demo/demo-data.js refreshed'); process.exit(0); }
 
 const PUBLIC = process.argv.includes('--public');
+// Screens shown on the public website (everything else in app/js/app.js must be in the removed list in enquiryMode)
+const PUBLIC_ROUTES = ['/', '/flights', '/flight/:id', '/hotels', '/hotels/results', '/hotel/:id', '/hotel-rate/:id',
+  '/packages', '/packages/build', '/package/:id', '/insurance', '/insurance/buy', '/requirements', '/help', '/visa', '/visa/:id', '/visa/:id/apply',
+  '/tickets', '/tickets/book', '/excursions', '/attractions', '/events', '/car-rental', '/airport-transfers', '/bus', '/international-bus', '/rail', '/ferry', '/esim',
+  '/news', '/careers', '/careers/:id'];
 const OUT = path.resolve(ROOT, process.argv.slice(2).find((a) => !a.startsWith('--')) || (PUBLIC ? 'dist-site' : 'dist-demo'));
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync(path.join(ROOT, 'app'), OUT, { recursive: true });
@@ -60,23 +65,33 @@ function enquiryMode(page) {
   // The privacy policy is still a template with blanks: publish it once completed (see START-HERE.md)
   if (fs.readFileSync(path.join(OUT, 'privacy.html'), 'utf8').includes('[Company legal name]')) fs.rmSync(path.join(OUT, 'privacy.html'));
   // Routes: booking steps become quotation requests; account, bookings, payments and admin are removed
+  // Every screen in the app must be either kept on the public website (list below) or deliberately removed.
+  // A new screen left off both lists would silently show the Flights page there, so the build stops instead.
+  {
+    const src = fs.readFileSync(js('app.js'), 'utf8');
+    const block = src.slice(src.indexOf('const routes = ['), src.indexOf('];', src.indexOf('const routes = [')));
+    const all = [...block.matchAll(/'(\/[^']*)'/g)].map((m) => m[1]);
+    const keep = new Set(PUBLIC_ROUTES);
+    const removed = new Set(['/booking/:ref', '/hotel-booking/:ref', '/package-booking/:ref', '/policy/:ref', '/ticket-booking/:ref', '/visa-app/:ref', '/trips', '/account', '/login']);
+    const unknown = all.filter((p) => !keep.has(p) && !removed.has(p) && !p.startsWith('/pay/') && !p.startsWith('/admin'));
+    if (unknown.length) throw new Error('Public website: add these screens to PUBLIC_ROUTES or the removed list in scripts/build-demo.js: ' + unknown.join(', '));
+  }
   patch(js('app.js'), /^import \* as admin from '\.\/views\/admin\.js';\n/m, '');
   patch(js('app.js'), /^import \* as pay from '\.\/views\/pay\.js';\n/m, '');
   patch(js('app.js'), 'function match(path) {', `// Public website: every search, result and booking page works as it will with live supplier APIs
 // (sample data). Only the final step (creating a booking or paying) is held until online booking opens.
 {
-  const keep = new Set(['/', '/flights', '/flight/:id', '/hotels', '/hotels/results', '/hotel/:id', '/hotel-rate/:id',
-    '/packages', '/packages/build', '/package/:id', '/insurance', '/insurance/buy', '/requirements', '/help', '/visa', '/visa/:id', '/visa/:id/apply']);
+  const keep = new Set(${JSON.stringify(PUBLIC_ROUTES)});
   for (let i = routes.length - 1; i >= 0; i--) if (!keep.has(routes[i][0])) routes.splice(i, 1);
 }
 
 function match(path) {`);
   // A guest preview visitor (no login on the public website), and the final booking or payment step is held
-  patch(js('api.js'), "export async function api(path, { method = 'GET', body } = {}) {", `const HELD = /^\\/api\\/(bookings|payments|visa\\/applications|hotels\\/bookings|hotels\\/requests|insurance\\/policies|packages\\/bookings)(\\/|$)/;
+  patch(js('api.js'), "export async function api(path, { method = 'GET', body } = {}) {", `const HELD = /^\\/api\\/(bookings|payments|visa\\/applications|hotels\\/bookings|hotels\\/requests|insurance\\/policies|packages\\/bookings|transport\\/bookings|careers\\/applications)(\\/|$)/;
 export async function api(path, { method = 'GET', body } = {}) {
   if (method === 'POST' && HELD.test(path)) {
     await new Promise((r) => setTimeout(r, 400));
-    const e = new Error('Online booking is opening soon. This is a preview of how booking works: nothing has been booked and no payment has been taken.'); e.status = 503; throw e;
+    const e = new Error(path.startsWith('/api/careers/') ? 'Online job applications are opening soon. Your application has not been sent yet; please check back shortly.' : 'Online booking is opening soon. This is a preview of how booking works: nothing has been booked and no payment has been taken.'); e.status = 503; throw e;
   }`);
   patch(js('api.js'), '  state.user = me.user;\n', "  state.user = me.user || { id: 0, name: '', email: '', phone: '', role: 'customer', guest: true };\n");
   patch(js('app.js'), /\n\s*\['\/pay\/:type\/:ref', pay\.checkout[^\n]*/, '', false);
@@ -138,7 +153,10 @@ if (PUBLIC) {
     ['travel-insurance/', '/insurance', `Travel Insurance | ${NAME}`, 'Travel insurance plans with emergency medical cover, repatriation and travel disruption, including cover for Schengen visas.'],
     ['travel-requirements/', '/requirements', `Travel Requirements | ${NAME}`, 'Check passport, visa and health requirements for your journey with the official IATA Travel Centre.'],
     ['help/', '/help', `Help Centre | ${NAME}`, 'Answers about booking, payment, price holds, visas, tours, cancellations and safety.'],
+    ['travel-news/', '/news', `Travel News and Safe Travel Guide | ${NAME}`, 'The latest travel advisories, airline and visa news, and a guide to travelling abroad safely and respectfully.'],
+    ['careers/', '/careers', `Careers | ${NAME}`, 'Open roles at My Travel Pass in customer support, visa processing, reservations, marketing and engineering.'],
   ];
+  for (const c of require(path.join(ROOT, 'server/lib/transport-catalogue.js')).TRANSPORT_CATEGORIES) pages.push([`${c.path.slice(1)}/`, c.path, `${c.title} | ${NAME}`, c.note]);
   const PHOTOS = Object.fromEntries([...fs.readFileSync(path.join(ROOT, 'app/js/landmarks.js'), 'utf8').matchAll(/\b([A-Z]{2}): '([0-9a-f-]+)'/g)].map((m) => [m[1], `https://images.unsplash.com/photo-${m[2]}?w=1200&h=630&q=75&fit=crop&auto=format`]));
   const shareImage = {};
   const seenCountry = new Set();
@@ -150,7 +168,7 @@ if (PUBLIC) {
   });
   const base = fs.readFileSync(path.join(OUT, 'index.html'), 'utf8');
   const org = { '@context': 'https://schema.org', '@type': 'TravelAgency', name: NAME, legalName: 'My Travel Pass (SMC-Private) Limited', url: domain + '/', logo: domain + '/img/icon-512.png',
-    description: pages[0][3], makesOffer: ['Flights', 'Hotels', 'Make Your Tour', 'Visa applications', 'Travel insurance'].map((n) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: n } })) };
+    description: pages[0][3], makesOffer: ['Flights', 'Hotels', 'Make Your Tour', 'Visa applications', 'Travel insurance', 'Excursions', 'Attraction and event tickets', 'Car rental', 'Airport transfers', 'Bus tickets', 'Rail tickets', 'Ferry tickets', 'Travel eSIM'].map((n) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: n } })) };
   const head = (dir, route, title, desc) => {
     const url = domain + '/' + dir;
     return `<base href="/">\n  <link rel="canonical" href="${url}">\n  <meta property="og:type" content="website">\n  <meta property="og:site_name" content="${NAME}">\n  <meta property="og:title" content="${escA(title)}">\n  <meta property="og:description" content="${escA(desc)}">\n  <meta property="og:url" content="${url}">\n  <meta property="og:image" content="${shareImage[dir] || domain + '/img/icon-512.png'}">\n  <meta name="twitter:card" content="${shareImage[dir] ? 'summary_large_image' : 'summary'}">\n  <script type="application/ld+json">${JSON.stringify(dir ? { '@context': 'https://schema.org', '@type': 'WebPage', name: title, description: desc, url, isPartOf: { '@type': 'WebSite', name: NAME, url: domain + '/' } } : org).replace(/</g, '\\u003c')}</script>`;

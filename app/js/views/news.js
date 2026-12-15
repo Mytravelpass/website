@@ -42,9 +42,11 @@ const GUIDE = [
 
 function newsItem(n) {
   const when = Date.parse(n.publishedAt) ? dateTime(new Date(n.publishedAt).toISOString()) : '';
-  return `<a class="card trip" href="${esc(n.link)}" target="_blank" rel="noopener">
+  const href = /^https:\/\//i.test(n.link || '') ? n.link : '#/news';
+  const title = n.source && n.title.endsWith(` - ${n.source}`) ? n.title.slice(0, -(n.source.length + 3)) : n.title;
+  return `<a class="card trip news-item" href="${esc(href)}" target="_blank" rel="noopener noreferrer">
     <div class="trip-top"><span><span class="kind-tag">${icon('globe', 'sm')}${esc(n.category)}</span></span></div>
-    <strong>${esc(n.title)}</strong>
+    <strong>${esc(title)}</strong>
     <small class="muted">${esc(n.source || '')}${n.source && when ? ' · ' : ''}${esc(when)}</small>
   </a>`;
 }
@@ -53,8 +55,8 @@ async function drawNews(el) {
   el.innerHTML = loading('Loading the latest travel news…');
   try {
     const d = await api('/api/news');
-    if (!d.items.length) { el.innerHTML = empty('No News Available Right Now', 'The travel news feed could not be reached at the moment. Please check back shortly.', '', 'globe'); return; }
-    el.innerHTML = `<p class="muted small">Updated ${esc(dateTime(d.updatedAt))} · Headlines link out to their original publisher.</p><div class="plan-grid">${d.items.map(newsItem).join('')}</div>`;
+    if (!d.items?.length) { el.innerHTML = empty('No News Available Right Now', 'The latest headlines are being collected. Please check back shortly.', '', 'news'); return; }
+    el.innerHTML = `<p class="muted small">${d.updatedAt ? `Updated ${esc(dateTime(d.updatedAt))} · ` : ''}Headlines open on the original publisher’s website.</p><div class="plan-grid">${d.items.map(newsItem).join('')}</div>`;
   } catch (e) { el.innerHTML = errorBox(e.message); }
 }
 
@@ -63,8 +65,8 @@ function drawGuide(el) {
     ${items.map(([q, a]) => `<details class="card help-q"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>`).join('');
 }
 
-export async function page(view) {
-  const tab = savedTab();
+export async function page(view, _p, query) {
+  const tab = ['news', 'guide'].includes(query?.get('tab')) ? query.get('tab') : savedTab();
   view.innerHTML = `
   <section class="hero hero-sm hero-travel">
     <div class="hero-inner">

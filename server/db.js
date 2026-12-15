@@ -269,6 +269,7 @@ CREATE TABLE IF NOT EXISTS transport_products (
   frequency TEXT,                                 -- e.g. Daily, Mon/Wed/Fri, Seasonal (Apr-Oct)
   price_adult REAL NOT NULL DEFAULT 0,
   price_child REAL NOT NULL DEFAULT 0,
+  unit TEXT NOT NULL DEFAULT 'person',            -- person | vehicle | vehicle_day (see lib/transport-catalogue.js)
   currency TEXT NOT NULL DEFAULT 'PKR',
   description TEXT,
   notes TEXT,                                     -- e.g. passport/visa requirements for a cross-border route
@@ -286,6 +287,7 @@ CREATE TABLE IF NOT EXISTS transport_bookings (
   status TEXT NOT NULL,                           -- pending_payment | payment_review | paid | confirmed | cancelled | failed
   travel_date TEXT NOT NULL,
   travellers TEXT NOT NULL,                       -- JSON: [{firstName,lastName,type}]
+  options TEXT,                                   -- JSON: { unit, adult, child, quantity, days }
   contact TEXT NOT NULL,                          -- JSON
   amount REAL NOT NULL,
   currency TEXT NOT NULL,
@@ -361,6 +363,8 @@ addColumn('users', 'email_verified', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('users', 'verify_code', 'TEXT');                          // current email-verification code, cleared once used
 addColumn('users', 'verify_expires', 'TEXT');                       // ISO timestamp the code above stops working
 addColumn('users', 'birthdate', 'TEXT');                            // YYYY-MM-DD, optional, for birthday messages
+addColumn('transport_products', 'unit', "TEXT NOT NULL DEFAULT 'person'");
+addColumn('transport_bookings', 'options', 'TEXT');
 
 function getSetting(key, def) {
   const r = one('SELECT value FROM settings WHERE key = ?', key);
