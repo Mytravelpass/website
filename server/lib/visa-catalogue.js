@@ -10,6 +10,19 @@
  * Each requirement: { key, label, required, details: [...] }
  *   required = true  → mandatory for every applicant
  *   required = false → only where it applies (shown as "If applicable")
+ *
+ * ---------------------------------------------------------------------------------------------
+ * HAND_CATALOGUE below (our 11 original listings) has a bespoke, deeply researched checklist for
+ * each destination. GENERATED_CATALOGUE, further down, adds every other country and territory in
+ * world.js, built from the same building blocks but from a GENERIC checklist matched to the entry
+ * requirement CATEGORY only (visa-free / visa on arrival / eVisa / visa required), sourced from the
+ * Wikipedia "Visa requirements for Pakistani citizens" article (Henley Passport Index data, Dec 2026).
+ * These generated listings do NOT have an embassy-verified document list or a real government fee —
+ * `fee` is left at 0 and must be set in Admin, same as the hand-researched listings above. Review and,
+ * where it matters, replace the generic checklist with the embassy's own before relying on it with a
+ * real customer; in the meantime the categorisation itself (free / on arrival / eVisa / required) is
+ * accurate and the generic document list is a sound starting point for most destinations in the same
+ * category. Israel is left out: a Pakistani passport is not valid for travel there (see world.js).
  */
 
 const D = (key, label, details, required = true) => ({ key, label, required, details });
@@ -89,7 +102,7 @@ const property = () => D('property', 'Property and Assets', [
 ], false);
 
 // ---------- the catalogue ----------
-const VISA_CATALOGUE = [
+const HAND_CATALOGUE = [
   {
     country: 'United Arab Emirates', code: 'AE', type: 'Tourist Visa – 30 Days', processing: '3–5 working days', validity: '60 days from issue', stay: 'Up to 30 days', fee: 38000,
     description: 'Single-entry electronic tourist visa issued by the UAE authorities, valid for all seven Emirates.',
@@ -353,6 +366,146 @@ const GENERAL_NOTES = [
   'Visa decisions rest solely with the embassy or immigration authority. Requirements may change without notice; our Visa Desk will advise if anything further is needed.',
 ];
 
-const FLAGS = { AE: '🇦🇪', SA: '🇸🇦', QA: '🇶🇦', AZ: '🇦🇿', TR: '🇹🇷', MY: '🇲🇾', TH: '🇹🇭', GB: '🇬🇧', EU: '🇪🇺', CA: '🇨🇦' };
+/* =================================================================================================
+ * GENERATED CATALOGUE: every remaining country and territory in world.js (everything not already
+ * hand-authored above, and not Schengen — already covered by the single "Schengen Area" listing).
+ * Category and stay length for Pakistani passport holders, from Wikipedia's "Visa requirements for
+ * Pakistani citizens" (Henley Passport Index), retrieved December 2026. 'required' is used as the
+ * safe default for a handful of small territories the source does not list individually.
+ * ================================================================================================= */
+const { WORLD, SCHENGEN } = require('./world');
+
+// code -> [category, stay-or-null]   category: 'free' | 'voa' (on arrival) | 'evisa' | 'required'
+const REQUIREMENT_DATA = {
+  // Middle East and Gulf
+  OM: ['required', null], BH: ['evisa', '14 days'], KW: ['required', null], JO: ['required', null], LB: ['required', null],
+  IQ: ['evisa', '30 days'], IR: ['required', null], SY: ['evisa', null], YE: ['required', null], EG: ['required', null],
+  // South and Central Asia
+  AF: ['required', null], IN: ['required', null], BD: ['required', null], LK: ['evisa', '30 days'], NP: ['evisa', 'Up to 150 days'],
+  BT: ['evisa', '90 days'], MV: ['voa', '30 days'], KZ: ['required', null], UZ: ['required', null], KG: ['evisa', '60 days'],
+  TJ: ['evisa', '60 days'], TM: ['required', null], GE: ['evisa', null], AM: ['required', null],
+  // East and South-East Asia
+  CN: ['required', null], HK: ['evisa', null], MO: ['required', null], TW: ['required', null], JP: ['required', null],
+  KR: ['required', null], MN: ['required', null], SG: ['required', null], ID: ['evisa', '60 days'], VN: ['evisa', null],
+  KH: ['evisa', '30 days'], LA: ['required', null], MM: ['evisa', '28 days'], PH: ['required', null], BN: ['required', null],
+  TL: ['voa', '30 days'],
+  // Europe (non-Schengen)
+  IE: ['required', null], CY: ['required', null], RS: ['evisa', '90 days'], BA: ['required', null], ME: ['required', null],
+  MK: ['required', null], AL: ['evisa', '90 days'], XK: ['required', null], MD: ['required', null], UA: ['required', null],
+  BY: ['required', null], RU: ['required', null],
+  // Africa
+  MA: ['required', null], TN: ['required', null], DZ: ['required', null], LY: ['required', null], SD: ['required', null],
+  SS: ['evisa', null], ET: ['evisa', '90 days'], ER: ['required', null], DJ: ['evisa', '90 days'], SO: ['evisa', '30 days'],
+  KE: ['evisa', '90 days'], UG: ['evisa', '3 months'], TZ: ['evisa', '90 days'], RW: ['free', '30 days'], BI: ['voa', '1 month'],
+  ZA: ['evisa', null], NA: ['evisa', '3 months'], BW: ['evisa', '3 months'], ZW: ['evisa', '1 month'], ZM: ['evisa', '90 days'],
+  MW: ['evisa', '90 days'], MZ: ['required', null], AO: ['evisa', '30 days'], LS: ['required', null], SZ: ['required', null],
+  MG: ['evisa', '90 days'], MU: ['required', null], SC: ['evisa', '3 months'], KM: ['voa', '45 days'], CV: ['required', null],
+  NG: ['evisa', '30 days'], GH: ['required', null], CI: ['evisa', '3 months'], SN: ['voa', '1 month'], GM: ['free', '90 days'],
+  GN: ['evisa', '90 days'], GW: ['voa', '90 days'], SL: ['evisa', '30 days'], LR: ['voa', '3 months'], ML: ['required', null],
+  BF: ['required', null], NE: ['required', null], TD: ['evisa', null], MR: ['evisa', '30 days'], TG: ['evisa', '15 days'],
+  BJ: ['evisa', '30 days'], CM: ['evisa', null], CF: ['required', null], GA: ['evisa', '90 days'], GQ: ['evisa', null],
+  CG: ['required', null], CD: ['evisa', '7 days'], ST: ['evisa', null],
+  // Americas
+  US: ['required', null], MX: ['required', null], GT: ['required', null], BZ: ['required', null], SV: ['required', null],
+  HN: ['required', null], NI: ['required', null], CR: ['required', null], PA: ['required', null], CU: ['evisa', '90 days'],
+  JM: ['required', null], HT: ['free', '3 months'], DO: ['required', null], BS: ['evisa', '3 months'], BB: ['free', '90 days'],
+  TT: ['free', '90 days'], LC: ['required', null], GD: ['required', null], VC: ['free', '3 months'], DM: ['free', '6 months'],
+  AG: ['evisa', null], KN: ['evisa', '30 days'], CO: ['evisa', null], VE: ['evisa', null], EC: ['evisa', null],
+  PE: ['required', null], BO: ['evisa', null], BR: ['required', null], PY: ['required', null], UY: ['required', null],
+  AR: ['required', null], CL: ['required', null], GY: ['evisa', null], SR: ['evisa', '90 days'],
+  // Oceania
+  AU: ['required', null], NZ: ['required', null], FJ: ['evisa', null], PG: ['evisa', '60 days'], SB: ['required', null],
+  VU: ['free', '120 days'], WS: ['voa', '90 days'], TO: ['required', null], KI: ['required', null], FM: ['free', '30 days'],
+  MH: ['required', null], PW: ['voa', '30 days'], NR: ['required', null], TV: ['voa', '30 days'],
+  // Remaining
+  PS: ['required', null], KP: ['required', null],
+  // Territories
+  PR: ['required', null], GU: ['required', null], MP: ['required', null], AS: ['required', null], VI: ['required', null],
+  AW: ['required', null], CW: ['required', null], SX: ['required', null], BQ: ['required', null], BM: ['required', null],
+  KY: ['required', null], TC: ['required', null], VG: ['required', null], AI: ['evisa', null], MS: ['free', '180 days'],
+  BL: ['required', null], MF: ['required', null], GP: ['required', null], MQ: ['required', null], GF: ['required', null],
+  PM: ['required', null], GL: ['required', null], FO: ['required', null], GI: ['required', null], JE: ['required', null],
+  GG: ['required', null], IM: ['required', null], AX: ['required', null], FK: ['required', null], SH: ['evisa', null],
+  RE: ['required', null], YT: ['required', null], NC: ['required', null], PF: ['required', null], WF: ['required', null],
+  CK: ['free', '31 days'], NU: ['free', '30 days'], NF: ['required', null], CX: ['required', null], CC: ['required', null],
+  EH: ['required', null],
+};
+
+// A handful of destinations need one extra line of caution beyond the generic notes for their category.
+const EXTRA_NOTE = {
+  IN: 'Visas between Pakistan and India are granted only in very limited circumstances (chiefly specific family visits) and are not generally available for tourism; our Visa Desk can advise on current eligibility before any application is started.',
+  KP: 'Independent tourism is not possible; entry is only through a small number of approved tour operators running escorted group itineraries, and availability for Pakistani passport holders should be confirmed before any plan is made.',
+  AM: 'Entry has historically depended on an invitation and case-by-case clearance rather than a standard tourist visa; our Visa Desk can advise on the current route.',
+  LY: 'Admission is restricted and entry requirements are unusually strict; confirm current eligibility with the embassy before applying.',
+};
+
+const CAT_LABEL = { free: 'Visa-Free Entry', voa: 'Visa on Arrival', evisa: 'Tourist eVisa', required: 'Tourist Visa' };
+const CAT_PROCESSING = { free: 'Not applicable', voa: 'On arrival', evisa: '3–10 working days (varies by country)', required: '2–6 weeks (varies by country)' };
+
+function genericRequirements(cat) {
+  if (cat === 'free') return [passport('six (6) months from the date of entry'), photo('Passport-size photograph, digital copy.')];
+  if (cat === 'voa') return [
+    passport('six (6) months from the date of entry'),
+    photo('Passport-size photograph, digital copy.'),
+    flight(['Confirmed return or onward ticket, to be carried when travelling.']),
+    hotel(['Confirmed accommodation for the stay, to be carried when travelling.'], false),
+    bank(3, ['Proof of sufficient funds may be requested on arrival.'], false),
+  ];
+  if (cat === 'evisa') return [
+    passport('six (6) months from the date of entry'),
+    photo('Passport-size photograph, digital copy (white background).'),
+    flight(['Confirmed return or onward ticket.'], false),
+    hotel(['Confirmed accommodation for the stay.'], false),
+    bank(3, ['Proof of sufficient funds, where requested by the portal.'], false),
+    cnic([], false),
+  ];
+  return [
+    passport('six (6) months from the date of travel'),
+    photo('Passport-size photograph, digital copy (white background).'),
+    cnic(),
+    frc(),
+    bank(6),
+    tax(false),
+    employment(),
+    coverLetter('the embassy or consulate concerned'),
+    flight(['Reservation only: do not purchase non-refundable tickets before the visa decision.'], false),
+    hotel(['Or, if staying with a host, the host\'s invitation and proof of address.'], false),
+    travelHistory(),
+  ];
+}
+
+const COVERED_CODES = new Set(['AE', 'SA', 'QA', 'AZ', 'TR', 'MY', 'TH', 'GB', 'CA', ...SCHENGEN]);
+
+const GENERATED_CATALOGUE = WORLD
+  .filter(([code]) => code !== 'IL' && !COVERED_CODES.has(code))
+  .map(([code, country]) => {
+    const [cat, stay] = REQUIREMENT_DATA[code] || ['required', null];
+    const notes = [
+      'This listing was added from public visa-policy data, not an embassy-verified checklist; our Visa Desk confirms the exact document list when the application is opened.',
+      'Visa decisions, government fees and processing times are determined solely by the embassy or immigration authority concerned.',
+    ];
+    if (EXTRA_NOTE[code]) notes.unshift(EXTRA_NOTE[code]);
+    return {
+      country, code, type: CAT_LABEL[cat], processing: CAT_PROCESSING[cat], validity: 'As issued', stay: stay || 'As issued', fee: 0,
+      description: cat === 'free'
+        ? `Pakistani passport holders may enter ${country} without a visa for short tourist stays.`
+        : cat === 'voa'
+          ? `Visa on arrival for Pakistani passport holders travelling to ${country}.`
+          : cat === 'evisa'
+            ? `Electronic visa for Pakistani passport holders travelling to ${country}, applied for online before departure.`
+            : `Tourist visa for Pakistani passport holders travelling to ${country}, applied for through the embassy or consulate concerned.`,
+      requirements: genericRequirements(cat),
+      notes,
+    };
+  });
+
+const VISA_CATALOGUE = [...HAND_CATALOGUE, ...GENERATED_CATALOGUE];
+
+// Flag emoji for every code in the catalogue: the hand-picked ones above, plus one computed from the
+// ISO code (regional indicator symbols) for every generated entry. 'EU' has no ISO flag, so it stays hardcoded.
+const HAND_FLAGS = { AE: '🇦🇪', SA: '🇸🇦', QA: '🇶🇦', AZ: '🇦🇿', TR: '🇹🇷', MY: '🇲🇾', TH: '🇹🇭', GB: '🇬🇧', EU: '🇪🇺', CA: '🇨🇦' };
+const flagEmoji = (code) => [...code.toUpperCase()].map((c) => String.fromCodePoint(127397 + c.charCodeAt(0))).join('');
+const FLAGS = { ...HAND_FLAGS };
+GENERATED_CATALOGUE.forEach((v) => { FLAGS[v.code] = FLAGS[v.code] || flagEmoji(v.code); });
 
 module.exports = { VISA_CATALOGUE, GENERAL_NOTES, FLAGS };
