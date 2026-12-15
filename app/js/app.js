@@ -35,10 +35,10 @@ const routes = [
   ['/insurance', insurance.home, 'insurance'],
   ['/insurance/buy', insurance.buy, 'insurance'],
   ['/policy/:ref', insurance.policy, 'trips'],
-  ['/tickets', transport.home, 'tickets'],
-  ['/tickets/book', transport.book, 'tickets'],
-  // each ticket category is its own section (paths match TRANSPORT_CATEGORIES in server/lib/transport-catalogue.js)
-  ...['/excursions', '/attractions', '/events', '/car-rental', '/airport-transfers', '/bus', '/international-bus', '/rail', '/ferry', '/esim'].map((p) => [p, transport.home, 'tickets']),
+  // Things to Do and Transport, each category on its own page (paths match server/lib/transport-catalogue.js)
+  ...['/things-to-do', '/tickets', '/excursions', '/attractions', '/events'].map((p) => [p, transport.home, 'activities']),
+  ...['/transport', '/car-rental', '/airport-transfers', '/bus', '/international-bus', '/rail', '/ferry', '/esim'].map((p) => [p, transport.home, 'transport']),
+  ['/tickets/book', transport.book, 'activities'],
   ['/ticket-booking/:ref', transport.booking, 'trips'],
   ['/requirements', requirements.page, 'requirements'],
   ['/news', news.page, 'news'],
@@ -79,12 +79,12 @@ async function render() {
   if (path.startsWith('/pay/visa/')) m.tab = 'visa';
   $$('.tabbar a, .topnav a').forEach((a) => a.classList.toggle('active', a.dataset.tab === m.tab));
   const here = raw === '/' || raw.startsWith('/?') ? '/' : raw;
-  const section = { flights: '/', hotels: '/hotels', packages: '/packages', insurance: '/insurance', tickets: '/tickets', requirements: '/requirements', news: '/news', careers: '/careers', trips: '/trips' }[m.tab];
+  const section = { flights: '/', hotels: '/hotels', packages: '/packages', insurance: '/insurance', activities: '/things-to-do', transport: '/transport', requirements: '/requirements', news: '/news', careers: '/careers', trips: '/trips' }[m.tab];
   $$('.subnav a').forEach((a) => a.classList.toggle('active', !!a.dataset.sub && (a.dataset.sub === here || a.dataset.sub === section || (a.dataset.sub === '/visa' && /^\/visa(\/|$)/.test(path) && !raw.includes('tab=mine')))));
   // a title for each screen, for the browser tab, bookmarks and history
   {
     const app = state.config?.appName || 'My Travel Pass';
-    const t = path === '/help' ? 'Help Centre' : path.startsWith('/packages') || path.startsWith('/package/') ? 'Make Your Tour' : { flights: 'Flights', hotels: 'Hotels', visa: 'Visa', insurance: 'Travel Insurance', tickets: 'Tickets', requirements: 'Travel Requirements', news: 'Travel News', careers: 'Careers', trips: 'My Bookings', account: 'Account', admin: 'Admin' }[m.tab];
+    const t = path === '/help' ? 'Help Centre' : path.startsWith('/packages') || path.startsWith('/package/') ? 'Make Your Tour' : { flights: 'Flights', hotels: 'Hotels', visa: 'Visa', insurance: 'Travel Insurance', activities: 'Things to Do', transport: 'Transport', requirements: 'Travel Requirements', news: 'Travel News', careers: 'Careers', trips: 'My Bookings', account: 'Account', admin: 'Admin' }[m.tab];
     // a section page (e.g. /visa/turkey/) keeps its own title on the screen it was made for
     if (document.documentElement.dataset.route !== path) document.title = t && path !== '/' ? `${t} | ${app}` : `${app} | Flights, Hotels, Make Your Tour, Visa and Insurance`;
   }

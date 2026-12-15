@@ -18,7 +18,7 @@ const PUBLIC = process.argv.includes('--public');
 // Screens shown on the public website (everything else in app/js/app.js must be in the removed list in enquiryMode)
 const PUBLIC_ROUTES = ['/', '/flights', '/flight/:id', '/hotels', '/hotels/results', '/hotel/:id', '/hotel-rate/:id',
   '/packages', '/packages/build', '/package/:id', '/insurance', '/insurance/buy', '/requirements', '/help', '/visa', '/visa/:id', '/visa/:id/apply',
-  '/tickets', '/tickets/book', '/excursions', '/attractions', '/events', '/car-rental', '/airport-transfers', '/bus', '/international-bus', '/rail', '/ferry', '/esim',
+  '/things-to-do', '/transport', '/tickets', '/tickets/book', '/excursions', '/attractions', '/events', '/car-rental', '/airport-transfers', '/bus', '/international-bus', '/rail', '/ferry', '/esim',
   '/news', '/careers', '/careers/:id'];
 const OUT = path.resolve(ROOT, process.argv.slice(2).find((a) => !a.startsWith('--')) || (PUBLIC ? 'dist-site' : 'dist-demo'));
 fs.rmSync(OUT, { recursive: true, force: true });
@@ -156,7 +156,8 @@ if (PUBLIC) {
     ['travel-news/', '/news', `Travel News and Safe Travel Guide | ${NAME}`, 'The latest travel advisories, airline and visa news, and a guide to travelling abroad safely and respectfully.'],
     ['careers/', '/careers', `Careers | ${NAME}`, 'Open roles at My Travel Pass in customer support, visa processing, reservations, marketing and engineering.'],
   ];
-  for (const c of require(path.join(ROOT, 'server/lib/transport-catalogue.js')).TRANSPORT_CATEGORIES) pages.push([`${c.path.slice(1)}/`, c.path, `${c.title} | ${NAME}`, c.note]);
+  { const tc = require(path.join(ROOT, 'server/lib/transport-catalogue.js'));
+    for (const c of [...tc.TICKET_GROUPS, ...tc.TRANSPORT_CATEGORIES]) pages.push([`${c.path.slice(1)}/`, c.path, `${c.title} | ${NAME}`, c.note]); }
   const PHOTOS = Object.fromEntries([...fs.readFileSync(path.join(ROOT, 'app/js/landmarks.js'), 'utf8').matchAll(/\b([A-Z]{2}): '([0-9a-f-]+)'/g)].map((m) => [m[1], `https://images.unsplash.com/photo-${m[2]}?w=1200&h=630&q=75&fit=crop&auto=format`]));
   const shareImage = {};
   const seenCountry = new Set();

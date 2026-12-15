@@ -1,13 +1,13 @@
 'use strict';
-// Tickets: excursions, attractions, events, car rental, airport transfers, domestic and international
-// bus, rail, ferry and eSIM, each bought on its own. Same shape as insurance.js: a catalogue, a booking,
+// Things to Do (excursions, attractions, events) and Transport (car rental, airport transfers, domestic and international
+// bus, rail, ferry, eSIM), each bought on its own. Same shape as insurance.js: a catalogue, a booking,
 // payment handled generically by payments.js (ITEMS.transport there).
 const { one, all, run, json, parse } = require('../db');
 const { fail } = require('../lib/http');
 const { requireUser } = require('../lib/auth');
 const { makeRef, isDate, isEmail, str, todayISO } = require('../lib/util');
 const { notify, emit } = require('../lib/notify');
-const { TRANSPORT_CATEGORIES, ticketQuote } = require('../lib/transport-catalogue');
+const { TICKET_GROUPS, TRANSPORT_CATEGORIES, ticketQuote } = require('../lib/transport-catalogue');
 
 const TYPES = ['adult', 'child'];
 const VEHICLE = (unit) => unit === 'vehicle' || unit === 'vehicle_day';
@@ -35,7 +35,7 @@ function searchProducts(category, { city = '', from = '', to = '' } = {}) {
 }
 
 module.exports = (r) => {
-  r.get('/api/transport/categories', () => ({ categories: TRANSPORT_CATEGORIES }));
+  r.get('/api/transport/categories', () => ({ groups: TICKET_GROUPS, categories: TRANSPORT_CATEGORIES }));
 
   r.get('/api/transport/products', (ctx) => {
     const category = String(ctx.query.get('category') || '');

@@ -1,10 +1,10 @@
 'use strict';
-// Tickets (excursions, attractions, events, car rental, transfers, bus, rail, ferry, eSIM), Travel News and Careers.
+// Things to Do (excursions, attractions, events), Transport (car rental, transfers, bus, rail, ferry, eSIM), Travel News and Careers.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { TRANSPORT_CATEGORIES, TRANSPORT_PRODUCTS, ticketQuote } = require('../server/lib/transport-catalogue');
+const { TICKET_GROUPS, TRANSPORT_CATEGORIES, TRANSPORT_PRODUCTS, ticketQuote } = require('../server/lib/transport-catalogue');
 const { JOB_POSTINGS } = require('../server/lib/careers-catalogue');
 
 const ROOT = path.join(__dirname, '..');
@@ -15,6 +15,7 @@ test('Every ticket category has products, a unique path and an icon that exists'
   const paths = new Set();
   for (const c of TRANSPORT_CATEGORIES) {
     assert.ok(TRANSPORT_PRODUCTS.some((p) => p.category === c.key), `${c.key} has no products`);
+    assert.ok(TICKET_GROUPS.some((g) => g.key === c.group), `${c.key} is not in Things to Do or Transport`);
     assert.ok(!paths.has(c.path), `duplicate path ${c.path}`); paths.add(c.path);
     assert.match(icons, new RegExp(`\\b${c.icon}: '`), `icon ${c.icon} is missing from app/js/icons.js`);
   }
@@ -25,11 +26,11 @@ test('Every ticket category has products, a unique path and an icon that exists'
   }
 });
 
-test('Every ticket category, Travel News and Careers screen is routed in the app and shown on the public website', () => {
+test('Things to Do, Transport, every category, Travel News and Careers screen is routed in the app and shown on the public website', () => {
   const app = read('app/js/app.js');
   const build = read('scripts/build-demo.js');
   const publicRoutes = build.slice(build.indexOf('const PUBLIC_ROUTES = ['), build.indexOf('];', build.indexOf('const PUBLIC_ROUTES = [')));
-  for (const p of [...TRANSPORT_CATEGORIES.map((c) => c.path), '/tickets', '/tickets/book', '/news', '/careers', '/careers/:id']) {
+  for (const p of [...TICKET_GROUPS.map((g) => g.path), ...TRANSPORT_CATEGORIES.map((c) => c.path), '/tickets', '/tickets/book', '/news', '/careers', '/careers/:id']) {
     assert.ok(app.includes(`'${p}'`), `${p} is not routed in app/js/app.js`);
     assert.ok(publicRoutes.includes(`'${p}'`), `${p} is not shown on the public website (PUBLIC_ROUTES in scripts/build-demo.js)`);
   }
@@ -54,7 +55,7 @@ test('Careers postings are complete', () => {
   }
 });
 
-test('The browser demo answers every Tickets, Travel News and Careers request the app makes', () => {
+test('The browser demo answers every Things to Do, Transport, Travel News and Careers request the app makes', () => {
   const demo = read('demo/demo-server.js');
   for (const r of ["'/api/transport/categories'", "'/api/transport/products'", "'/api/transport/products/:id'", "'/api/transport/bookings'", "'/api/transport/bookings/:ref'",
     "'/api/news'", "'/api/careers/postings'", "'/api/careers/postings/:id'", "'/api/careers/applications'"]) {

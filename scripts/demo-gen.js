@@ -28,10 +28,10 @@ function servicesSource() {
   out += `export const PK_RULES = ${JSON.stringify(core.PK_RULES)};\nexport const PK_LABEL = ${JSON.stringify(core.PK_LABEL)};\nexport const PK_SCOPES = ${JSON.stringify(core.PK_SCOPES)};\nconst PAY_WINDOW_MIN = ${core.PAY_WINDOW_MIN};\nconst PK_MAX_LAYOVER_MIN = ${core.PK_MAX_LAYOVER_MIN};\n`;
   ['pkVisaNeeded', 'pkInsuranceFits', 'pkVaccines', 'pkGuide', 'pkAddDays', 'pkSplitNights', 'pkRooms', 'pkStops', 'pkPickFlight', 'pkRateFor', 'pkPickHotel', 'pkTours', 'pkMoney', 'pkItinerary', 'pkBuild', 'pkSort', 'pkConveyance', 'pkCompose', 'pkLayoverOk', 'pkPayPlan', 'payByOf'].forEach((n) => { out += fn(n, core[n].toString()); });
   out += `export const TOUR_TIERS = ${JSON.stringify(cat.TOUR_TIERS)};\nexport const TOUR_THEMES = ${JSON.stringify(cat.TOUR_THEMES)};\nexport const TOUR_DESTINATIONS = ${JSON.stringify(cat.TOUR_DESTINATIONS)};\n`;
-  // Tickets, Careers and Travel News (news is collected at publish time by scripts/fetch-news.js)
+  // Things to Do and Transport, Careers and Travel News (news is collected at publish time by scripts/fetch-news.js)
   const tc = require(path.join(SRV, 'lib/transport-catalogue'));
   const products = tc.TRANSPORT_PRODUCTS.map((p, i) => ({ id: i + 1, ...p, currency: 'PKR', active: true, sort: i }));
-  out += `export const TRANSPORT_CATEGORIES = ${JSON.stringify(tc.TRANSPORT_CATEGORIES)};\nexport const TRANSPORT_PRODUCTS = ${JSON.stringify(products)};\n`;
+  out += `export const TICKET_GROUPS = ${JSON.stringify(tc.TICKET_GROUPS)};\nexport const TRANSPORT_CATEGORIES = ${JSON.stringify(tc.TRANSPORT_CATEGORIES)};\nexport const TRANSPORT_PRODUCTS = ${JSON.stringify(products)};\n`;
   out += fn('ticketQuote', tc.ticketQuote.toString());
   const { JOB_POSTINGS } = require(path.join(SRV, 'lib/careers-catalogue'));
   out += `export const JOB_POSTINGS = ${JSON.stringify(JOB_POSTINGS.map(([title, department, location, employmentType, summary, description, requirements], i) => ({ id: i + 1, title, department, location, employmentType, summary, description, requirements, active: true })))};\n`;

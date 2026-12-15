@@ -1,7 +1,7 @@
 // In-browser stand-in for the Travel Pass server, used only by the online demo.
 // It answers the same API calls with sample data and keeps it in this browser.
 import { AIRPORTS, CARRIERS, VISAS, INTEGRATIONS, VISA_GENERAL_NOTES, COORDS } from './demo-data.js';
-import { pkVisaNeeded, pkConveyance, pkCompose, pkVaccines, pkLayoverOk, pkPayPlan, payByOf, HOTEL_CITIES, mockHotelsFor, insDays, insAge, insPremium, insQuote, SAMPLE_PLANS, pkAddDays, pkSplitNights, pkRooms, pkBuild, pkSort, pkInsuranceFits, PK_SCOPES, TOUR_TIERS, TOUR_THEMES, TOUR_DESTINATIONS, TRANSPORT_CATEGORIES, TRANSPORT_PRODUCTS, ticketQuote, JOB_POSTINGS, NEWS } from './demo-services.js';
+import { pkVisaNeeded, pkConveyance, pkCompose, pkVaccines, pkLayoverOk, pkPayPlan, payByOf, HOTEL_CITIES, mockHotelsFor, insDays, insAge, insPremium, insQuote, SAMPLE_PLANS, pkAddDays, pkSplitNights, pkRooms, pkBuild, pkSort, pkInsuranceFits, PK_SCOPES, TOUR_TIERS, TOUR_THEMES, TOUR_DESTINATIONS, TICKET_GROUPS, TRANSPORT_CATEGORIES, TRANSPORT_PRODUCTS, ticketQuote, JOB_POSTINGS, NEWS } from './demo-services.js';
 
 const KEY = 'tp_demo_db_v2';
 // Contact and company details shown in the footer. The public website build (npm run site) fills these from demo/site.json.
@@ -574,11 +574,11 @@ const myPolicy = (c) => db.policies.find((t) => t.ref === c.params.ref && t.user
 on('GET', '/api/insurance/policies/:ref', (c) => ({ policy: policyView(myPolicy(c)) }));
 on('POST', '/api/insurance/policies/:ref/cancel', (c) => { const t = myPolicy(c); if (t.status !== 'pending_payment') fail(400, 'Only applications pending payment can be withdrawn.'); t.status = 'cancelled'; return { policy: policyView(t) }; });
 
-// ---------- tickets: excursions, attractions, events, car rental, transfers, bus, rail, ferry, eSIM ----------
+// ---------- Things to Do (excursions, attractions, events) and Transport (car rental, transfers, bus, rail, ferry, eSIM) ----------
 const VEHICLE = (u) => u === 'vehicle' || u === 'vehicle_day';
 const tProducts = () => TRANSPORT_PRODUCTS.filter((p) => p.active);
 const tBooking = (t) => ({ ref: t.ref, status: t.status, product: t.product, travelDate: t.travel_date, travellers: t.travellers, options: t.options, contact: t.contact, amount: t.amount, currency: t.currency, createdAt: t.created_at, updatedAt: t.updated_at });
-on('GET', '/api/transport/categories', () => ({ categories: TRANSPORT_CATEGORIES }));
+on('GET', '/api/transport/categories', () => ({ groups: TICKET_GROUPS, categories: TRANSPORT_CATEGORIES }));
 on('GET', '/api/transport/products', (c) => {
   const category = c.query.get('category') || '';
   if (!TRANSPORT_CATEGORIES.some((x) => x.key === category)) fail(400, 'Please select a valid ticket category.');

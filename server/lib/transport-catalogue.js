@@ -1,6 +1,6 @@
 'use strict';
-// Starting catalogue for Tickets: everything bought on its own, without a flight or hotel.
-// Excursions, attraction and event tickets, car rental, airport transfers, domestic and international
+// Starting catalogue for Things to Do and Transport: everything bought on its own, without a flight or hotel.
+// Things to Do: excursions, attraction and event tickets. Transport: car rental, airport transfers, domestic and international
 // bus, rail, ferry and travel eSIMs. Prices are PKR placeholders: replace them before launch.
 // The browser demo receives this data as JSON (scripts/demo-gen.js), so keep ticketQuote() free of require().
 //
@@ -9,17 +9,23 @@
 //   vehicle      priceAdult per vehicle (airport transfers)
 //   vehicle_day  priceAdult per vehicle per day (car rental)
 
+// The two sections they are shown in (the names travel websites use internationally)
+const TICKET_GROUPS = [
+  { key: 'activities', label: 'Things to Do', path: '/things-to-do', title: 'Things to Do', note: 'Excursions, attraction tickets and events, bookable on their own.' },
+  { key: 'transport', label: 'Transport', path: '/transport', title: 'Transport', note: 'Car rental, airport transfers, bus, rail and ferry tickets, and travel eSIMs.' },
+];
+
 const TRANSPORT_CATEGORIES = [
-  { key: 'excursion', label: 'Excursions', path: '/excursions', icon: 'compass', search: 'city', dateLabel: 'Date', title: 'Excursions and Day Trips', note: 'Guided walks, day trips and activities, bookable without a flight or hotel.' },
-  { key: 'attraction', label: 'Attractions', path: '/attractions', icon: 'star', search: 'city', dateLabel: 'Visit Date', title: 'Attraction Tickets', note: 'Entry tickets for landmarks, museums, observation decks and theme parks.' },
-  { key: 'event', label: 'Events', path: '/events', icon: 'ticket', search: 'city', dateLabel: 'Event Date', title: 'Event Tickets', note: 'Tickets for matches, concerts, festivals and cultural evenings.' },
-  { key: 'car_rental', label: 'Car Rental', path: '/car-rental', icon: 'car', search: 'city', dateLabel: 'Pick-up Date', title: 'Car Rental', note: 'Cars with a driver, or self-drive, priced per day.' },
-  { key: 'airport_transfer', label: 'Airport Transfers', path: '/airport-transfers', icon: 'plane', search: 'city', dateLabel: 'Transfer Date', title: 'Airport Transfers', note: 'Private transfers between the airport and your hotel, priced per vehicle.' },
-  { key: 'domestic_bus', label: 'Domestic Bus', path: '/bus', icon: 'bus', search: 'route', dateLabel: 'Travel Date', title: 'Bus Tickets', note: 'Intercity coach travel within Pakistan.' },
-  { key: 'international_bus', label: 'International Bus', path: '/international-bus', icon: 'bus', search: 'route', dateLabel: 'Travel Date', title: 'International Bus Tickets', note: 'Cross-border coach routes. Every traveller must already hold a valid visa for the destination.' },
-  { key: 'rail', label: 'Rail', path: '/rail', icon: 'train', search: 'route', dateLabel: 'Travel Date', title: 'Rail Tickets', note: 'Intercity train travel.' },
-  { key: 'ferry', label: 'Ferry', path: '/ferry', icon: 'ship', search: 'route', dateLabel: 'Sailing Date', title: 'Ferry Tickets', note: 'Ferry crossings between islands and coastal cities.' },
-  { key: 'esim', label: 'eSIM', path: '/esim', icon: 'sim', search: 'city', dateLabel: 'Activation Date', title: 'Travel eSIM', note: 'Mobile data for your trip, delivered to your phone before you travel.' },
+  { key: 'excursion', group: 'activities', label: 'Excursions', path: '/excursions', icon: 'compass', search: 'city', dateLabel: 'Date', title: 'Excursions and Day Trips', note: 'Guided walks, day trips and activities, bookable without a flight or hotel.' },
+  { key: 'attraction', group: 'activities', label: 'Attractions', path: '/attractions', icon: 'star', search: 'city', dateLabel: 'Visit Date', title: 'Attraction Tickets', note: 'Entry tickets for landmarks, museums, observation decks and theme parks.' },
+  { key: 'event', group: 'activities', label: 'Events', path: '/events', icon: 'ticket', search: 'city', dateLabel: 'Event Date', title: 'Event Tickets', note: 'Tickets for matches, concerts, festivals and cultural evenings.' },
+  { key: 'car_rental', group: 'transport', label: 'Car Rental', path: '/car-rental', icon: 'car', search: 'city', dateLabel: 'Pick-up Date', title: 'Car Rental', note: 'Cars with a driver, or self-drive, priced per day.' },
+  { key: 'airport_transfer', group: 'transport', label: 'Airport Transfers', path: '/airport-transfers', icon: 'plane', search: 'city', dateLabel: 'Transfer Date', title: 'Airport Transfers', note: 'Private transfers between the airport and your hotel, priced per vehicle.' },
+  { key: 'domestic_bus', group: 'transport', label: 'Domestic Bus', path: '/bus', icon: 'bus', search: 'route', dateLabel: 'Travel Date', title: 'Bus Tickets', note: 'Intercity coach travel within Pakistan.' },
+  { key: 'international_bus', group: 'transport', label: 'International Bus', path: '/international-bus', icon: 'bus', search: 'route', dateLabel: 'Travel Date', title: 'International Bus Tickets', note: 'Cross-border coach routes. Every traveller must already hold a valid visa for the destination.' },
+  { key: 'rail', group: 'transport', label: 'Rail', path: '/rail', icon: 'train', search: 'route', dateLabel: 'Travel Date', title: 'Rail Tickets', note: 'Intercity train travel.' },
+  { key: 'ferry', group: 'transport', label: 'Ferry', path: '/ferry', icon: 'ship', search: 'route', dateLabel: 'Sailing Date', title: 'Ferry Tickets', note: 'Ferry crossings between islands and coastal cities.' },
+  { key: 'esim', group: 'transport', label: 'eSIM', path: '/esim', icon: 'sim', search: 'city', dateLabel: 'Activation Date', title: 'Travel eSIM', note: 'Mobile data for your trip, delivered to your phone before you travel.' },
 ];
 
 const SAMPLE_EVENT = 'Sample listing: dates, venues and seating are confirmed when booking opens.';
@@ -164,4 +170,4 @@ function ticketQuote(p, o) {
   return { unit, quantity: adult + child, days: 1, adult, child, total: adult * p.priceAdult + child * p.priceChild };
 }
 
-module.exports = { TRANSPORT_CATEGORIES, TRANSPORT_PRODUCTS, ticketQuote };
+module.exports = { TICKET_GROUPS, TRANSPORT_CATEGORIES, TRANSPORT_PRODUCTS, ticketQuote };
