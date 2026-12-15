@@ -50,7 +50,6 @@
 - Currency selector (header): prices are charged in PKR; USD, GBP, EUR, AED and SAR are shown as approximations ("≈") at the
   rates in `fx` (website: `demo/site.json`; server: `server/lib/settings-fx.js` or the FX_RATES variable). Payment pages use
   `money(..., { exact: true })`. Update the rates regularly.
-- "Describe your trip" (`app/js/trip-text.js`) fills in the Make Your Tour form from a sentence, in the browser only.
 - Flight results: "Compare fares on nearby dates" runs ±3-day searches only when tapped (each is a supplier search).
 - Flight bookings show a trip timeline (`timeline()` in ui.js).
 - Search engines and AI assistants: the public build writes a page per section and per visa country (`/visa/turkey/` etc.)

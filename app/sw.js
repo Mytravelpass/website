@@ -34,7 +34,6 @@ const SHELL_FILES = [
   'js/landmarks.js',
   'js/nav.js',
   'js/recents.js',
-  'js/trip-text.js',
   'js/ui.js',
   'js/views/account.js',
   'js/views/flights.js',

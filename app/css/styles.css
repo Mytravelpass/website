@@ -2450,11 +2450,6 @@ a.card .t strong, a.card .price { color: var(--night); }
 .topbar .req-btn { margin-left: 8px !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* Make Your Tour: describe your trip */
-.tb-describe { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; margin-bottom: 8px; }
-.tb-describe .btn { min-height: 48px; white-space: nowrap; }
-@media (max-width: 560px) { .tb-describe { grid-template-columns: 1fr; } }
-.tb-understood { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 12px; padding: 10px 12px; border-radius: var(--r-inner); background: var(--lagoon-soft); color: #0A5E51; font-size: 14px; }
 .tb-visa-first { margin-top: 12px; }
 .tb-visa-first .btn { margin-top: 10px; }
 

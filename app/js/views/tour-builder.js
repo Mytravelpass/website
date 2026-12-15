@@ -4,7 +4,6 @@ import { $, $$, esc, money, date, todayISO, toast, busy, loading, empty, errorBo
 import { go } from '../nav.js';
 import { offerCard } from './flights.js';
 import { hotelImage, countryPicture, tourPicture } from '../art.js';
-import { parseTrip } from '../trip-text.js';
 
 // Make Your Tour: no ready-made tours. The customer puts the tour together step by step:
 // 1 Destination → 2 Visa (required unless they already hold one) → 3 Flights → 4 Hotels (every hotel, for each city) →
@@ -41,9 +40,6 @@ export async function home(view) {
   </div></section>
   <div class="page page-overlap">
     <form class="card search-card tb-form" id="tb-form" novalidate>
-      <div class="tb-describe"><label class="field"><small>Describe your trip</small><input type="text" id="tb-text" placeholder="e.g. 7 days in Turkey for 2 adults and a child in April from Lahore" autocomplete="off"></label>
-        <button type="button" class="btn btn-ghost" id="tb-fill">${icon('sparkle')}<span>Fill In for Me</span></button></div>
-      <p class="tb-understood" id="tb-understood" hidden></p>
       <div class="tb-grid">
         <label class="field tb-dest"><small>Destination</small><select name="destination" required>${destOpts}</select></label>
         <label class="field"><small>Departing From</small><select name="origin">${opt(m.departures.map((d) => [d.code, `${d.city} (${d.code})`]), s.origin)}</select></label>
@@ -69,21 +65,6 @@ export async function home(view) {
   </div>`;
 
   const form = $('#tb-form', view);
-  // featured places by name, then their country (Turkey → Istanbul), then every other country
-  const places = [...m.destinations.map((d) => ({ key: d.key, name: d.name })), ...(m.countries || []).map((d) => ({ key: d.key, name: d.name }))];
-  m.destinations.forEach((d) => { if (d.region === 'international' && d.country && !places.some((x) => x.name.toLowerCase() === d.country.toLowerCase())) places.push({ key: d.key, name: d.country }); });
-  const fill = () => {
-    const text = $('#tb-text', view).value.trim();
-    if (!text) return toast('Describe your trip in a few words, for example: 5 nights in Dubai for 2 in March.', 'error');
-    const r = parseTrip(text, { places, departures: m.departures });
-    ['destination', 'origin', 'startDate', 'nights', 'adults', 'children'].forEach((k) => { if (r[k] != null && form[k]) form[k].value = String(r[k]); });
-    const u = $('#tb-understood', view);
-    u.hidden = false;
-    u.innerHTML = r.said.length ? `${icon('check', 'sm')}<span>Filled in: ${r.said.map(esc).join(' · ')}. Check the details below, then continue.</span>`
-      : `<span>We could not pick out the details. Please choose them below.</span>`;
-  };
-  $('#tb-fill', view).onclick = fill;
-  $('#tb-text', view).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); fill(); } });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(form));
