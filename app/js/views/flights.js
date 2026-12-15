@@ -99,7 +99,7 @@ export async function home(view, _p, q) {
     </section>
 
     <section class="section services" aria-labelledby="tickets-head">
-      <div class="section-head"><h2 id="tickets-head">Things to Do and Transport</h2></div>
+      <div class="section-head"><h2 id="tickets-head">Things to Do and Getting Around</h2></div>
       <div class="services-grid">
         <a class="service" href="#/excursions"><span class="fi">${icon('compass')}</span><strong>Excursions</strong><small>Day trips, guided walks and activities</small></a>
         <a class="service" href="#/attractions"><span class="fi">${icon('star')}</span><strong>Attractions</strong><small>Landmarks, museums and theme parks</small></a>

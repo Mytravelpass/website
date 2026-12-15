@@ -1,6 +1,6 @@
 'use strict';
-// Starting catalogue for Things to Do and Transport: everything bought on its own, without a flight or hotel.
-// Things to Do: excursions, attraction and event tickets. Transport: car rental, airport transfers, domestic and international
+// Starting catalogue for Things to Do and Getting Around: everything bought on its own, without a flight or hotel.
+// Things to Do: excursions, attraction and event tickets. Getting Around: car rental, airport transfers, domestic and international
 // bus, rail, ferry and travel eSIMs. Prices are PKR placeholders: replace them before launch.
 // The browser demo receives this data as JSON (scripts/demo-gen.js), so keep ticketQuote() free of require().
 //
@@ -12,7 +12,7 @@
 // The two sections they are shown in (the names travel websites use internationally)
 const TICKET_GROUPS = [
   { key: 'activities', label: 'Things to Do', path: '/things-to-do', title: 'Things to Do', note: 'Excursions, attraction tickets and events, bookable on their own.' },
-  { key: 'transport', label: 'Transport', path: '/transport', title: 'Transport', note: 'Car rental, airport transfers, bus, rail and ferry tickets, and travel eSIMs.' },
+  { key: 'transport', label: 'Getting Around', path: '/getting-around', title: 'Getting Around', note: 'Car rental, airport transfers, bus, rail and ferry tickets, and travel eSIMs.' },
 ];
 
 const TRANSPORT_CATEGORIES = [

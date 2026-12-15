@@ -13,7 +13,7 @@ async function categories() {
   return CATS;
 }
 // which section a category belongs to (used by My Bookings without a server call)
-export const sectionOf = (category) => (['excursion', 'attraction', 'event'].includes(category) ? 'Things to Do' : 'Transport');
+export const sectionOf = (category) => (['excursion', 'attraction', 'event'].includes(category) ? 'Things to Do' : 'Getting Around');
 // how a category is priced (matches the products in server/lib/transport-catalogue.js)
 export const unitOf = (category) => (category === 'car_rental' ? 'vehicle_day' : category === 'airport_transfer' ? 'vehicle' : 'person');
 const isVehicle = (unit) => unit === 'vehicle' || unit === 'vehicle_day';
@@ -67,7 +67,7 @@ export async function home(view, _p, query) {
   view.innerHTML = `<div class="page">${loading()}</div>`;
   const all = await categories();
   const s = { ...defaults(), ...(saved() || {}) };
-  const route = view.dataset.route === '/tickets' ? '/things-to-do' : view.dataset.route; // old address of Things to Do
+  const route = { '/tickets': '/things-to-do', '/transport': '/getting-around' }[view.dataset.route] || view.dataset.route; // earlier addresses
   const byPath = all.find((c) => c.path === route);
   const byQuery = all.find((c) => c.key === query?.get('category'));
   const group = GROUPS.find((g) => g.path === route) || GROUPS.find((g) => g.key === (byPath || byQuery)?.group) || GROUPS[0];

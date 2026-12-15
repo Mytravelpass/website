@@ -6,7 +6,7 @@ import { offerCard } from './flights.js';
 import { tripCard as packageCard } from './packages.js';
 import { optionsText as ticketOptions, sectionOf } from './transport.js';
 
-const KIND_LABEL = { flight: 'Flight', hotel: 'Hotel', insurance: 'Travel Insurance', package: 'Tour', transport: 'Things to Do and Transport' };
+const KIND_LABEL = { flight: 'Flight', hotel: 'Hotel', insurance: 'Travel Insurance', package: 'Tour', transport: 'Things to Do and Getting Around' };
 const shortDate = (x) => date(x, { day: 'numeric', month: 'short', year: 'numeric' });
 
 function card(item) {
@@ -42,7 +42,7 @@ export async function list(view, _p, q) {
   }
   const filter = ['flight', 'hotel', 'package', 'insurance', 'transport'].includes(q?.get('type')) ? q.get('type') : 'all';
   view.innerHTML = `<div class="page"><h1 class="page-title">My Bookings</h1>
-    <div class="chips">${[['all', 'All'], ['flight', 'Flights'], ['hotel', 'Hotels'], ['package', 'Tours'], ['insurance', 'Travel Insurance'], ['transport', 'Things to Do and Transport']].map(([k, l]) => `<a class="chip ${filter === k ? 'active' : ''}" href="#/trips${k === 'all' ? '' : '?type=' + k}">${l}</a>`).join('')}</div>
+    <div class="chips">${[['all', 'All'], ['flight', 'Flights'], ['hotel', 'Hotels'], ['package', 'Tours'], ['insurance', 'Travel Insurance'], ['transport', 'Things to Do and Getting Around']].map(([k, l]) => `<a class="chip ${filter === k ? 'active' : ''}" href="#/trips${k === 'all' ? '' : '?type=' + k}">${l}</a>`).join('')}</div>
     <div id="tlist">${loading()}</div></div>`;
   const el = $('#tlist', view);
   const [f, h, i, k, tk] = await Promise.all([api('/api/bookings'), api('/api/hotels/bookings'), api('/api/insurance/policies'), api('/api/packages/bookings'), api('/api/transport/bookings')]);
