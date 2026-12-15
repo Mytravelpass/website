@@ -18,6 +18,7 @@ function hashPasswordAtStartup(password) {
 const { VISA_CATALOGUE, FLAGS } = require('./lib/visa-catalogue');
 const { TOUR_DESTINATIONS } = require('./lib/tour-catalogue');
 const { TRANSPORT_PRODUCTS } = require('./lib/transport-catalogue');
+const { JOB_POSTINGS } = require('./lib/careers-catalogue');
 
 // Sample travel insurance plans (placeholders: set your insurer's real premiums and benefits in Admin › Insurance plans)
 const CORE = ['Emergency medical and hospital expenses', 'Emergency medical evacuation and repatriation', 'Repatriation of mortal remains', 'Loss of passport', 'Accidental death and permanent disability', '24-hour emergency assistance'];
@@ -73,6 +74,12 @@ function seed() {
       run(`INSERT INTO transport_products(category, name, operator, origin, destination, class_label, duration, frequency, price_adult, price_child, currency, description, notes, sort)
            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         category, name, operator, origin, destination, classLabel, duration, frequency, priceAdult, priceChild, config.currency, description, notes || null, i);
+    });
+  }
+  if (!one('SELECT id FROM job_postings LIMIT 1')) {
+    JOB_POSTINGS.forEach(([title, department, location, employmentType, summary, description, requirements], i) => {
+      run(`INSERT INTO job_postings(title, department, location, employment_type, summary, description, requirements, sort) VALUES(?,?,?,?,?,?,?,?)`,
+        title, department, location, employmentType, summary, description, json(requirements), i);
     });
   }
 }

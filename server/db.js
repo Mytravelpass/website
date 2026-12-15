@@ -294,6 +294,41 @@ CREATE TABLE IF NOT EXISTS transport_bookings (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Careers: open roles and candidate applications. No contact channel is shown to the public (per the
+-- site's no-email/WhatsApp/phone policy) - applications are simply stored here for staff to review.
+CREATE TABLE IF NOT EXISTS job_postings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  department TEXT,
+  location TEXT NOT NULL,
+  employment_type TEXT NOT NULL DEFAULT 'full_time',  -- full_time | part_time | contract | internship
+  summary TEXT,
+  description TEXT,
+  requirements TEXT,                              -- JSON array of strings
+  active INTEGER NOT NULL DEFAULT 1,
+  sort INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS job_applications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ref TEXT NOT NULL UNIQUE,                       -- e.g. TPC-7K3M9Q
+  posting_id INTEGER NOT NULL REFERENCES job_postings(id),
+  posting_title TEXT NOT NULL,                    -- snapshot, in case the posting is later changed or closed
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  cover_note TEXT,
+  resume_filename TEXT,
+  resume_stored_name TEXT,
+  resume_mime TEXT,
+  resume_size INTEGER,
+  status TEXT NOT NULL DEFAULT 'new',              -- new | reviewing | shortlisted | rejected | hired
+  staff_notes TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE INDEX IF NOT EXISTS idx_package_user ON package_bookings(user_id);
 CREATE INDEX IF NOT EXISTS idx_tours_dest ON local_tours(destination_id);
 CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings(user_id);
@@ -305,6 +340,7 @@ CREATE INDEX IF NOT EXISTS idx_payments_item ON payments(item_type, item_id);
 CREATE INDEX IF NOT EXISTS idx_messages_item ON messages(item_type, item_id);
 CREATE INDEX IF NOT EXISTS idx_transport_user ON transport_bookings(user_id);
 CREATE INDEX IF NOT EXISTS idx_transport_cat ON transport_products(category);
+CREATE INDEX IF NOT EXISTS idx_jobapp_posting ON job_applications(posting_id);
 `);
 
 // ---- helpers ----
