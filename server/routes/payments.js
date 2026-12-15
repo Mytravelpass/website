@@ -127,8 +127,8 @@ module.exports = (r) => {
     // a method with a surcharge (crypto: 2%) adds it to the amount due; the payment records the full amount
     const fee = method.feeOf ? method.feeOf(amount) : 0;
     const due = Math.round((Number(amount) + fee) * 100) / 100;
-    run('INSERT INTO payments(ref, user_id, item_type, item_id, method, amount, currency, status) VALUES(?,?,?,?,?,?,?,?)',
-      ref, ctx.user.id, itemType, item.id, method.id, due, currency, 'pending');
+    run('INSERT INTO payments(ref, user_id, item_type, item_id, method, amount, currency, status, payer_country) VALUES(?,?,?,?,?,?,?,?,?)',
+      ref, ctx.user.id, itemType, item.id, method.id, due, currency, 'pending', ctx.country || null);
     const payment = one('SELECT * FROM payments WHERE ref = ?', ref);
     const action = await method.start({ payment, title, base: amount, fee });
     if (action.providerRef) run('UPDATE payments SET provider_ref = ? WHERE id = ?', action.providerRef, payment.id);

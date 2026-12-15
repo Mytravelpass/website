@@ -598,7 +598,7 @@ on('POST', '/api/transport/bookings', (c) => {
   const cabins = p.details?.cabins || [];
   if (p.unit === 'cabin' && !cabins[Number(b.cabin)]) fail(400, 'Please choose a cabin type.');
   const q = ticketQuote(p, { adult: travellers.filter((t) => t.type === 'adult').length, child: travellers.filter((t) => t.type === 'child').length, quantity: Math.min(5, Number(b.quantity) || 1), days: Math.min(30, Number(b.days) || 1), cabin: Number(b.cabin) || 0 });
-  if (p.unit === 'cabin' && travellers.length > q.maxGuests) fail(400, `A ${q.cabinType} cabin sleeps up to ${cabins[q.cabin].guests} guests. Add another cabin or choose a larger cabin.`);
+  if (p.unit === 'cabin' && travellers.length > q.maxGuests) fail(400, `${/^[AEIOU]/.test(q.cabinType) ? 'An' : 'A'} ${q.cabinType} cabin sleeps up to ${cabins[q.cabin].guests} guests. Add another cabin or choose a larger cabin.`);
   const t = { id: id(), ref: ref('TPT'), user_id: u.id, status: 'pending_payment', travel_date: b.travelDate, travellers, contact: contactOf(b.contact), amount: q.total, currency: 'PKR',
     product: { id: p.id, category: p.category, name: p.name, operator: p.operator, origin: p.origin, destination: p.destination, classLabel: p.classLabel, duration: p.duration, unit: p.unit, notes: p.notes, ...(p.unit === 'cabin' ? { nights: p.details.nights, ports: p.details.ports } : {}) },
     options: { unit: q.unit, adult: q.adult, child: q.child, quantity: q.quantity, days: q.days, ...(q.unit === 'cabin' ? { cabin: q.cabin, cabinType: q.cabinType } : {}) }, created_at: now(), updated_at: now() };
@@ -611,6 +611,8 @@ on('POST', '/api/transport/bookings/:ref/cancel', (c) => { const t = myTicket(c)
 
 // ---------- travel news (collected when the website is published) and careers ----------
 on('GET', '/api/news', () => NEWS);
+// no server here: the app looks the country up itself on the preview website (app/js/region.js)
+on('GET', '/api/geo', () => ({ country: null }));
 on('GET', '/api/careers/postings', () => ({ postings: JOB_POSTINGS.filter((p) => p.active) }));
 on('GET', '/api/careers/postings/:id', (c) => ({ posting: JOB_POSTINGS.find((p) => p.id === Number(c.params.id) && p.active) || fail(404, 'This role is no longer open.') }));
 on('POST', '/api/careers/applications', (c) => {

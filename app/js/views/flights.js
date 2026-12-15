@@ -4,22 +4,31 @@ import { api, state } from '../api.js';
 import { routeText, $, $$, esc, money, time, date, duration, dayDiff, todayISO, toast, sheet, busy, loading, empty, errorBox, formData, countryOptions, crumbs, progress, countdown } from '../ui.js';
 import { go, needLogin } from '../nav.js';
 import { addRecent, getRecents, clearRecents } from '../recents.js';
+import { region, abroad } from '../region.js';
 
 const SEARCH_KEY = 'tp_search';
 const CABIN_LABEL = { Economy: 'Economy', PremiumEconomy: 'Premium Economy', Business: 'Business', First: 'First' };
 const airportCache = new Map();
 let lastSearch = null; // { key, query, offers }
 let searchCtrl = null;   // lets a new search cancel the previous one
-const ROUTES = [
+const HOME_ROUTES = [
   ['KHI', 'Karachi', 'JFK', 'New York'], ['LHE', 'Lahore', 'LHR', 'London'], ['ISB', 'Islamabad', 'YYZ', 'Toronto'], ['KHI', 'Karachi', 'CDG', 'Paris'],
   ['LHE', 'Lahore', 'FRA', 'Frankfurt'], ['ISB', 'Islamabad', 'LAX', 'Los Angeles'], ['KHI', 'Karachi', 'AMS', 'Amsterdam'], ['MUX', 'Multan', 'DXB', 'Dubai'],
 ];
 
+// Visitors abroad are shown routes from their own country to Pakistan
+const PK_CITIES = [['KHI', 'Karachi'], ['LHE', 'Lahore'], ['ISB', 'Islamabad'], ['PEW', 'Peshawar'], ['MUX', 'Multan'], ['SKT', 'Sialkot'], ['LYP', 'Faisalabad'], ['UET', 'Quetta']];
+function popularRoutes() {
+  const a = region().airport;
+  return abroad() && a ? PK_CITIES.map(([c, n]) => [a[0], a[1], c, n]) : HOME_ROUTES;
+}
 function savedSearch() {
   try { return JSON.parse(sessionStorage.getItem(SEARCH_KEY)) || null; } catch { return null; }
 }
 function defaultSearch() {
-  return { trip: 'return', origin: { code: 'KHI', city: 'Karachi' }, destination: { code: 'JFK', city: 'New York' }, departDate: todayISO(7), returnDate: todayISO(14), adults: 1, children: 0, infants: 0, cabin: 'Economy' };
+  const a = region().airport;
+  const [origin, destination] = abroad() && a ? [{ code: a[0], city: a[1] }, { code: 'LHE', city: 'Lahore' }] : [{ code: 'KHI', city: 'Karachi' }, { code: 'JFK', city: 'New York' }];
+  return { trip: 'return', origin, destination, departDate: todayISO(7), returnDate: todayISO(14), adults: 1, children: 0, infants: 0, cabin: 'Economy' };
 }
 
 // ---------------- Home / search ----------------
@@ -118,7 +127,7 @@ export async function home(view, _p, q) {
 
     <section class="section">
       <div class="section-head"><h2>Frequently Searched Routes</h2><span class="muted small">Fares are displayed for the dates selected above.</span></div>
-      <div class="routes">${ROUTES.map(([o, oc, d, dc], i) => `<button type="button" class="route" data-route="${i}" aria-label="Search flights ${esc(oc)} to ${esc(dc)}">
+      <div class="routes">${popularRoutes().map(([o, oc, d, dc], i) => `<button type="button" class="route" data-route="${i}" aria-label="Search flights ${esc(oc)} to ${esc(dc)}">
         <span class="r-main"><span class="r-cities">${esc(oc)}<span class="r-to">to</span>${esc(dc)}</span><span class="r-codes">${o} — ${d}</span></span>
         <span class="r-go">View Fares<span aria-hidden="true">→</span></span>
       </button>`).join('')}</div>
@@ -198,7 +207,7 @@ export async function home(view, _p, q) {
   $('[data-pax]', view).onclick = () => paxSheet(s, () => { paxLabel(); save(); });
 
   $$('[data-route]', view).forEach((b) => { b.onclick = () => {
-    const [o, oc, d, dc] = ROUTES[Number(b.dataset.route)];
+    const [o, oc, d, dc] = popularRoutes()[Number(b.dataset.route)];
     s.origin = { code: o, city: oc }; s.destination = { code: d, city: dc };
     if (s.trip === 'multi') s.trip = 'return';
     save();

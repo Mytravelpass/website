@@ -16,7 +16,7 @@ function productView(p) {
   return {
     id: p.id, category: p.category, name: p.name, operator: p.operator, origin: p.origin, destination: p.destination,
     classLabel: p.class_label, duration: p.duration, frequency: p.frequency, priceAdult: p.price_adult, priceChild: p.price_child,
-    unit: p.unit || 'person', details: parse(p.details, null), currency: p.currency, description: p.description, notes: p.notes, active: !!p.active, sort: p.sort,
+    unit: p.unit || 'person', details: parse(p.details, null), countries: parse(p.countries, []), bookableFrom: parse(p.bookable_from, []), currency: p.currency, description: p.description, notes: p.notes, active: !!p.active, sort: p.sort,
   };
 }
 
@@ -56,6 +56,8 @@ module.exports = (r) => {
     const row = one('SELECT * FROM transport_products WHERE id = ? AND active = 1', Number(b.productId));
     if (!row) fail(404, 'The selected ticket is not available.');
     const product = productView(row);
+    // where the visitor is connecting from, worked out by the server (lib/geo.js); the browser cannot change it
+    if (product.bookableFrom.length && !product.bookableFrom.includes(ctx.country)) fail(403, 'This ticket can only be booked from the country it is sold in.');
     if (!isDate(b.travelDate) || b.travelDate < todayISO()) fail(400, 'Please select a date from today onwards.');
     const list = Array.isArray(b.travellers) ? b.travellers : [];
     const vehicle = VEHICLE(product.unit);
@@ -74,7 +76,7 @@ module.exports = (r) => {
       if (!Number.isInteger(cabin) || !cabins[cabin]) fail(400, 'Please choose a cabin type.');
       quantity = Number(b.quantity ?? 1);
       if (!Number.isInteger(quantity) || quantity < 1 || quantity > 5) fail(400, 'Please choose between one and five (5) cabins.');
-      if (travellers.length > cabins[cabin].guests * quantity) fail(400, `A ${cabins[cabin].type} cabin sleeps up to ${cabins[cabin].guests} guests. Add another cabin or choose a larger cabin.`);
+      if (travellers.length > cabins[cabin].guests * quantity) fail(400, `${/^[AEIOU]/.test(cabins[cabin].type) ? 'An' : 'A'} ${cabins[cabin].type} cabin sleeps up to ${cabins[cabin].guests} guests. Add another cabin or choose a larger cabin.`);
     }
     if (vehicle) {
       quantity = Number(b.quantity ?? 1);
@@ -95,9 +97,9 @@ module.exports = (r) => {
     const snapshot = { id: product.id, category: product.category, name: product.name, operator: product.operator, origin: product.origin, destination: product.destination,
       classLabel: product.classLabel, duration: product.duration, unit: product.unit, notes: product.notes,
       ...(product.unit === 'cabin' ? { nights: product.details?.nights, ports: product.details?.ports } : {}) };
-    run(`INSERT INTO transport_bookings(ref, user_id, product_id, product, status, travel_date, travellers, options, contact, amount, currency) VALUES(?,?,?,?,?,?,?,?,?,?,?)`,
+    run(`INSERT INTO transport_bookings(ref, user_id, product_id, product, status, travel_date, travellers, options, contact, amount, currency, booking_country) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
       ref, ctx.user.id, product.id, json(snapshot), 'pending_payment', b.travelDate, json(travellers),
-      json({ unit: q.unit, adult: q.adult, child: q.child, quantity: q.quantity, days: q.days, ...(q.unit === 'cabin' ? { cabin: q.cabin, cabinType: q.cabinType } : {}) }), json(contact), q.total, product.currency);
+      json({ unit: q.unit, adult: q.adult, child: q.child, quantity: q.quantity, days: q.days, ...(q.unit === 'cabin' ? { cabin: q.cabin, cabinType: q.cabinType } : {}) }), json(contact), q.total, product.currency, ctx.country || null);
     const created = bookingView(one('SELECT * FROM transport_bookings WHERE ref = ?', ref));
     notify(ctx.user, 'Booking Received', `Your booking ${ref} for ${product.name} on ${b.travelDate} has been received and is pending payment.`);
     emit('transport.created', { ...created, customer: { id: ctx.user.id, name: ctx.user.name, email: ctx.user.email } });

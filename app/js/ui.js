@@ -1,13 +1,15 @@
 import { icon } from './icons.js';
 // Small UI helpers: escaping, formatting, toasts, sheets, loading states.
 import { state } from './api.js';
+import { regionCurrency } from './region.js';
 
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 // Display currency: prices are charged in PKR; other currencies are shown as approximations (≈) at the configured rate.
-export const displayCurrency = () => { try { return localStorage.getItem('mtp.currency') || 'PKR'; } catch { return 'PKR'; } };
+// Unless the visitor picks one, it follows the country they are connecting from (USD in the United States, and so on).
+export const displayCurrency = () => { try { return localStorage.getItem('mtp.currency') || regionCurrency(); } catch { return regionCurrency(); } };
 export function money(amount, currency, { exact = false } = {}) {
   const cur = currency || state.config?.currency || 'PKR';
   const show = exact ? cur : displayCurrency(), rate = state.config?.fx?.rates?.[show];

@@ -23,6 +23,7 @@ test('Every ticket category has products, a unique path and an icon that exists'
     assert.ok(TRANSPORT_CATEGORIES.some((c) => c.key === p.category), `${p.name}: unknown category ${p.category}`);
     assert.ok(['person', 'vehicle', 'vehicle_day', 'cabin'].includes(p.unit), `${p.name}: unknown unit ${p.unit}`);
     assert.ok(p.priceAdult > 0, `${p.name}: no price`);
+    assert.ok(p.countries.length && p.countries.every((c) => /^[A-Z]{2}$/.test(c)), `${p.name}: no country (add its city to CITY_CC)`);
   }
 });
 
@@ -73,4 +74,14 @@ test('The browser demo answers every Things to Do, Transport, Travel News and Ca
     "'/api/news'", "'/api/careers/postings'", "'/api/careers/postings/:id'", "'/api/careers/applications'"]) {
     assert.ok(demo.includes(`on('GET', ${r}`) || demo.includes(`on('POST', ${r}`), `demo/demo-server.js does not answer ${r}`);
   }
+});
+
+test('Visitor country comes from the trusted address, not from what the client sends', () => {
+  const geo = require('../server/lib/geo');
+  geo.load(['8.8.8.0,8.8.8.255,US', '39.32.0.0,39.63.255.255,PK', '2400:adc0::,2400:adc7:ffff:ffff:ffff:ffff:ffff:ffff,PK'].join('\n'));
+  assert.strictEqual(geo.lookup('8.8.8.8'), 'US');
+  assert.strictEqual(geo.lookup('2400:adc1::1'), 'PK');
+  assert.strictEqual(geo.lookup('10.0.0.1'), null);
+  // a client pretending to be in the US by adding its own X-Forwarded-For entry is still seen where it really is
+  assert.strictEqual(geo.countryOf({ headers: { 'x-forwarded-for': '8.8.8.8, 39.40.1.2' }, socket: {} }), 'PK');
 });

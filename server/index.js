@@ -8,6 +8,7 @@ const crypto = require('crypto');
 const config = require('./config');
 const { Router, HttpError, readBody, parseCookies, sendJson } = require('./lib/http');
 const { readToken } = require('./lib/auth');
+const geo = require('./lib/geo');
 const { seed } = require('./seed');
 const F = require('./providers/flights');
 const H = require('./providers/hotels');
@@ -45,6 +46,7 @@ require('./routes/admin-services')(router);
 require('./lib/doclinks').registerPublicDocRoute(router); // signed, no-login document links for WhatsApp delivery
 require('./lib/reminders').start(); // daily passport-expiry and birthday emails/WhatsApp
 require('./lib/news').start(); // hourly travel news refresh (background; never blocks a request if feeds are unreachable)
+geo.start(); // the visitor's country from their IP address (database downloaded in the background)
 
 router.get('/api/config', () => ({
   appName: config.appName,
@@ -60,6 +62,8 @@ router.get('/api/config', () => ({
   fx: require('./lib/settings-fx')(), // approximate display rates for the currency selector (charged in PKR)
 }));
 router.get('/api/health', () => ({ ok: true, time: new Date().toISOString() }));
+// The visitor's country, from their connection (never from anything the browser sends). null when unknown.
+router.get('/api/geo', (ctx) => ({ country: ctx.country }));
 
 // ---- static web app (the same files are packaged into the iOS/Android apps) ----
 const APP_DIR = path.join(config.root, 'app');
@@ -149,7 +153,8 @@ const server = http.createServer(async (req, res) => {
     const extraHeaders = {};
     const ctx = {
       req, res, url, query: url.searchParams, params: match.params, body: body || {}, rawBody,
-      ip: req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress,
+      ip: geo.clientIp(req), // the address added by our hosting proxy; the client cannot set it
+      country: geo.countryOf(req),
       user: readToken(token), HANDLED,
       setHeader: (k, v) => { extraHeaders[k] = v; },
     };

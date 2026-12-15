@@ -2557,3 +2557,5 @@ figure.visa-img.is-photo { aspect-ratio: auto; min-height: 150px; }
 .cabin-opt .price { font-weight: 700; color: var(--night); white-space: nowrap; }
 .cabin-opt:has(input:disabled) { opacity: .55; }
 .cruise-ports span { font-weight: 500; }
+.local-note { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; }
+.local-note .ic { width: 15px; height: 15px; }

@@ -5,6 +5,7 @@ import { icon } from '../icons.js';
 import { api, state } from '../api.js';
 import { $, $$, esc, money, date, dateTime, todayISO, toast, sheet, busy, loading, empty, errorBox, badge, crumbs, progress } from '../ui.js';
 import { go, needLogin } from '../nav.js';
+import { region, regionCode, localFirst } from '../region.js';
 
 const KEY = 'tp_tsearch';
 let CATS = null, GROUPS = null;
@@ -116,7 +117,8 @@ export async function home(view, _p, query) {
       const q = new URLSearchParams({ category: cat.key });
       if (cat.search === 'route') { if (s.from) q.set('from', s.from); if (s.to) q.set('to', s.to); } else if (s.city) q.set('city', s.city);
       const d = await api(`/api/transport/products?${q}`);
-      el.innerHTML = d.products.length ? `<div class="plan-grid">${d.products.map((p) => productCard(p, s)).join('')}</div>`
+      const list = localFirst(d.products), local = list.filter((p) => p.countries?.includes(regionCode())).length;
+      el.innerHTML = list.length ? `${local && local < list.length && region().name ? `<p class="muted small local-note">${icon('pin', 'sm')} Options in ${esc(region().name)} are shown first.</p>` : ''}<div class="plan-grid">${list.map((p) => productCard(p, s)).join('')}</div>`
         : empty(`No ${cat.label} Found`, 'Nothing matches that search yet. Try another city, or clear the search to see everything available.', '', cat.icon);
     } catch (e) { el.innerHTML = errorBox(e.message); }
   };

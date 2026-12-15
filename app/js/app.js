@@ -1,5 +1,6 @@
 import { loadSession, state } from './api.js';
-import { $, $$, esc, errorBox, toast } from './ui.js';
+import { $, $$, esc, errorBox, toast, displayCurrency } from './ui.js';
+import { loadRegion } from './region.js';
 import { go } from './nav.js';
 import * as flights from './views/flights.js';
 import * as visa from './views/visa.js';
@@ -116,7 +117,7 @@ function renderChrome() {
   if (cp) {
     const rates = state.config?.fx?.rates || {};
     [...cp.options].forEach((o) => { o.hidden = o.value !== 'PKR' && !rates[o.value]; });
-    try { cp.value = localStorage.getItem('mtp.currency') || 'PKR'; } catch { cp.value = 'PKR'; }
+    cp.value = displayCurrency();
     if (!cp.dataset.wired) { cp.dataset.wired = '1'; cp.onchange = () => { try { localStorage.setItem('mtp.currency', cp.value); } catch { /* ignore */ } render(); }; }
   }
   $('#demo-banner').hidden = !state.config?.demoMode;
@@ -163,6 +164,8 @@ async function start() {
       await new Promise((r) => setTimeout(r, 1000 * attempt));
     }
   }
+  // the visitor's country (from their IP address, via the server): waits briefly, then carries on as Pakistan
+  await Promise.race([loadRegion(), new Promise((r) => setTimeout(r, 3000))]);
   renderChrome();
   renderFooter();
   window.addEventListener('hashchange', render);

@@ -367,6 +367,10 @@ addColumn('users', 'birthdate', 'TEXT');                            // YYYY-MM-D
 addColumn('transport_products', 'unit', "TEXT NOT NULL DEFAULT 'person'");
 addColumn('transport_bookings', 'options', 'TEXT');
 addColumn('transport_products', 'details', 'TEXT');
+addColumn('transport_products', 'countries', 'TEXT');                // JSON: where it takes place, e.g. ["US"] (local options are shown first)
+addColumn('transport_products', 'bookable_from', 'TEXT');            // JSON: if set, only visitors connecting from these countries may book it
+addColumn('transport_bookings', 'booking_country', 'TEXT');          // the country the booking was made from (by IP)
+addColumn('payments', 'payer_country', 'TEXT');                      // the country the payment was started from (by IP)
 
 function getSetting(key, def) {
   const r = one('SELECT value FROM settings WHERE key = ?', key);

@@ -24,7 +24,7 @@ const TRANSPORT_CATEGORIES = [
   { key: 'event', group: 'activities', label: 'Events', path: '/events', icon: 'ticket', search: 'city', dateLabel: 'Event Date', title: 'Event Tickets', note: 'Tickets for matches, concerts, festivals and cultural evenings.' },
   { key: 'car_rental', group: 'transport', label: 'Car Rental', path: '/car-rental', icon: 'car', search: 'city', dateLabel: 'Pick-up Date', title: 'Car Rental', note: 'Cars with a driver, or self-drive, priced per day.' },
   { key: 'airport_transfer', group: 'transport', label: 'Airport Transfers', path: '/airport-transfers', icon: 'plane', search: 'city', dateLabel: 'Transfer Date', title: 'Airport Transfers', note: 'Private transfers between the airport and your hotel, priced per vehicle.' },
-  { key: 'domestic_bus', group: 'transport', label: 'Domestic Bus', path: '/bus', icon: 'bus', search: 'route', dateLabel: 'Travel Date', title: 'Bus Tickets', note: 'Intercity coach travel within Pakistan.' },
+  { key: 'domestic_bus', group: 'transport', label: 'Bus', path: '/bus', icon: 'bus', search: 'route', dateLabel: 'Travel Date', title: 'Bus Tickets', note: 'Intercity coach travel within one country.' },
   { key: 'international_bus', group: 'transport', label: 'International Bus', path: '/international-bus', icon: 'bus', search: 'route', dateLabel: 'Travel Date', title: 'International Bus Tickets', note: 'Cross-border coach routes. Every traveller must already hold a valid visa for the destination.' },
   { key: 'rail', group: 'transport', label: 'Rail', path: '/rail', icon: 'train', search: 'route', dateLabel: 'Travel Date', title: 'Rail Tickets', note: 'Intercity train travel.' },
   { key: 'ferry', group: 'transport', label: 'Ferry', path: '/ferry', icon: 'ship', search: 'route', dateLabel: 'Sailing Date', title: 'Ferry Tickets', note: 'Ferry crossings between islands and coastal cities.' },
@@ -136,6 +136,58 @@ const TRANSPORT_PRODUCTS = [
   P('domestic_bus', 'Rawalpindi to Gilgit', 'Partner coach operator', 'Rawalpindi', 'Gilgit', 'Executive', 'About 18 hours', 'Daily', 5500, 4500, 'person',
     'Coach along the Karakoram Highway to Gilgit. Road conditions can affect timings.'),
 
+  // ---- Local options abroad (shown first to visitors connecting from that country) ----
+  // United States
+  P('attraction', 'Empire State Building Observatory', 'Attraction operator', 'New York', 'New York', 'Timed entry', '1 to 2 hours', 'Daily', 13500, 12000, 'person', 'Entry to the 86th-floor observatory.'),
+  P('attraction', 'Statue of Liberty and Ellis Island Ferry Ticket', 'Attraction operator', 'New York', 'New York', 'Ferry and entry', 'Half day', 'Daily', 9000, 5000, 'person', 'Ferry to Liberty Island and Ellis Island with entry to the grounds and museum.'),
+  P('excursion', 'Niagara Falls Day Trip from New York', 'Local operator', 'New York', 'Niagara Falls', 'Coach, small group', 'Full day', 'Several days a week', 55000, 48000, 'person', 'A long day trip to the American side of Niagara Falls.'),
+  P('airport_transfer', 'New York JFK Airport to Manhattan Hotel', 'Partner transfer company', 'New York', 'New York', 'Private sedan, up to 3 passengers', 'About 60 minutes', '24 hours', 30000, 0, 'vehicle', 'A private car from JFK to your hotel in Manhattan.'),
+  P('car_rental', 'Self-Drive Midsize Car, New York', 'Partner rental company', 'New York', 'New York', 'Midsize (Toyota Camry or similar)', 'Per day', 'Daily', 22000, 0, 'vehicle_day', 'A midsize self-drive car with basic insurance.', 'A valid driving licence and a credit card in the driver\u2019s name are required at pick-up.'),
+  P('domestic_bus', 'New York to Washington DC', 'Partner coach operator', 'New York', 'Washington DC', 'Standard (Wi-Fi, power sockets)', '4.5 hours', 'Several departures a day', 9500, 9500, 'person', 'Intercity coach between New York and Washington DC.'),
+  P('domestic_bus', 'New York to Boston', 'Partner coach operator', 'New York', 'Boston', 'Standard (Wi-Fi, power sockets)', '4.5 hours', 'Several departures a day', 8500, 8500, 'person', 'Intercity coach between New York and Boston.'),
+  P('rail', 'New York to Washington DC', 'Rail operator', 'New York', 'Washington DC', 'Coach class', 'About 3.5 hours', 'Several departures a day', 28000, 14000, 'person', 'Intercity train on the Northeast Corridor.'),
+  P('esim', 'USA eSIM, 10 GB for 30 days', 'eSIM provider', 'United States', 'United States', 'Data only', '30 days', 'Delivered before you travel', 7000, 7000, 'person', 'Mobile data across the United States.', 'Needs an unlocked phone that supports eSIM. Data only: no local phone number.'),
+  // United Kingdom
+  P('attraction', 'London Eye', 'Attraction operator', 'London', 'London', 'Standard entry', '30 minutes', 'Daily', 12000, 10000, 'person', 'A ride on the observation wheel on the South Bank.'),
+  P('attraction', 'Tower of London', 'Attraction operator', 'London', 'London', 'Entry ticket', '2 to 3 hours', 'Daily', 12500, 6500, 'person', 'Entry to the fortress, including the Crown Jewels.'),
+  P('excursion', 'Stonehenge and Bath Day Trip from London', 'Local operator', 'London', 'Bath', 'Coach, guided', 'Full day', 'Daily', 32000, 28000, 'person', 'Coach trip to Stonehenge and the city of Bath with a guide.'),
+  P('airport_transfer', 'London Heathrow (LHR) to Central London Hotel', 'Partner transfer company', 'London', 'London', 'Private saloon, up to 3 passengers', 'About 60 minutes', '24 hours', 28000, 0, 'vehicle', 'A private car from Heathrow to your hotel in central London.'),
+  P('car_rental', 'Self-Drive Compact Car, London', 'Partner rental company', 'London', 'London', 'Compact (Vauxhall Corsa or similar)', 'Per day', 'Daily', 18000, 0, 'vehicle_day', 'A compact self-drive car with basic insurance.', 'A valid driving licence and a credit card in the driver\u2019s name are required at pick-up.'),
+  P('domestic_bus', 'London to Manchester', 'Partner coach operator', 'London', 'Manchester', 'Standard', '5 hours', 'Several departures a day', 6500, 6500, 'person', 'Intercity coach between London and Manchester.'),
+  P('domestic_bus', 'London to Birmingham', 'Partner coach operator', 'London', 'Birmingham', 'Standard', '3 hours', 'Several departures a day', 4500, 4500, 'person', 'Intercity coach between London and Birmingham.'),
+  P('rail', 'London to Manchester', 'Rail operator', 'London', 'Manchester', 'Standard class', 'About 2 hours', 'Several departures an hour', 26000, 13000, 'person', 'Intercity train between London Euston and Manchester Piccadilly.'),
+  P('rail', 'London to Edinburgh', 'Rail operator', 'London', 'Edinburgh', 'Standard class', 'About 4.5 hours', 'Hourly', 34000, 17000, 'person', 'Intercity train between London King\u2019s Cross and Edinburgh.'),
+  P('esim', 'UK eSIM, 10 GB for 30 days', 'eSIM provider', 'United Kingdom', 'United Kingdom', 'Data only', '30 days', 'Delivered before you travel', 6000, 6000, 'person', 'Mobile data across the United Kingdom.', 'Needs an unlocked phone that supports eSIM. Data only: no local phone number.'),
+  // Canada
+  P('excursion', 'Niagara Falls Day Trip from Toronto', 'Local operator', 'Toronto', 'Niagara Falls', 'Coach, small group', 'Full day', 'Daily', 30000, 25000, 'person', 'Day trip to Niagara Falls with free time at the falls.'),
+  P('airport_transfer', 'Toronto Pearson (YYZ) to Downtown Hotel', 'Partner transfer company', 'Toronto', 'Toronto', 'Private sedan, up to 3 passengers', 'About 40 minutes', '24 hours', 22000, 0, 'vehicle', 'A private car from Pearson Airport to your hotel in downtown Toronto.'),
+  P('car_rental', 'Self-Drive Midsize Car, Toronto', 'Partner rental company', 'Toronto', 'Toronto', 'Midsize', 'Per day', 'Daily', 19000, 0, 'vehicle_day', 'A midsize self-drive car with basic insurance.', 'A valid driving licence and a credit card in the driver\u2019s name are required at pick-up.'),
+  P('domestic_bus', 'Toronto to Montreal', 'Partner coach operator', 'Toronto', 'Montreal', 'Standard', '6 hours', 'Several departures a day', 12000, 12000, 'person', 'Intercity coach between Toronto and Montreal.'),
+  P('rail', 'Toronto to Montreal', 'Rail operator', 'Toronto', 'Montreal', 'Economy class', 'About 5 hours', 'Several departures a day', 24000, 12000, 'person', 'Intercity train between Toronto and Montreal.'),
+  P('esim', 'Canada eSIM, 10 GB for 30 days', 'eSIM provider', 'Canada', 'Canada', 'Data only', '30 days', 'Delivered before you travel', 7500, 7500, 'person', 'Mobile data across Canada.', 'Needs an unlocked phone that supports eSIM. Data only: no local phone number.'),
+  // Gulf
+  P('domestic_bus', 'Dubai to Abu Dhabi', 'Partner coach operator', 'Dubai', 'Abu Dhabi', 'Standard', '2 hours', 'Several departures an hour', 2500, 2500, 'person', 'Intercity coach between Dubai and Abu Dhabi.'),
+  P('airport_transfer', 'Abu Dhabi Airport (AUH) to Hotel', 'Partner transfer company', 'Abu Dhabi', 'Abu Dhabi', 'Private sedan, up to 3 passengers', 'About 30 minutes', '24 hours', 9500, 0, 'vehicle', 'A private car from Abu Dhabi airport to your hotel.'),
+  P('domestic_bus', 'Makkah to Madinah', 'Partner coach operator', 'Makkah', 'Madinah', 'Standard', 'About 5 hours', 'Several departures a day', 6000, 6000, 'person', 'Intercity coach between Makkah and Madinah.'),
+  P('airport_transfer', 'Madinah Airport (MED) to Hotel', 'Partner transfer company', 'Madinah', 'Madinah', 'Private sedan, up to 3 passengers', 'About 25 minutes', '24 hours', 9000, 0, 'vehicle', 'A private car from Madinah airport to your hotel.'),
+  P('excursion', 'Doha Desert Safari and Inland Sea', 'Local operator', 'Doha', 'Doha', 'Shared 4x4', 'Half day', 'Daily', 18000, 14000, 'person', 'Dune drive to the Inland Sea with a stop at a desert camp.'),
+  P('airport_transfer', 'Doha Hamad Airport (DOH) to Hotel', 'Partner transfer company', 'Doha', 'Doha', 'Private sedan, up to 3 passengers', 'About 25 minutes', '24 hours', 9500, 0, 'vehicle', 'A private car from Hamad International Airport to your hotel.'),
+  // Europe, Australia, Malaysia
+  P('attraction', 'Eiffel Tower, Summit Access', 'Attraction operator', 'Paris', 'Paris', 'Timed entry', '2 hours', 'Daily', 13000, 6500, 'person', 'Lift access to the summit of the Eiffel Tower.'),
+  P('airport_transfer', 'Paris CDG Airport to Central Paris Hotel', 'Partner transfer company', 'Paris', 'Paris', 'Private sedan, up to 3 passengers', 'About 50 minutes', '24 hours', 26000, 0, 'vehicle', 'A private car from Charles de Gaulle airport to your hotel.'),
+  P('airport_transfer', 'Frankfurt Airport (FRA) to City Hotel', 'Partner transfer company', 'Frankfurt', 'Frankfurt', 'Private sedan, up to 3 passengers', 'About 25 minutes', '24 hours', 20000, 0, 'vehicle', 'A private car from Frankfurt airport to your hotel.'),
+  P('rail', 'Frankfurt to Berlin', 'Rail operator', 'Frankfurt', 'Berlin', 'Second class', 'About 4 hours', 'Hourly', 30000, 15000, 'person', 'High-speed train between Frankfurt and Berlin.'),
+  P('rail', 'Paris to Lyon', 'Rail operator', 'Paris', 'Lyon', 'Second class', 'About 2 hours', 'Hourly', 24000, 12000, 'person', 'High-speed train between Paris and Lyon.'),
+  P('international_bus', 'Berlin to Prague', 'Partner coach operator', 'Berlin', 'Prague', 'Standard', '4.5 hours', 'Several departures a day', 9000, 9000, 'person', 'Coach between Berlin and Prague, both inside the Schengen Area.'),
+  P('attraction', 'Sydney Opera House Guided Tour', 'Attraction operator', 'Sydney', 'Sydney', 'Guided tour', '1 hour', 'Daily', 11000, 7000, 'person', 'A guided tour inside the Sydney Opera House.'),
+  P('airport_transfer', 'Sydney Airport (SYD) to City Hotel', 'Partner transfer company', 'Sydney', 'Sydney', 'Private sedan, up to 3 passengers', 'About 30 minutes', '24 hours', 22000, 0, 'vehicle', 'A private car from Sydney airport to your hotel.'),
+  P('rail', 'Sydney to Melbourne', 'Rail operator', 'Sydney', 'Melbourne', 'Economy seat', 'About 11 hours', 'Twice a day', 22000, 11000, 'person', 'Intercity train between Sydney and Melbourne.'),
+  P('esim', 'Australia eSIM, 10 GB for 30 days', 'eSIM provider', 'Australia', 'Australia', 'Data only', '30 days', 'Delivered before you travel', 7000, 7000, 'person', 'Mobile data across Australia.', 'Needs an unlocked phone that supports eSIM. Data only: no local phone number.'),
+  P('airport_transfer', 'Kuala Lumpur Airport (KUL) to City Hotel', 'Partner transfer company', 'Kuala Lumpur', 'Kuala Lumpur', 'Private sedan, up to 3 passengers', 'About 60 minutes', '24 hours', 9500, 0, 'vehicle', 'A private car from KLIA to your hotel in Kuala Lumpur.'),
+  P('international_bus', 'Kuala Lumpur to Singapore', 'Partner coach operator', 'Kuala Lumpur', 'Singapore', 'Executive', 'About 6 hours', 'Several departures a day', 6000, 6000, 'person', 'Coach between Kuala Lumpur and Singapore.', 'Singapore entry rules apply.'),
+  // For overseas visitors coming to Pakistan
+  P('esim', 'Pakistan eSIM, 15 GB for 30 days', 'eSIM provider', 'Pakistan', 'Pakistan', 'Data only', '30 days', 'Delivered before you travel', 4500, 4500, 'person', 'Mobile data for your visit to Pakistan.', 'Needs an unlocked phone that supports eSIM. Data only: no local phone number.'),
+
   // ---- International bus ----
   P('international_bus', 'Lahore to Delhi (via Wagah)', 'Partner coach operator', 'Lahore', 'Delhi', 'Economy', '10 hours', 'Twice a week', 6000, 5000, 'person',
     'Cross-border coach via the Wagah border, including the border formalities stop.', VISA_IN('Indian')),
@@ -182,6 +234,16 @@ const TRANSPORT_PRODUCTS = [
   P('esim', 'Asia eSIM, 15 GB for 30 days', 'eSIM provider', 'Thailand, Malaysia, Singapore, Indonesia', 'Thailand, Malaysia, Singapore, Indonesia', 'Data only', '30 days', 'Delivered before you travel', 7500, 7500, 'person',
     'Mobile data across four South-East Asian countries.', 'Needs an unlocked phone that supports eSIM. Data only: no local phone number.'),
 ];
+
+// Where each product takes place (ISO country codes), from its departure city. Visitors see their own country's
+// options first; the server works their country out from the connection (lib/geo.js).
+const CITY_CC = { Lahore: 'PK', Karachi: 'PK', Islamabad: 'PK', Rawalpindi: 'PK', Quetta: 'PK', Hunza: 'PK', Skardu: 'PK', Pakistan: 'PK',
+  Dubai: 'AE', 'Abu Dhabi': 'AE', 'United Arab Emirates': 'AE', Jeddah: 'SA', Makkah: 'SA', Madinah: 'SA', 'Saudi Arabia': 'SA', Doha: 'QA',
+  Istanbul: 'TR', Bodrum: 'TR', Turkey: 'TR', Singapore: 'SG', Penang: 'MY', 'Kuala Lumpur': 'MY', Athens: 'GR', Barcelona: 'ES',
+  'New York': 'US', 'United States': 'US', London: 'GB', 'United Kingdom': 'GB', Toronto: 'CA', Canada: 'CA',
+  Paris: 'FR', Frankfurt: 'DE', Berlin: 'DE', Sydney: 'AU', Australia: 'AU' };
+const MULTI_CC = { 'Europe (Schengen countries)': ['DE', 'FR', 'IT', 'ES', 'NL', 'BE', 'AT', 'GR', 'PT', 'SE', 'DK', 'NO', 'FI', 'CH', 'PL', 'CZ', 'HU', 'IE'], 'Thailand, Malaysia, Singapore, Indonesia': ['TH', 'MY', 'SG', 'ID'] };
+for (const p of TRANSPORT_PRODUCTS) p.countries = MULTI_CC[p.origin] || [CITY_CC[p.origin]].filter(Boolean);
 
 // Price for a booking. Used by the server and, copied as text, by the browser demo.
 function ticketQuote(p, o) {
