@@ -71,6 +71,13 @@
   codes use `--tone-deep`. On the home page two sections are full-width colour bands (`.band.band-visa` green, `.band.band-pay` peach). The automatic contrast check
   cannot read gradients, so when a tint or a text colour changes, work out the contrast against the full `--tone` by hand (small grey text must stay at 4.5:1 or more).
   The home page shows "Popular Visas" photo cards (`.pv-grid`, filled from `/api/visa/products` with `countryPicture`). Buttons stay coral; body text stays navy.
+- Current look, set by the owner on 16 Dec 2026 (the "WHITE GROUND" and "SHARP EDGES" layers, the last two in `app/css/styles.css`; they replace the tinted page
+  and rounded corners described in the notes just above and below): the page, the header (logo and menu) and the footer are white. The section colour appears only as
+  light, see-through tints: a wash behind the page title that fades into white, cards filled with `--tone-soft`, and one light green band on the home page
+  ("Popular Visas"). A card that already stands on colour (the search box, cards inside the band, floating bars) is white; inside a tinted card the inner boxes are
+  white, and inside the white search box they are tinted. No peach or pink band. Every box, field, button, tab, tag and picture has square corners
+  (`border-radius: 0`, forced for everything); only true circles stay round (number badges, dots, swap/back/close buttons, airline badges, radio buttons).
+  Do not reintroduce rounded corners or a tinted page background. Add new styles after these layers.
 - Design: the last layers of `app/css/styles.css` ("COLOUR FINISH" and "EDGES") set the look: logo navy #0A2342 and coral #E5472A, The final layer, "READABILITY AND ALIGNMENT", sets the type and the grid: Inter everywhere (Google Fonts), 16px reading text,
   supporting text `--ink-2` #44546C, lines capped at about 75 characters; the logo, menu, title band, cards and footer share one left and
   right edge at every width (16px on phones, 24px on tablets, the 1040px column on desktops); in search forms every field is one box with
