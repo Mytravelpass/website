@@ -3107,3 +3107,6 @@ main, main:has(> .hero) { background: linear-gradient(180deg, color-mix(in srgb,
 /* The home band is only a breath of green */
 .band.band-visa { --band: #F4FBF8; }
 .band .pv-card { box-shadow: inset 0 0 0 1px rgba(18, 119, 91, .14) !important; }
+/* Ways to Pay: two promises side by side */
+.pay-mc-grid.pay-two { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+@media (max-width: 640px) { .pay-mc-grid.pay-two { grid-template-columns: minmax(0, 1fr) !important; } }
