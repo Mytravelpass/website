@@ -12,7 +12,8 @@
   links or office address anywhere on the website or in the app. Keep it that way until real booking runs on a server. If you rename a route or a
   home-page text it patches, update `enquiryMode()` too; the build fails loudly if a required piece is missing.
 - `index.html` must not contain inline `<script>` blocks (the public site's security policy blocks them).
-- Company details for the website: `demo/site.json`. Never commit `.env`, API keys or passwords.
+- Company details for the website: `demo/site.json` (`agency.name`, `agency.licence` = the SECP CUIN only, never the NTN, and `agency.duns` = the D-U-N-S number, shown in
+  the footer as "D-U-N-S Number …" once it is filled in; on the server these are COMPANY_NAME, LICENCE_INFO and DUNS_NUMBER). Never commit `.env`, API keys or passwords.
 - Before pushing: `npm test` and `node scripts/build-demo.js --public dist-site` must both succeed.
 - Make Your Tour (`app/js/views/tour-builder.js`): no ready-made tours. Steps: destination → visa (a tour abroad is booked
   only once every traveller already holds the visa; otherwise they are sent to the Visa section to apply first; `pkVisaNeeded`,
@@ -62,6 +63,15 @@
   One flat coral button per block; other buttons, tabs and filters are quiet (white on the page, grey inside a card; the selected one is navy).
   Fields inside cards are soft grey boxes without outlines. Sections are 56px apart (40px on phones). Logo, navy, coral and Inter are unchanged.
   Where older notes below mention the navy title band, "edges drawn by light" or card overlap, this layer replaces them. Add new styles after it.
+- Section colours in force (the "SECTION COLOURS, second pass" block; it replaces the colour names in the next note): colours people already associate with each kind
+  of travel, and no pink, peach or coral anywhere. Flights sky blue, Visa passport green, Hotels star gold, Immigration seal violet, Tours lagoon turquoise, Insurance
+  safety teal, Transfers taxi yellow, Excursions leaf green, eSIM signal indigo, Cruises nautical navy, Rail steel, Buses road-sign green. Home tiles and highlight
+  cards take the same colours.
+- Visa has three sub-sections in its title tabs: Visit Visas (`#/visa`), Student Visas (`#/visa?tab=student`, any listing whose type names a student visa or study
+  permit: United Kingdom, United States, Canada, Australia, Germany, in `STUDENT_CATALOGUE` at the END of `server/lib/visa-catalogue.js` so earlier ids never change)
+  and Immigration. Government fees and funds to show in the student listings were checked in December 2026 and change yearly; service fees are placeholders.
+- Icons: every icon alone in a tile, badge or round button must sit in the middle of it. `scripts/checks/icons.js` measures the drawn shape, not just the SVG box;
+  when artwork is off centre inside its 24x24 box, shift it in `app/js/icons.js` with a `<g transform>` (as for `sparkle` and `cruise`). Run it with the other checks.
 - Colour (Dec 2026, the "COLOUR" layer after "STORE STYLE"): every section has its own colour, set as `--tone` (light tint), `--tone-ink` (icons, menu underline)
   and `--tone-deep` (page title) on `body` from the open menu item (`body:has(.subnav a.active[data-sub=...])`). The tint washes down behind the page title and
   fades into the grey page; home-page tile icons use the same colours (`.service[href=...]`). Flights blue, Visa green, Hotels peach, Immigration violet, Tours amber,

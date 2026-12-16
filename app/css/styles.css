@@ -3138,3 +3138,38 @@ main, main:has(> .hero) { background: linear-gradient(180deg, color-mix(in srgb,
 .hero.hero-home p { margin-left: auto !important; margin-right: auto !important; max-width: 620px; }
 @media (max-width: 1100px) { .hero.hero-home h1 { font-size: 48px; } .hero.hero-home .hero-inner { padding-top: 48px !important; } }
 @media (max-width: 640px) { .hero.hero-home h1 { font-size: 36px; } .hero.hero-home .hero-inner { padding-top: 32px !important; padding-bottom: 24px !important; } }
+/* Visa sub-section tabs fit a phone screen */
+.seg.seg-hero { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+@media (max-width: 640px) { .hero.hero-travel .seg-hero a { padding: 7px 11px; font-size: 14.5px; white-space: nowrap; } }
+
+/* ============ SECTION COLOURS, second pass (Dec 2026): colours people already associate with each kind of travel; no pink, peach or coral ============ */
+/* Flights sky blue · Visa passport green · Hotels star gold · Immigration seal violet · Tours lagoon turquoise · Insurance safety teal ·
+   Transfers taxi yellow · Excursions leaf green · eSIM signal indigo · Cruises nautical navy · Rail steel · Buses road-sign green */
+html:has(.subnav a.active[data-sub="/"]) { --tone: #DCEBFB; --tone-page: #E6F1FC; --tone-ink: #1D5FA8; --tone-deep: #0F3F78; }
+html:has(.subnav a.active[data-sub="/visa"]) { --tone: #D9F2E9; --tone-page: #E4F6EF; --tone-ink: #12775B; --tone-deep: #0B5A45; }
+html:has(.subnav a.active[data-sub="/hotels"]) { --tone: #FBEFC9; --tone-page: #FCF3D8; --tone-ink: #8A6100; --tone-deep: #6B4B00; }
+html:has(.subnav a.active[data-sub="/visa?tab=immigration"]) { --tone: #E7E2FA; --tone-page: #EEEAFB; --tone-ink: #5B45B5; --tone-deep: #43318F; }
+html:has(.subnav a.active[data-sub="/packages"]) { --tone: #D3F3EE; --tone-page: #DFF6F3; --tone-ink: #0F7A6E; --tone-deep: #0A5C53; }
+html:has(.subnav a.active[data-sub="/insurance"]) { --tone: #D8EEF6; --tone-page: #E3F3F9; --tone-ink: #0E6C8C; --tone-deep: #0A526B; }
+html:has(.subnav a.active[data-sub="/getting-around"]) { --tone: #FCF1B8; --tone-page: #FDF5CC; --tone-ink: #7A6400; --tone-deep: #5C4B00; }
+html:has(.subnav a.active[data-sub="/things-to-do"]) { --tone: #E2F3D3; --tone-page: #EAF6DF; --tone-ink: #3F7A1A; --tone-deep: #2F5F12; }
+html:has(.subnav a.active[data-sub="/esim"]) { --tone: #E0E7FC; --tone-page: #E9EEFD; --tone-ink: #3552B8; --tone-deep: #283F94; }
+html:has(.subnav a.active[data-sub="/cruises"]) { --tone: #DDE6F5; --tone-page: #E7EDF8; --tone-ink: #24468C; --tone-deep: #1A3368; }
+html:has(.subnav a.active[data-sub="/rail"]) { --tone: #E3E8EE; --tone-page: #EBEEF3; --tone-ink: #46576B; --tone-deep: #2F3D4E; }
+html:has(.subnav a.active[data-sub="/bus"]) { --tone: #DFF2E1; --tone-page: #E8F6E9; --tone-ink: #2B7A3A; --tone-deep: #1F5F2C; }
+.service[href="#/hotels"], .hl[href="#/hotels"] { --t: #FBEFC9; --ti: #8A6100; }
+.service[href="#/packages"], .hl[href="#/packages"] { --t: #D3F3EE; --ti: #0F7A6E; }
+.service[href="#/visa"], .hl[href="#/visa"] { --t: #D9F2E9; --ti: #12775B; }
+.service[href="#/insurance"], .hl[href="#/insurance"] { --t: #D8EEF6; --ti: #0E6C8C; }
+.service[href="#/visa?tab=immigration"], .hl[href="#/visa?tab=immigration"] { --t: #E7E2FA; --ti: #5B45B5; }
+.service[href="#/airport-transfers"], .hl[href="#/airport-transfers"] { --t: #FCF1B8; --ti: #7A6400; }
+.service[href="#/car-rental"], .hl[href="#/car-rental"] { --t: #FCF1B8; --ti: #7A6400; }
+.service[href="#/getting-around"], .hl[href="#/getting-around"] { --t: #FCF1B8; --ti: #7A6400; }
+.service[href="#/excursions"], .hl[href="#/excursions"] { --t: #E2F3D3; --ti: #3F7A1A; }
+.service[href="#/attractions"], .hl[href="#/attractions"] { --t: #E2F3D3; --ti: #3F7A1A; }
+.service[href="#/events"], .hl[href="#/events"] { --t: #E2F3D3; --ti: #3F7A1A; }
+.service[href="#/esim"], .hl[href="#/esim"] { --t: #E0E7FC; --ti: #3552B8; }
+.service[href="#/cruises"], .hl[href="#/cruises"] { --t: #DDE6F5; --ti: #24468C; }
+.service[href="#/ferry"], .hl[href="#/ferry"] { --t: #DDE6F5; --ti: #24468C; }
+.service[href="#/rail"], .hl[href="#/rail"] { --t: #E3E8EE; --ti: #46576B; }
+.service[href="#/bus"], .hl[href="#/bus"] { --t: #DFF2E1; --ti: #2B7A3A; }

@@ -54,7 +54,7 @@ router.get('/api/config', () => ({
   appName: config.appName,
   currency: config.currency,
   support: {}, // no contact channels (email, WhatsApp, phone) are shown in the app or on the website
-  agency: { name: config.agency.name, licence: config.agency.licence }, // no office address on the app or website
+  agency: { name: config.agency.name, licence: config.agency.licence, duns: config.agency.duns }, // no office address on the app or website
   flightProvider: F.getProvider().name,
   demoMode: F.getProvider().demo,
   hotelProvider: H.info().name,

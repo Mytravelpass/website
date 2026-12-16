@@ -142,8 +142,8 @@ function renderFooter() {
   // Registered business details (from the server settings) and the non-affiliation notice
   const ag = state.config?.agency || {};
   const name = state.config?.appName || 'My Travel Pass';
-  $('#footer-reg').innerHTML = [ag.name && `<strong>${esc(ag.name)}</strong>`, ag.licence && `<span>${esc(ag.licence)}</span>`].filter(Boolean).join('');
-  $('#footer-reg').hidden = !(ag.name || ag.licence);
+  $('#footer-reg').innerHTML = [ag.name && `<strong>${esc(ag.name)}</strong>`, ag.licence && `<span>${esc(ag.licence)}</span>`, ag.duns && `<span>D-U-N-S Number ${esc(ag.duns)}</span>`].filter(Boolean).join('');
+  $('#footer-reg').hidden = !(ag.name || ag.licence || ag.duns);
   $('#footer-owner').textContent = ag.name || name;
   $('#footer-notice').innerHTML = `<strong>Important Notice:</strong> ${esc(name)} is a private travel agency. It is not a government website and is not affiliated with any embassy, consulate or government department. Visa decisions are made solely by the issuing authorities.`;
 }
