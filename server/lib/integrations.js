@@ -59,8 +59,11 @@ const SCHEMA = [
   },
   {
     id: 'fx', group: 'Flights', title: 'Exchange rates', icon: 'sliders',
-    description: 'Some suppliers price fares and hotel rates in foreign currency (e.g. Duffel in USD, Hotelbeds in EUR). Set the rates you want to charge with; those prices are shown to customers in your currency. Prices with no rate are shown in their own currency.',
-    fields: [F('rates', 'Rates', { env: 'FX_RATES', def: '', help: 'One per line or comma separated, e.g. USD=280, GBP=355, EUR=302, AED=76' })],
+    description: 'Drives the currency selector shown to customers, and converts supplier fares/hotel rates quoted in foreign currency (e.g. Duffel in USD, Hotelbeds in EUR). Customers are always charged in PKR.',
+    fields: [
+      F('source', 'Rates', { type: 'select', env: 'FX_SOURCE', def: 'live', options: [['live', 'Live, refreshed automatically (free, no account needed)'], ['manual', 'Set manually']] }),
+      F('rates', 'Manual rates', { env: 'FX_RATES', def: '', optional: true, help: 'Only used when "Set manually" is chosen above. One per line or comma separated, e.g. USD=280, GBP=355, EUR=302, AED=76, SAR=74' }),
+    ],
   },
   {
     id: 'hotels', group: 'Hotels', title: 'Hotel content sources', icon: 'hotel',
