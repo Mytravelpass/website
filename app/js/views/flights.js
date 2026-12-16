@@ -22,7 +22,7 @@ function defaultSearch() {
 
 // ---------------- Home / search ----------------
 // Full-width home panel: one headline, one line, buttons, one picture
-const band = (cls, key, h, sub, href, cta, alt, code, name) => `<section class="ap-band ${cls}" aria-labelledby="ap-${key}"><div class="ap-in"><div class="ap-copy"><h2 id="ap-${key}">${h.replace(". ", ".<br>")}</h2><p>${sub}</p><div class="ap-cta"><a class="pill pill-main" href="${href}">${cta}</a>${alt ? `<a class="pill pill-alt" href="${alt[1]}">${alt[0]}</a>` : ''}</div></div>${countryPicture(code, name, { cls: 'ap-img' })}</div></section>`;
+const band = (cls, key, h, sub, href, cta, alt, code, name, cap) => `<section class="ap-band ${cls}" aria-labelledby="ap-${key}"><div class="ap-in"><div class="ap-copy"><h2 id="ap-${key}">${h.replace(". ", ".<br>")}</h2><p>${sub}</p><div class="ap-cta"><a class="pill pill-main" href="${href}">${cta}</a>${alt ? `<a class="pill pill-alt" href="${alt[1]}">${alt[0]}</a>` : ''}</div></div><a class="ap-pic" href="${href}" aria-label="${esc(cap[0])}: ${esc(cap[1])}">${countryPicture(code, name, { cls: 'ap-img' })}<span class="ap-cap"><strong>${esc(cap[0])}</strong><small>${esc(cap[1])}</small></span></a></div></section>`;
 
 export async function home(view, _p, q) {
   const s = { ...defaultSearch(), ...(savedSearch() || {}) };
@@ -91,16 +91,16 @@ export async function home(view, _p, q) {
     </section>` : ''}
 
   </div>
-  ${band('ap-hotel', 'hotels', 'Hotels. Every room, every rule.', 'See each room with its cancellation terms and the full price for your stay.', '#/hotels', 'Search Hotels', null, 'MV', 'Maldives')}
-  ${band('ap-tour', 'tour', 'Make Your Tour. Your plan, one price.', 'Choose every flight, hotel and excursion. Get a day-by-day itinerary.', '#/packages', 'Start a Tour', null, 'JP', 'Japan')}
+  ${band('ap-hotel', 'hotels', 'Hotels. Every room, every rule.', 'See each room with its cancellation terms and the full price for your stay.', '#/hotels', 'Search Hotels', null, 'MV', 'Maldives', ['Maldives', 'Browse hotels and rooms'])}
+  ${band('ap-tour', 'tour', 'Make Your Tour. Your plan, one price.', 'Choose every flight, hotel and excursion. Get a day-by-day itinerary.', '#/packages', 'Start a Tour', null, 'JP', 'Japan', ['Japan', 'Plan your own tour'])}
   <section class="ap-band ap-visa" id="home-dest" aria-labelledby="dest-head" hidden>
     <div class="ap-in"><div class="ap-copy"><h2 id="dest-head">Going somewhere?<br>Start with the visa.</h2><p>Documents, fees and timings for the countries people ask about most.</p>
       <div class="ap-cta"><a class="pill pill-main" href="#/visa">See All Visas</a><a class="pill pill-alt" href="#/visa?tab=student">Student Visas</a></div></div>
       <div class="pv-grid" id="pv-grid"></div></div>
   </section>
-  ${band('ap-imm', 'imm', 'Immigration. Live, work or settle abroad.', 'Routes set out country by country, with investment levels and timelines.', '#/visa?tab=immigration', 'See Programmes', null, 'AU', 'Australia')}
-  ${band('ap-ins', 'ins', 'Travel Insurance. Cover that meets the rules.', 'Medical, repatriation and disruption cover, with a certificate for the embassy.', '#/insurance', 'View Plans', null, 'CH', 'Switzerland')}
-  ${band('ap-trf', 'trf', 'Transfers. A car waiting at arrivals.', 'Private airport transfers and car rental, priced per vehicle.', '#/getting-around', 'Find a Transfer', ['Car Rental', '#/car-rental'], 'AE', 'United Arab Emirates')}
+  ${band('ap-imm', 'imm', 'Immigration. Live, work or settle abroad.', 'Routes set out country by country, with investment levels and timelines.', '#/visa?tab=immigration', 'See Programmes', null, 'AU', 'Australia', ['Australia', 'See immigration programmes'])}
+  ${band('ap-ins', 'ins', 'Travel Insurance. Cover that meets the rules.', 'Medical, repatriation and disruption cover, with a certificate for the embassy.', '#/insurance', 'View Plans', null, 'CH', 'Switzerland', ['Schengen cover', 'Compare insurance plans'])}
+  ${band('ap-trf', 'trf', 'Transfers. A car waiting at arrivals.', 'Private airport transfers and car rental, priced per vehicle.', '#/airport-transfers', 'Find a Transfer', ['Car Rental', '#/car-rental'], 'AE', 'United Arab Emirates', ['Dubai', 'Book an airport transfer'])}
   <nav class="ap-more" aria-label="More to book"><div class="ap-in"><h2>More to book.</h2>
     <p><a href="#/excursions">Excursions</a><a href="#/attractions">Attractions</a><a href="#/events">Events</a><a href="#/esim">eSIM</a><a href="#/cruises">Cruises</a><a href="#/ferry">Ferry</a><a href="#/rail">Rail</a><a href="#/bus">Buses</a><a href="#/news">Travel News</a></p></div></nav>
   <section class="ap-why" aria-labelledby="why-head"><div class="ap-in"><h2 id="why-head">Why My Travel Pass.</h2>
