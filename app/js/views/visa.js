@@ -118,11 +118,11 @@ export async function detail(view, { id }) {
     ${countryPicture(p.countryCode, p.country, { cls: 'visa-banner' })}
     ${progress('visa', 1)}
     <div class="card"><div class="facts">
-      ${p.totalCost ? `<div><small>Total Program Cost from</small><strong>${money(p.totalCost, p.currency)}</strong></div>` : ''}
+      ${p.totalCost ? `<div><small>Total Program Cost from</small><strong>${money(p.totalCost, p.currency)}</strong></div>` : `
       <div><small>Processing Time</small><strong>${esc(p.processingDays || '—')}</strong></div>
       <div><small>Permitted Stay</small><strong>${esc(p.stay || '—')}</strong></div>
       <div><small>Validity</small><strong>${esc(p.validity || '—')}</strong></div>
-      ${p.totalCost ? '' : `<div><small>Service Fee</small><strong>${money(p.fee, p.currency)}</strong></div>`}
+      <div><small>Service Fee</small><strong>${money(p.fee, p.currency)}</strong></div>`}
     </div>${p.description ? `<p class="visa-desc">${esc(p.description)}</p>` : ''}</div>
 
     ${p.universities?.length ? `<div class="card docs-card">
@@ -162,9 +162,6 @@ export async function universityDetail(view, { id, u }) {
     ${progress('visa', 1)}
     <div class="card"><div class="uni-card-head">${uniMark(uni.name)}<div><strong>${esc(uni.name)}</strong><small>${esc(uni.program)}</small></div></div><div class="facts">
       <div><small>Total Program Cost</small><strong>${money(uni.totalCost, p.currency)}</strong></div>
-      <div><small>Processing Time</small><strong>${esc(p.processingDays || '—')}</strong></div>
-      <div><small>Permitted Stay</small><strong>${esc(p.stay || '—')}</strong></div>
-      <div><small>Validity</small><strong>${esc(p.validity || '—')}</strong></div>
     </div></div>
 
     <div class="card docs-card">
