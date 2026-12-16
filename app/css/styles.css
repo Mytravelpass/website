@@ -3253,3 +3253,9 @@ html:has(.subnav a.active[data-sub="/bus"]) { --tone: #DFF2E1; --tone-page: #E8F
 @media (prefers-reduced-motion: reduce) { .ap-band .ap-pic img { transition: none; } .ap-band .ap-pic:hover img { transform: none; } }
 .ap-band .ap-pic .ap-cap strong, .ap-band .ap-pic .ap-cap small { color: #FFFFFF !important; }
 .ap-band .ap-pic::after { background: linear-gradient(180deg, rgba(5, 15, 30, .5) 0%, rgba(5, 15, 30, .4) 50%, rgba(5, 15, 30, .55) 100%); }
+
+/* CENTERED SECTION TITLES (Dec 2026, owner's request): every section's title band — the heading,
+   its line of text and (on Visa) its tabs — centers under the menu, the same way the home page title
+   already does, instead of sitting on the left edge. */
+.hero.hero-travel .hero-inner { text-align: center; }
+.hero.hero-travel h1, .hero.hero-travel p { margin-left: auto; margin-right: auto; }
