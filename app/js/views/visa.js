@@ -17,7 +17,7 @@ export async function list(view, _p, q) {
     : { overline: 'Visa Facilitation', h1: 'Visa', p: 'Review visa requirements, submit supporting documents and track the status of your application.' };
   view.innerHTML = `<section class="hero hero-sm hero-travel"><div class="hero-inner"><span class="overline">${esc(hero.overline)}</span><h1>${esc(hero.h1)}</h1><p>${esc(hero.p)}</p>
     <div class="seg seg-hero"><a class="${tab === 'browse' ? 'on' : ''}" href="#/visa">New Application</a><a class="${tab === 'mine' ? 'on' : ''}" href="#/visa?tab=mine">Application Status</a><a class="${tab === 'immigration' ? 'on' : ''}" href="#/visa?tab=immigration">Immigration</a></div></div></section>
-    <div class="page page-overlap" id="vbody">${loading()}</div>`;
+    <div class="${tab === 'immigration' ? 'page' : 'page page-overlap'}" id="vbody">${loading()}</div>`;
   const body = $('#vbody', view);
   if (tab === 'immigration') { await immigration(body, q); return; }
   if (tab === 'mine') {
@@ -76,10 +76,10 @@ async function immigration(body, q) {
       <div class="card">
         <div class="results-head"><div><h3>${flagOf(p.code)} ${esc(IMMI_COUNTRY[p.code] || p.code)}</h3><small>${esc(data.types.find(([k]) => k === p.type)?.[1] || p.type)}</small></div></div>
         <h4>${esc(p.name)}</h4><p class="small">${esc(p.summary)}</p>
-        ${p.minInvestment ? `<div class="kv"><span>Minimum</span><span>${esc(p.minInvestment)}</span></div>` : ''}
-        ${p.processingTime ? `<div class="kv"><span>Processing time</span><span>${esc(p.processingTime)}</span></div>` : ''}
-        ${p.pathToResidency ? `<div class="kv"><span>Residency</span><span>${esc(p.pathToResidency)}</span></div>` : ''}
-        ${p.pathToCitizenship ? `<div class="kv"><span>Citizenship</span><span>${esc(p.pathToCitizenship)}</span></div>` : ''}
+        ${p.minInvestment ? `<div class="ifact"><span>Minimum</span><span>${esc(p.minInvestment)}</span></div>` : ''}
+        ${p.processingTime ? `<div class="ifact"><span>Processing time</span><span>${esc(p.processingTime)}</span></div>` : ''}
+        ${p.pathToResidency ? `<div class="ifact"><span>Residency</span><span>${esc(p.pathToResidency)}</span></div>` : ''}
+        ${p.pathToCitizenship ? `<div class="ifact"><span>Citizenship</span><span>${esc(p.pathToCitizenship)}</span></div>` : ''}
         ${p.note ? `<p class="muted small">${esc(p.note)}</p>` : ''}
       </div>`).join('') : empty('No Programmes Listed', 'No immigration programmes match this filter yet - more destinations are being researched and added.', '', 'passport')}</div>
     <p class="inset-note">Don’t see your destination? <a href="#/partners/visa-immigration-consultants">Tell us what you’re looking for</a> and we’ll look into it.</p>`;
