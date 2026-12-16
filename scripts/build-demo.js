@@ -62,8 +62,10 @@ function enquiryMode(page) {
     fs.writeFileSync(file, t.replace(from, to));
   };
   for (const f of ['admin.js', 'pay.js']) fs.rmSync(js(`views/${f}`), { force: true });
-  // The privacy policy is still a template with blanks: publish it once completed (see START-HERE.md)
-  if (fs.readFileSync(path.join(OUT, 'privacy.html'), 'utf8').includes('[Company legal name]')) fs.rmSync(path.join(OUT, 'privacy.html'));
+  // The privacy policy is published once its template blanks are filled in (see START-HERE.md); while any
+  // remain, the page is removed and its footer link hidden below, rather than shipping a page with blanks.
+  const privacyIsPlaceholder = fs.readFileSync(path.join(OUT, 'privacy.html'), 'utf8').includes('[Company legal name]');
+  if (privacyIsPlaceholder) fs.rmSync(path.join(OUT, 'privacy.html'));
   // Routes: booking steps become quotation requests; account, bookings, payments and admin are removed
   // Every screen in the app must be either kept on the public website (list below) or deliberately removed.
   // A new screen left off both lists would silently show the Flights page there, so the build stops instead.
@@ -113,7 +115,8 @@ export async function api(path, { method = 'GET', body } = {}) {
 
   const logoHost = (() => { try { const u = JSON.parse(fs.readFileSync(path.join(DEMO, 'site.json'), 'utf8')).airlineLogoUrl; return u ? new URL(u.replace('{code}', 'EK')).origin : ''; } catch { return ''; } })();
   const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://images.unsplash.com" + (logoHost ? ` ${logoHost}` : '') + "; connect-src 'self' https://get.geojs.io; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests";
-  const hide = 'a[href^="#/trips"],a[href^="#/account"],a[href^="#/login"],a[href^="#/admin"],a[href*="tab=mine"],a[href$="privacy.html"],#demo-banner .link{display:none!important}' +
+  const hide = 'a[href^="#/trips"],a[href^="#/account"],a[href^="#/login"],a[href^="#/admin"],a[href*="tab=mine"],#demo-banner .link{display:none!important}' +
+    (privacyIsPlaceholder ? 'a[href$="privacy.html"]{display:none!important}' : '') +
     '.topbar .req-btn{margin-left:auto}';
   page = page.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="${csp}">\n  <meta name="referrer" content="strict-origin-when-cross-origin">`);
   page = page.replace('</head>', `  <style>${hide}</style>\n</head>`);

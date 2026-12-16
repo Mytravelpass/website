@@ -2628,8 +2628,8 @@ figure.visa-img.is-photo { aspect-ratio: auto; min-height: 150px; }
   .plan-foot .plan-total { margin-left: 0; margin-right: auto; text-align: left; white-space: normal; }
   .plan-foot .btn { flex: none; }
 }
-/* footer: the company block and one links column (more columns can be added beside it) */
-@media (min-width: 760px) { .footer-inner { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); } }
+/* footer: the company block and two links columns (more columns can be added beside them) */
+@media (min-width: 760px) { .footer-inner { grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr)); } }
 
 /* ===== READABILITY AND ALIGNMENT (Dec 2026) =====
    One typeface (Inter) on every device, one reading size, darker supporting text, shorter lines, calmer titles.
@@ -3220,11 +3220,11 @@ html:has(.subnav a.active[data-sub="/bus"]) { --tone: #DFF2E1; --tone-page: #E8F
 .ap-band .ap-pic img { transition: transform .6s ease; }
 .ap-band .ap-pic:hover img { transform: scale(1.03); }
 .ap-band .ap-pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 15, 30, .5) 0%, rgba(5, 15, 30, 0) 38%); pointer-events: none; }
-.ap-cap { position: absolute; z-index: 1; left: 32px; top: 28px; right: 32px; display: flex; flex-direction: column; gap: 4px; text-shadow: 0 1px 14px rgba(0, 0, 0, .35); }
-.ap-cap strong { font-size: 34px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; }
-.ap-cap small { font-size: 19px; font-weight: 500; opacity: .95; }
+.ap-cap { position: absolute; z-index: 1; inset: 0; left: 32px; right: 32px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; text-shadow: 0 2px 18px rgba(0, 0, 0, .45); }
+.ap-cap strong { font-size: 56px; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; }
+.ap-cap small { font-size: 21px; font-weight: 500; opacity: .95; }
 .ap-pic:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-@media (max-width: 640px) { .ap-band .ap-pic { margin-top: 36px; } .ap-cap { left: 16px; top: 16px; right: 16px; } .ap-cap strong { font-size: 24px; } .ap-cap small { font-size: 16px; } }
+@media (max-width: 640px) { .ap-band .ap-pic { margin-top: 36px; } .ap-cap { left: 16px; right: 16px; gap: 6px; } .ap-cap strong { font-size: 32px; } .ap-cap small { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .ap-band .ap-pic img { transition: none; } .ap-band .ap-pic:hover img { transform: none; } }
 .ap-band .ap-pic .ap-cap strong, .ap-band .ap-pic .ap-cap small { color: #FFFFFF !important; }
-.ap-band .ap-pic::after { background: linear-gradient(180deg, rgba(5, 15, 30, .62) 0%, rgba(5, 15, 30, .28) 28%, rgba(5, 15, 30, 0) 50%); }
+.ap-band .ap-pic::after { background: linear-gradient(180deg, rgba(5, 15, 30, .5) 0%, rgba(5, 15, 30, .4) 50%, rgba(5, 15, 30, .55) 100%); }
