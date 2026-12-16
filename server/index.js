@@ -46,6 +46,7 @@ require('./routes/admin-services')(router);
 require('./lib/doclinks').registerPublicDocRoute(router); // signed, no-login document links for WhatsApp delivery
 require('./lib/reminders').start(); // daily passport-expiry and birthday emails/WhatsApp
 require('./lib/news').start(); // hourly travel news refresh (background; never blocks a request if feeds are unreachable)
+require('./lib/fx-live').start(); // free, keyless live exchange rates, refreshed in the background (see Admin > Integrations > Exchange rates)
 geo.start(); // the visitor's country from their IP address (database downloaded in the background)
 
 router.get('/api/config', () => ({
