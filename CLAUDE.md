@@ -62,6 +62,11 @@
   One flat coral button per block; other buttons, tabs and filters are quiet (white on the page, grey inside a card; the selected one is navy).
   Fields inside cards are soft grey boxes without outlines. Sections are 56px apart (40px on phones). Logo, navy, coral and Inter are unchanged.
   Where older notes below mention the navy title band, "edges drawn by light" or card overlap, this layer replaces them. Add new styles after it.
+- Colour (Dec 2026, the "COLOUR" layer after "STORE STYLE"): every section has its own colour, set as `--tone` (light tint), `--tone-ink` (icons, menu underline)
+  and `--tone-deep` (page title) on `body` from the open menu item (`body:has(.subnav a.active[data-sub=...])`). The tint washes down behind the page title and
+  fades into the grey page; home-page tile icons use the same colours (`.service[href=...]`). Flights blue, Visa green, Hotels peach, Immigration violet, Tours amber,
+  Insurance teal, Transfers indigo, Excursions coral, eSIM lime, Cruises aqua, Rail rose, Buses green. A new section needs its three values and its tile colour.
+  The home page shows "Popular Visas" photo cards (`.pv-grid`, filled from `/api/visa/products` with `countryPicture`). Buttons stay coral; body text stays navy.
 - Design: the last layers of `app/css/styles.css` ("COLOUR FINISH" and "EDGES") set the look: logo navy #0A2342 and coral #E5472A, The final layer, "READABILITY AND ALIGNMENT", sets the type and the grid: Inter everywhere (Google Fonts), 16px reading text,
   supporting text `--ink-2` #44546C, lines capped at about 75 characters; the logo, menu, title band, cards and footer share one left and
   right edge at every width (16px on phones, 24px on tablets, the 1040px column on desktops); in search forms every field is one box with

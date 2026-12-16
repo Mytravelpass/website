@@ -1,5 +1,5 @@
 import { icon } from '../icons.js';
-import { airlineMark } from '../art.js';
+import { airlineMark, countryPicture } from '../art.js';
 import { api, state } from '../api.js';
 import { routeText, $, $$, esc, money, time, date, duration, dayDiff, todayISO, toast, sheet, busy, loading, empty, errorBox, formData, countryOptions, crumbs, progress, countdown } from '../ui.js';
 import { go, needLogin } from '../nav.js';
@@ -107,6 +107,11 @@ export async function home(view, _p, q) {
       </div>
     </section>
 
+    <section class="section" id="home-dest" aria-labelledby="dest-head" hidden>
+      <div class="section-head"><h2 id="dest-head">Popular Visas. <span class="h2-more">Documents, fees and timings.</span></h2><a class="link small" href="#/visa">See all</a></div>
+      <div class="pv-grid" id="pv-grid"></div>
+    </section>
+
     <section class="section services" aria-labelledby="tickets-head">
       <div class="section-head"><h2 id="tickets-head">More for Your Trip. <span class="h2-more">Add what you need.</span></h2></div>
       <div class="services-grid">
@@ -150,6 +155,16 @@ export async function home(view, _p, q) {
       </div>
     </section>
   </div>`;
+
+  // Popular visas: one photo card per country, with the lowest fee for that country
+  api('/api/visa/products').then(({ products }) => {
+    const by = new Map();
+    for (const p of products || []) { const c = by.get(p.country); if (!c) by.set(p.country, { ...p }); else if (p.fee < c.fee) c.fee = p.fee; }
+    const picks = [...by.values()].slice(0, 8); const grid = $('#pv-grid', view);
+    if (!grid || !picks.length) return;
+    grid.innerHTML = picks.map((p) => `<a class="pv-card" href="#/visa?country=${encodeURIComponent(p.country)}">${countryPicture(p.countryCode, p.country, { cls: 'pv-img' })}<span class="pv-body"><strong>${esc(p.country)}</strong><small>Visa from ${money(p.fee, p.currency)}</small></span></a>`).join('');
+    $('#home-dest', view).hidden = false;
+  }).catch(() => {});
 
   const form = $('#search', view);
   const paxLabel = () => {
