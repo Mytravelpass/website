@@ -12,7 +12,10 @@ async function products() {
 
 export async function list(view, _p, q) {
   const tab = ['mine', 'immigration'].includes(q?.get('tab')) ? q.get('tab') : 'browse';
-  view.innerHTML = `<section class="hero hero-sm hero-travel"><div class="hero-inner"><span class="overline">Visa Facilitation</span><h1>Visa</h1><p>Review visa requirements, submit supporting documents and track the status of your application.</p>
+  const hero = tab === 'immigration'
+    ? { overline: 'Immigration', h1: 'Immigration', p: 'Routes to live, work or settle long-term abroad, country by country.' }
+    : { overline: 'Visa Facilitation', h1: 'Visa', p: 'Review visa requirements, submit supporting documents and track the status of your application.' };
+  view.innerHTML = `<section class="hero hero-sm hero-travel"><div class="hero-inner"><span class="overline">${esc(hero.overline)}</span><h1>${esc(hero.h1)}</h1><p>${esc(hero.p)}</p>
     <div class="seg seg-hero"><a class="${tab === 'browse' ? 'on' : ''}" href="#/visa">New Application</a><a class="${tab === 'mine' ? 'on' : ''}" href="#/visa?tab=mine">Application Status</a><a class="${tab === 'immigration' ? 'on' : ''}" href="#/visa?tab=immigration">Immigration</a></div></div></section>
     <div class="page page-overlap" id="vbody">${loading()}</div>`;
   const body = $('#vbody', view);
