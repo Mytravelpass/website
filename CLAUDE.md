@@ -62,3 +62,12 @@
   with sky (routes, info), lagoon (confirmed) and sunrise (notices); continuous squircle corners, edges drawn by light (`--edge`),
   concentric radii, cards never share borders. The same stylesheet serves the website and both apps. Add new styles there
   rather than in the older layers above it.
+- Checking visual work (do this before reporting any change to a page, without being asked):
+  1. Build the public site, serve `dist-site` on port 8911, and run `scripts/checks/layout.js`, `contrast.js`, `type.js` and `fit.js`. All must come back clean.
+  2. Look at close-up screenshots (not thumbnails) of every block you touched and its neighbours at 360, 390, 820, 1100 and 1440px wide:
+     the header, the title band, the search form, each card type and the footer.
+  3. In each block compare neighbours: same left edge, same height in a row, same label position, same corner shape, text sizes in
+     proportion to each other (a value beside a large value must not look small), nothing clipped, nothing touching an icon, no decorative line across text.
+  4. After publishing, open the live page and confirm the same things there, at desktop width and at phone width.
+  5. Report what was checked and what was not.
+

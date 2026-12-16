@@ -2712,3 +2712,35 @@ small, .small { line-height: 1.5; }
 .stars { color: #B7791F !important; }
 .next-day { color: var(--coral-ink); }
 .hc-img figcaption, .gallery-note, figure figcaption { background: rgba(10, 35, 66, .8) !important; color: #FFFFFF; }
+
+/* ===== DETAILS (Dec 2026 review) ===== */
+/* search forms: values are easy to read at a glance; next to a large place name the dates carry the same weight */
+.search-card label.field > input, .search-card label.field > select, .search-card .pax-btn > span { font-size: 17px !important; font-weight: 600; color: var(--night); }
+.search-card label.field > input::placeholder { font-weight: 400; color: var(--label-3); }
+.search-card .search-grid:has(.od, .dest-btn) .dates label.field > input { font-size: 21px !important; font-weight: 700; letter-spacing: -.01em; height: 74px; padding-top: 30px; }
+@media (max-width: 1000px) { .search-card .search-grid:has(.od, .dest-btn) .dates label.field > input { font-size: 17px !important; } }
+@media (max-width: 640px) { .search-card .search-grid:has(.od, .dest-btn) .dates label.field > input { height: 64px; padding-top: 27px; } }
+/* the date boxes take the same corner shape as the boxes beside them */
+@supports (corner-shape: squircle) { .search-card label.field { corner-shape: squircle; border-radius: var(--r-inner); } }
+/* the notice in the footer spans the column like everything else */
+.footer-notice { max-width: 1040px; }
+/* two-line descriptions break evenly, never after a hyphen */
+.service small, .route small, .features p, .pay-mc-grid p { text-wrap: balance; }
+/* values start exactly under their labels (date and select boxes add their own 2px) */
+.search-card label.field > input[type=date], .search-card label.field > select { padding-left: 12px; }
+@media (min-width: 1000px) { .search-card .tb-grid { grid-template-columns: 1.7fr 1.2fr 1.4fr 1fr .9fr 1.1fr; } }
+.how-steps h4 { margin-top: 5px; }
+/* phones: the decorative route line stays clear of the title text; dates fit beside the calendar icon; service cards line up along the top */
+@media (max-width: 640px) {
+  .hero.hero-travel::before { background-position: 0% center; }
+  .search-card .search-grid:has(.od, .dest-btn) .dates label.field > input { font-size: 16px !important; letter-spacing: -.01em; padding-right: 8px; }
+  .service { align-content: start; align-items: start; }
+}
+/* narrow tablets: the insurance and ticket forms use two rows so nothing is squeezed */
+@media (min-width: 760px) and (max-width: 899px) {
+  .search-grid.ins-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-template-areas: "dates dates" "pax go" !important; }
+  #tsearch .search-grid.ticket-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+/* small phones: dates keep clear of the calendar icon; on the smallest screens each date gets its own row */
+@media (max-width: 380px) { .search-card label.field > input[type=date], .search-card .search-grid:has(.od, .dest-btn) .dates label.field > input { font-size: 15px !important; } }
+@media (max-width: 350px) { .search-card .dates, .search-card .tb-grid { grid-template-columns: minmax(0, 1fr) !important; } .search-card .tb-grid > * { grid-column: auto !important; } }
