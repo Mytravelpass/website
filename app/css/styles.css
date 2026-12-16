@@ -3245,3 +3245,117 @@ html:has(.subnav a.active[data-sub="/bus"]) { --tone: #DFF2E1; --tone-page: #E8F
 @media (prefers-reduced-motion: reduce) { .ap-band .ap-pic img { transition: none; } .ap-band .ap-pic:hover img { transform: none; } }
 .ap-band .ap-pic .ap-cap strong, .ap-band .ap-pic .ap-cap small { color: #FFFFFF !important; }
 .ap-band .ap-pic::after { background: linear-gradient(180deg, rgba(5, 15, 30, .5) 0%, rgba(5, 15, 30, .4) 50%, rgba(5, 15, 30, .55) 100%); }
+
+/* ===== PREMIUM JEWEL GLASS (Dec 2026, owner's request) =====
+   Scope: the colored title band on inner pages (.hero.hero-travel, not the
+   home page's search hero) and the home page's full-width picture bands and
+   Popular-Visas tiles (.ap-band). Everything else (header, buttons, chips,
+   the rest of the page) keeps the existing quiet "hint of colour" look.
+   Each section gets a deep jewel-tone glass gradient with soft blurred glow
+   accents (true circles, consistent with "only circles stay round"), and a
+   frosted, blurred glass panel carries the text. Square corners throughout. */
+:root {
+  --jg-gold: 230, 190, 120; /* shared warm "premium" glow on every band/title, ties the set together */
+  --j-flights-deep: #0B3C6B; --j-flights-mid: #14518C; --j-flights-glow: 74, 166, 224;
+  --j-visa-deep:    #0A4A38; --j-visa-mid:    #116350; --j-visa-glow:    53, 184, 139;
+  --j-hotels-deep:  #5E4210; --j-hotels-mid:  #7D5A16; --j-hotels-glow:  232, 178, 74;
+  --j-imm-deep:     #3F2766; --j-imm-mid:     #553485; --j-imm-glow:     180, 142, 222;
+  --j-tours-deep:   #0A4F49; --j-tours-mid:   #116A61; --j-tours-glow:   79, 209, 190;
+  --j-ins-deep:     #0A4D63; --j-ins-mid:     #0F6380; --j-ins-glow:     79, 195, 217;
+  --j-trf-deep:     #6B350F; --j-trf-mid:     #8A4714; --j-trf-glow:     224, 146, 85;
+  --j-exc-deep:     #1F4D2E; --j-exc-mid:     #2C6B3E; --j-exc-glow:     108, 201, 138;
+  --j-esim-deep:    #2A2E6B; --j-esim-mid:    #383D8C; --j-esim-glow:    138, 145, 224;
+  --j-crz-deep:     #0D2B4E; --j-crz-mid:     #123A66; --j-crz-glow:     79, 184, 217;
+  --j-rail-deep:    #33424F; --j-rail-mid:    #425566; --j-rail-glow:    157, 180, 194;
+  --j-bus-deep:     #2B4A1F; --j-bus-mid:     #3A6329; --j-bus-glow:     143, 191, 110;
+}
+
+/* ---- Section title bands (inner pages): same per-section routing as the
+   existing --tone system, just mapped to the deep jewel tokens above ---- */
+html { --jd: var(--j-flights-deep); --jm: var(--j-flights-mid); --jg: var(--j-flights-glow); }
+html:has(.subnav a.active[data-sub="/"]) { --jd: var(--j-flights-deep); --jm: var(--j-flights-mid); --jg: var(--j-flights-glow); }
+html:has(.subnav a.active[data-sub="/visa"]) { --jd: var(--j-visa-deep); --jm: var(--j-visa-mid); --jg: var(--j-visa-glow); }
+html:has(.subnav a.active[data-sub="/hotels"]) { --jd: var(--j-hotels-deep); --jm: var(--j-hotels-mid); --jg: var(--j-hotels-glow); }
+html:has(.subnav a.active[data-sub="/visa?tab=immigration"]) { --jd: var(--j-imm-deep); --jm: var(--j-imm-mid); --jg: var(--j-imm-glow); }
+html:has(.subnav a.active[data-sub="/packages"]) { --jd: var(--j-tours-deep); --jm: var(--j-tours-mid); --jg: var(--j-tours-glow); }
+html:has(.subnav a.active[data-sub="/insurance"]) { --jd: var(--j-ins-deep); --jm: var(--j-ins-mid); --jg: var(--j-ins-glow); }
+html:has(.subnav a.active[data-sub="/getting-around"]) { --jd: var(--j-trf-deep); --jm: var(--j-trf-mid); --jg: var(--j-trf-glow); }
+html:has(.subnav a.active[data-sub="/things-to-do"]) { --jd: var(--j-exc-deep); --jm: var(--j-exc-mid); --jg: var(--j-exc-glow); }
+html:has(.subnav a.active[data-sub="/esim"]) { --jd: var(--j-esim-deep); --jm: var(--j-esim-mid); --jg: var(--j-esim-glow); }
+html:has(.subnav a.active[data-sub="/cruises"]) { --jd: var(--j-crz-deep); --jm: var(--j-crz-mid); --jg: var(--j-crz-glow); }
+html:has(.subnav a.active[data-sub="/rail"]) { --jd: var(--j-rail-deep); --jm: var(--j-rail-mid); --jg: var(--j-rail-glow); }
+html:has(.subnav a.active[data-sub="/bus"]) { --jd: var(--j-bus-deep); --jm: var(--j-bus-mid); --jg: var(--j-bus-glow); }
+
+.hero.hero-travel:not(.hero-home) {
+  position: relative; overflow: hidden !important;
+  background: linear-gradient(135deg, var(--jd) 0%, var(--jm) 100%) !important;
+  isolation: isolate;
+}
+.hero.hero-travel:not(.hero-home)::before, .hero.hero-travel:not(.hero-home)::after {
+  content: "" !important; display: block !important; position: absolute; z-index: 0;
+  border-radius: 50%; filter: blur(70px); pointer-events: none;
+}
+.hero.hero-travel:not(.hero-home)::before { width: 380px; height: 380px; top: -150px; right: -90px; background: rgba(var(--jg-gold), .4); }
+.hero.hero-travel:not(.hero-home)::after { width: 320px; height: 320px; bottom: -170px; left: 6%; background: rgba(var(--jg), .36); }
+.hero.hero-travel:not(.hero-home) .hero-inner {
+  position: relative; z-index: 1;
+  background: rgba(255, 255, 255, .09) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%);
+  border-top: 1px solid rgba(255, 255, 255, .22); border-bottom: 1px solid rgba(255, 255, 255, .12);
+}
+.hero.hero-travel:not(.hero-home) h1 { color: #FFFFFF !important; }
+.hero.hero-travel:not(.hero-home) p { color: rgba(255, 255, 255, .82) !important; }
+.hero.hero-travel:not(.hero-home) .back { background: rgba(255, 255, 255, .14) !important; color: #FFFFFF !important; border-color: rgba(255, 255, 255, .3) !important; }
+.hero.hero-travel:not(.hero-home) .crumbs li { color: rgba(255, 255, 255, .72); }
+.hero.hero-travel:not(.hero-home) .crumbs li + li::before { border-color: rgba(255, 255, 255, .55); }
+.hero.hero-travel:not(.hero-home) .crumbs a { color: rgba(255, 255, 255, .92); }
+.hero.hero-travel:not(.hero-home) .crumbs a:hover { color: #FFFFFF; }
+.hero.hero-travel:not(.hero-home) .crumbs [aria-current] { color: rgba(255, 255, 255, .72); }
+.hero.hero-travel:not(.hero-home) .seg-hero { background: rgba(255, 255, 255, .16) !important; }
+.hero.hero-travel:not(.hero-home) .seg-hero a { color: rgba(255, 255, 255, .88) !important; }
+.hero.hero-travel:not(.hero-home) .seg-hero a.on { background: #FFFFFF !important; color: var(--jd) !important; }
+@media (max-width: 640px) {
+  .hero.hero-travel:not(.hero-home)::before { width: 220px; height: 220px; top: -90px; right: -60px; }
+  .hero.hero-travel:not(.hero-home)::after { width: 180px; height: 180px; bottom: -100px; }
+}
+
+/* ---- Home page: the full-width picture bands and the Popular Visas tiles ---- */
+.ap-band { position: relative; overflow: hidden; }
+.ap-band::before, .ap-band::after {
+  content: ""; position: absolute; z-index: 0; border-radius: 50%; filter: blur(90px); pointer-events: none;
+}
+.ap-band::before { width: 460px; height: 460px; top: -170px; right: -120px; background: rgba(var(--jg-gold), .34); }
+.ap-band::after { width: 380px; height: 380px; bottom: -190px; left: 8%; background: rgba(var(--band-glow), .3); }
+.ap-band > .ap-in { position: relative; z-index: 1; }
+.ap-band { background: linear-gradient(135deg, var(--band-deep), var(--band-mid)) !important; }
+.ap-hotel { --band-deep: var(--j-hotels-deep); --band-mid: var(--j-hotels-mid); --band-glow: var(--j-hotels-glow); }
+.ap-visa  { --band-deep: var(--j-visa-deep);   --band-mid: var(--j-visa-mid);   --band-glow: var(--j-visa-glow); }
+.ap-imm   { --band-deep: var(--j-imm-deep);    --band-mid: var(--j-imm-mid);    --band-glow: var(--j-imm-glow); }
+.ap-ins   { --band-deep: var(--j-ins-deep);    --band-mid: var(--j-ins-mid);    --band-glow: var(--j-ins-glow); }
+.ap-trf   { --band-deep: var(--j-trf-deep);    --band-mid: var(--j-trf-mid);    --band-glow: var(--j-trf-glow); }
+.ap-tour  { --band-deep: var(--j-tours-deep);  --band-mid: var(--j-tours-mid);  --band-glow: var(--j-tours-glow); }
+.ap-crz   { --band-deep: var(--j-crz-deep);    --band-mid: var(--j-crz-mid);    --band-glow: var(--j-crz-glow); }
+
+.ap-band .ap-copy h2, .ap-band .ap-copy p { color: #FFFFFF; }
+.ap-band .ap-copy p { color: rgba(255, 255, 255, .82); }
+.ap-band .pill-alt { background: rgba(255, 255, 255, .12); color: #FFFFFF; border-color: rgba(255, 255, 255, .4); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.ap-band .pill-alt:hover { background: rgba(255, 255, 255, .22); }
+.ap-band .pill-main { box-shadow: 0 14px 28px -14px rgba(0, 0, 0, .45); }
+
+/* the photo keeps its own colour; the caption becomes a bounded glass chip instead of a full-bleed dark wash */
+.ap-band .ap-pic::after { display: none; }
+.ap-band .ap-cap {
+  inset: auto; left: 50%; top: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%);
+  max-width: calc(100% - 64px); padding: 28px 40px;
+  background: rgba(var(--band-glow), .4);
+  -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%);
+  border-top: 1px solid rgba(255, 255, 255, .3); border-bottom: 1px solid rgba(255, 255, 255, .12);
+  text-shadow: none;
+}
+@media (max-width: 640px) { .ap-band .ap-cap { padding: 18px 22px; max-width: calc(100% - 32px); } }
+
+/* Popular Visas tiles: frosted glass over the emerald band, instead of plain white cards */
+.ap-visa .pv-card { background: rgba(255, 255, 255, .14) !important; -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22) !important; }
+.ap-visa .pv-card:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4) !important; }
+.ap-visa .pv-body strong { color: #FFFFFF; }
+.ap-visa .pv-body small { color: rgba(255, 255, 255, .75); }
