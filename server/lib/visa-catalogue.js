@@ -547,8 +547,25 @@ const academics = (extra = []) => D('academics', 'Academic Documents', [
 const english = (details) => D('english', 'English Language Evidence', details);
 const STUDENT_CATALOGUE = [
   {
-    country: 'United Kingdom', code: 'GB', category: 'student', type: 'Student Visa – File Preparation', processing: 'Usually 3 weeks', validity: 'Length of the course', stay: 'Course plus a short period after', fee: 276400,
+    country: 'United Kingdom', code: 'GB', category: 'student', type: 'Student Visa – File Preparation', processing: 'Usually 3 weeks', validity: 'Length of the course', stay: 'Course plus a short period after', fee: 300000,
     description: 'Preparation and review of a UK Student visa application for a course at a licensed sponsor: the online GOV.UK form, the financial evidence, and biometrics at a visa application centre in Pakistan.',
+    // A curated shortlist of affordable, eligible institutions that accept HSSC/FA/FSc/Intermediate (12 years
+    // schooling) directly, with no foundation year - see the Important Information note below. "fee" above is
+    // our own one-time processing fee, flat regardless of institution. Tuition and the government/mandatory
+    // charges below are estimates only - paid by the applicant directly to the institution/UK government/
+    // airline, never collected by us.
+    externalCosts: [
+      { label: 'Student Visa Fee (UKVI)', amount: 199122 },
+      { label: 'Immigration Health Surcharge (3 years)', amount: 830747 },
+      { label: 'Biometric Residence Permit Fee', amount: 6852 },
+      { label: 'Flight to the United Kingdom (estimate, one-way)', amount: 152020 },
+    ],
+    universities: [
+      { name: 'University of East London', program: 'BSc (Hons) Business and Finance', tuition: 5552586 },
+      { name: 'University of Gloucestershire', program: 'BA (Hons) Business Studies', tuition: 6137820 },
+      { name: 'Manchester Metropolitan University', program: 'BA (Hons) International Relations', tuition: 6066450 },
+      { name: 'University of Greenwich', program: 'BSc (Hons) Computing', tuition: 6414379 },
+    ],
     requirements: [
       passport('the whole of the intended stay, with at least one blank page'),
       admission('Confirmation of Acceptance for Studies (CAS)', [
@@ -588,6 +605,7 @@ const STUDENT_CATALOGUE = [
       'A decision usually takes about three (3) weeks from the biometrics appointment; a priority service may be offered at extra cost.',
       'Do not move the funds out of the account until the visa has been decided.',
       'The visa is issued as an eVisa linked to a UKVI account; keep the passport used in the application.',
+      'The universities listed above are a shortlist of affordable, eligible institutions we have researched that accept Intermediate/HSSC/FA/FSc directly, with no foundation year, at the grades they ask for - not every UK university that could be eligible (many UK universities require A-Levels or a foundation year for this qualification). Tuition, the visa fee, the Immigration Health Surcharge, the biometric fee and the flight are all estimates for budgeting only, not a quotation or fare from any institution, government body or airline - your actual cost may be higher once your chosen school finalises your offer and you book your flight. These are paid directly by you to the institution, UKVI and the airline; we never collect or hold this money. Our one-time processing fee is for preparing and submitting your file only.',
     ],
   },
   {
@@ -706,8 +724,23 @@ const STUDENT_CATALOGUE = [
     ],
   },
   {
-    country: 'Australia', code: 'AU', category: 'student', type: 'Student Visa (Subclass 500) – File Preparation', processing: 'Varies; see Home Affairs processing times', validity: 'Length of the course', stay: 'Course plus a short period after', fee: 276400,
+    country: 'Australia', code: 'AU', category: 'student', type: 'Student Visa (Subclass 500) – File Preparation', processing: 'Varies; see Home Affairs processing times', validity: 'Length of the course', stay: 'Course plus a short period after', fee: 300000,
     description: 'Preparation and review of an Australian Student visa (subclass 500) application lodged online through ImmiAccount, with biometrics and health examinations in Pakistan.',
+    // A curated shortlist of affordable, eligible institutions that accept HSSC/FA/FSc/Intermediate (12 years
+    // schooling) directly, with no foundation year - see the Important Information note below. "fee" above is
+    // our own one-time processing fee, flat regardless of institution. Tuition and the government/mandatory
+    // charges below are estimates only - paid by the applicant directly to the institution/Australian
+    // government/airline, never collected by us.
+    externalCosts: [
+      { label: 'Student Visa Application Charge (Subclass 500)', amount: 450000 },
+      { label: 'Overseas Student Health Cover - OSHC (estimate, 1 year)', amount: 126000 },
+      { label: 'Health Examination and Biometrics (estimate)', amount: 72000 },
+      { label: 'Flight to Australia (estimate, one-way)', amount: 207300 },
+    ],
+    universities: [
+      { name: 'Victoria University (Melbourne)', program: 'Bachelor of Business', tuition: 4968000 },
+      { name: 'Federation University Australia', program: 'Bachelor of Community and Human Services', tuition: 5202000 },
+    ],
     requirements: [
       passport('the whole of the intended stay'),
       admission('Confirmation of Enrolment (CoE)', [
@@ -740,10 +773,11 @@ const STUDENT_CATALOGUE = [
       'The government application charge is paid separately and directly to the Department of Home Affairs: AUD 2,500 for the main applicant for applications lodged from 1 July 2026.',
       'A refused application can affect later applications; every statement must be supported by a document.',
       'Work is limited to the hours set by the visa conditions during study periods.',
+      'The universities listed above are a shortlist of affordable, eligible institutions we have researched that accept Intermediate/HSSC/FA/FSc directly, with no foundation year, at the grades they ask for - not every Australian university that could be eligible (most require higher grades or a foundation/diploma pathway for this qualification). Tuition, the visa charge, OSHC, the health examination and the flight are all estimates for budgeting only, not a quotation or fare from any institution, government body or airline - your actual cost may be higher once your chosen school finalises your offer and you book your flight. These are paid directly by you to the institution, the Department of Home Affairs and the airline; we never collect or hold this money. Our one-time processing fee is for preparing and submitting your file only.',
     ],
   },
   {
-    country: 'Germany', code: 'DE', category: 'student', type: 'Student Visa (National) – File Preparation', processing: 'Several weeks to a few months', validity: 'As issued', stay: 'Extended in Germany as a residence permit', fee: 276400,
+    country: 'Germany', code: 'DE', category: 'student', type: 'Student Visa (National) – File Preparation', processing: 'Several weeks to a few months', validity: 'As issued', stay: 'Extended in Germany as a residence permit', fee: 300000,
     description: 'Preparation and review of a German national (type D) visa application for university studies, submitted in person at the German Embassy in Islamabad or the Consulate General in Karachi.',
     requirements: [
       passport('at least twelve (12) months', ['Issued within the last ten (10) years, with at least two (2) blank pages.']),

@@ -121,6 +121,21 @@ function seed() {
     }
     setSetting('visaCatalogueVersion', 6);
   }
+  // One-time upgrade (version 7): extends the itemized model (version 6) to the UK and Australia student
+  // listings, which now also carry a curated shortlist of universities (direct entry from HSSC/FA/FSc, no
+  // foundation year) and their own external_costs. Same cautious pattern as version 6.
+  if ((getSetting('visaCatalogueVersion', 1) || 1) < 7) {
+    const PRIOR_FEE = 276400;
+    for (const v of VISA_CATALOGUE) {
+      if (!v.universities) continue;
+      const p = all('SELECT * FROM visa_products WHERE country_code = ? AND visa_type = ?', v.code, v.type)[0];
+      if (!p) continue;
+      const keepFee = p.fee && p.fee !== PRIOR_FEE;
+      run('UPDATE visa_products SET fee = ?, universities = ?, external_costs = ? WHERE id = ?',
+        keepFee ? p.fee : v.fee, json(v.universities), json(v.externalCosts), p.id);
+    }
+    setSetting('visaCatalogueVersion', 7);
+  }
   if (!getSetting('tourCatalogueVersion')) { seedTours(); setSetting('tourCatalogueVersion', 1); }
   if (!getSetting('packageCharge')) setSetting('packageCharge', { percent: 0, fixed: 0 });
   if (!getSetting('markup')) setSetting('markup', { percent: 0, fixed: 0 });
