@@ -332,6 +332,47 @@ CREATE TABLE IF NOT EXISTS job_applications (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Partnerships: categories of outside people/companies we want to recruit (travel agents, visa and
+-- immigration consultants, drivers and transport operators, tour guides, hotel/property owners,
+-- affiliates) and the applications they submit. Same no-contact-channel policy as Careers: applicants
+-- give us their details, we never publish ours.
+CREATE TABLE IF NOT EXISTS partner_categories (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  icon TEXT NOT NULL DEFAULT 'globe',
+  summary TEXT,
+  description TEXT,
+  requirements TEXT,                              -- JSON array of strings: what we look for from this kind of partner
+  active INTEGER NOT NULL DEFAULT 1,
+  sort INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS partner_applications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ref TEXT NOT NULL UNIQUE,                       -- e.g. TPP-7K3M9Q
+  category_id INTEGER NOT NULL REFERENCES partner_categories(id),
+  category_title TEXT NOT NULL,                   -- snapshot, in case the category is later renamed or closed
+  name TEXT NOT NULL,                              -- contact person
+  business_name TEXT,                              -- company/agency name (optional - an individual driver may have none)
+  country TEXT NOT NULL,
+  city TEXT,
+  email TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  website TEXT,
+  years_experience TEXT,
+  message TEXT,                                    -- what they offer, coverage, fleet/licence details etc.
+  document_filename TEXT,
+  document_stored_name TEXT,
+  document_mime TEXT,
+  document_size INTEGER,
+  status TEXT NOT NULL DEFAULT 'new',              -- new | reviewing | approved | rejected
+  staff_notes TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE INDEX IF NOT EXISTS idx_package_user ON package_bookings(user_id);
 CREATE INDEX IF NOT EXISTS idx_tours_dest ON local_tours(destination_id);
 CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings(user_id);
@@ -344,6 +385,7 @@ CREATE INDEX IF NOT EXISTS idx_messages_item ON messages(item_type, item_id);
 CREATE INDEX IF NOT EXISTS idx_transport_user ON transport_bookings(user_id);
 CREATE INDEX IF NOT EXISTS idx_transport_cat ON transport_products(category);
 CREATE INDEX IF NOT EXISTS idx_jobapp_posting ON job_applications(posting_id);
+CREATE INDEX IF NOT EXISTS idx_partnerapp_category ON partner_applications(category_id);
 `);
 
 // ---- helpers ----

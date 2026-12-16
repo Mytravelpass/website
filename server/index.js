@@ -40,6 +40,7 @@ require('./routes/packages')(router);
 require('./routes/transport')(router);
 require('./routes/news')(router);
 require('./routes/careers')(router);
+require('./routes/partners')(router);
 require('./routes/payments')(router);
 require('./routes/admin')(router);
 require('./routes/admin-services')(router);

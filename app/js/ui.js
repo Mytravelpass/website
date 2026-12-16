@@ -162,6 +162,7 @@ const STATUS_BY_KIND = {
   hotel: { paid: ['Paid – Confirmation in Progress', 'info'] },
   insurance: { paid: ['Paid – Issuance in Progress', 'info'] },
   package: { paid: ['Paid – Under Review', 'info'], confirmed: ['Tour Confirmed', 'ok'], visa_payment_pending: ['Visa Payment Pending', 'warn'], visa_processing: ['Visa in Process', 'info'], visa_approved: ['Visa Approved – Pay Balance', 'ok'] },
+  partner: { new: ['New', 'info'], reviewing: ['Under Review', 'warn'] },
 };
 const PAY_STATUS = { pending: ['Pending', 'warn'], review: ['Under Verification', 'warn'], paid: ['Paid', 'ok'], failed: ['Failed', 'bad'], refunded: ['Refunded', 'muted'] };
 export const payBadge = (s) => { const [label, kind] = PAY_STATUS[s] || [s, 'muted']; return `<span class="badge badge-${kind}">${esc(label)}</span>`; };

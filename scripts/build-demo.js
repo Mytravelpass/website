@@ -19,7 +19,7 @@ const PUBLIC = process.argv.includes('--public');
 const PUBLIC_ROUTES = ['/', '/flights', '/flight/:id', '/hotels', '/hotels/results', '/hotel/:id', '/hotel-rate/:id',
   '/packages', '/packages/build', '/package/:id', '/insurance', '/insurance/buy', '/requirements', '/help', '/visa', '/visa/:id', '/visa/:id/apply',
   '/things-to-do', '/getting-around', '/transport', '/tickets', '/tickets/book', '/excursions', '/attractions', '/cruises', '/events', '/car-rental', '/airport-transfers', '/bus', '/international-bus', '/rail', '/ferry', '/esim',
-  '/news', '/careers', '/careers/:id'];
+  '/news', '/careers', '/careers/:id', '/partners', '/partners/:id'];
 const OUT = path.resolve(ROOT, process.argv.slice(2).find((a) => !a.startsWith('--')) || (PUBLIC ? 'dist-site' : 'dist-demo'));
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync(path.join(ROOT, 'app'), OUT, { recursive: true });
@@ -87,11 +87,11 @@ function enquiryMode(page) {
 
 function match(path) {`);
   // A guest preview visitor (no login on the public website), and the final booking or payment step is held
-  patch(js('api.js'), "export async function api(path, { method = 'GET', body } = {}) {", `const HELD = /^\\/api\\/(bookings|payments|visa\\/applications|hotels\\/bookings|hotels\\/requests|insurance\\/policies|packages\\/bookings|transport\\/bookings|careers\\/applications)(\\/|$)/;
+  patch(js('api.js'), "export async function api(path, { method = 'GET', body } = {}) {", `const HELD = /^\\/api\\/(bookings|payments|visa\\/applications|hotels\\/bookings|hotels\\/requests|insurance\\/policies|packages\\/bookings|transport\\/bookings|careers\\/applications|partners\\/applications)(\\/|$)/;
 export async function api(path, { method = 'GET', body } = {}) {
   if (method === 'POST' && HELD.test(path)) {
     await new Promise((r) => setTimeout(r, 400));
-    const e = new Error(path.startsWith('/api/careers/') ? 'Online job applications are opening soon. Your application has not been sent yet; please check back shortly.' : path.startsWith('/api/visa/') ? 'Online visa applications are opening soon. This is a preview of how applying works: nothing has been submitted and no payment has been taken.' : 'Online booking is opening soon. This is a preview of how booking works: nothing has been booked and no payment has been taken.'); e.status = 503; throw e;
+    const e = new Error(path.startsWith('/api/careers/') ? 'Online job applications are opening soon. Your application has not been sent yet; please check back shortly.' : path.startsWith('/api/partners/') ? 'Online partner applications are opening soon. Your application has not been sent yet; please check back shortly.' : path.startsWith('/api/visa/') ? 'Online visa applications are opening soon. This is a preview of how applying works: nothing has been submitted and no payment has been taken.' : 'Online booking is opening soon. This is a preview of how booking works: nothing has been booked and no payment has been taken.'); e.status = 503; throw e;
   }`);
   patch(js('api.js'), '  state.user = me.user;\n', "  state.user = me.user || { id: 0, name: '', email: '', phone: '', role: 'customer', guest: true };\n");
   patch(js('app.js'), /\n\s*\['\/pay\/:type\/:ref', pay\.checkout[^\n]*/, '', false);
@@ -155,6 +155,7 @@ if (PUBLIC) {
     ['help/', '/help', `Help Centre | ${NAME}`, 'Answers about booking, payment, price holds, visas, tours, cancellations and safety.'],
     ['travel-news/', '/news', `Travel News and Safe Travel Guide | ${NAME}`, 'The latest travel advisories, airline and visa news, and a guide to travelling abroad safely and respectfully.'],
     ['careers/', '/careers', `Careers | ${NAME}`, 'Open roles at My Travel Pass in customer support, visa processing, reservations, marketing and engineering.'],
+    ['partners/', '/partners', `Partner With Us | ${NAME}`, 'Partner with My Travel Pass: travel agents, visa and immigration consultants, drivers and transport operators, tour guides, hotels and affiliates worldwide.'],
   ];
   { const tc = require(path.join(ROOT, 'server/lib/transport-catalogue.js'));
     for (const c of [...tc.TICKET_GROUPS, ...tc.TRANSPORT_CATEGORIES]) pages.push([`${c.path.slice(1)}/`, c.path, `${c.title} | ${NAME}`, c.note]); }

@@ -1,7 +1,7 @@
 // In-browser stand-in for the Travel Pass server, used only by the online demo.
 // It answers the same API calls with sample data and keeps it in this browser.
 import { AIRPORTS, CARRIERS, VISAS, INTEGRATIONS, VISA_GENERAL_NOTES, COORDS } from './demo-data.js';
-import { pkVisaNeeded, pkConveyance, pkCompose, pkVaccines, pkLayoverOk, pkPayPlan, payByOf, HOTEL_CITIES, mockHotelsFor, insDays, insAge, insPremium, insQuote, SAMPLE_PLANS, pkAddDays, pkSplitNights, pkRooms, pkBuild, pkSort, pkInsuranceFits, PK_SCOPES, TOUR_TIERS, TOUR_THEMES, TOUR_DESTINATIONS, TICKET_GROUPS, TRANSPORT_CATEGORIES, TRANSPORT_PRODUCTS, ticketQuote, JOB_POSTINGS, NEWS } from './demo-services.js';
+import { pkVisaNeeded, pkConveyance, pkCompose, pkVaccines, pkLayoverOk, pkPayPlan, payByOf, HOTEL_CITIES, mockHotelsFor, insDays, insAge, insPremium, insQuote, SAMPLE_PLANS, pkAddDays, pkSplitNights, pkRooms, pkBuild, pkSort, pkInsuranceFits, PK_SCOPES, TOUR_TIERS, TOUR_THEMES, TOUR_DESTINATIONS, TICKET_GROUPS, TRANSPORT_CATEGORIES, TRANSPORT_PRODUCTS, ticketQuote, JOB_POSTINGS, PARTNER_CATEGORIES, NEWS } from './demo-services.js';
 
 const KEY = 'tp_demo_db_v2';
 // Contact and company details shown in the footer. The public website build (npm run site) fills these from demo/site.json.
@@ -28,7 +28,7 @@ const fresh = () => ({
   products: VISAS.map((p) => ({ ...p })), markup: { percent: 0, fixed: 0 }, integ: { payments: { methods: 'bank_transfer,crypto,mock' } },
   hotels: [], policies: [], attachments: [], hotelMarkup: { percent: 0, fixed: 0 },
   packages: [], packageCharge: { percent: 0, fixed: 0 }, ...tourSeed(),
-  transport: [], jobApps: [],
+  transport: [], jobApps: [], partnerApps: [], partnerCategories: PARTNER_CATEGORIES.map((c) => ({ ...c })),
   plans: SAMPLE_PLANS.map(([name, region, coverage, benefits, bands], i) => ({ id: i + 1, name, insurer: null, region, coverage, benefits, pricing: { bands, seniorAge: 66, seniorPercent: 50, maxAge: 80 }, currency: 'PKR',
     description: 'Sample plan: premiums, benefits and insurer details are placeholders. Please update them in Admin before going live.', active: true, sort: i })),
 });
@@ -622,6 +622,23 @@ on('POST', '/api/careers/applications', (c) => {
   db.jobApps.push(a); return { application: a };
 });
 on('GET', '/api/careers/applications', (c) => { staff(c); return { applications: [...db.jobApps].reverse() }; });
+
+// ---------- partnerships ----------
+on('GET', '/api/partners/categories', () => ({ categories: db.partnerCategories.filter((p) => p.active) }));
+on('GET', '/api/partners/categories/:slug', (c) => ({ category: db.partnerCategories.find((x) => x.slug === c.params.slug && x.active) || fail(404, 'This partner category is no longer open.') }));
+on('POST', '/api/partners/applications', (c) => {
+  const b = c.body; const cat = db.partnerCategories.find((x) => x.slug === b.categorySlug && x.active) || fail(404, 'This partner category is no longer open.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(b.email || '').trim())) fail(400, 'Please enter a valid email address.');
+  const a = { id: id(), ref: ref('TPP'), categoryId: cat.id, categoryTitle: cat.title, name: req(b.name, 'Contact name'), businessName: b.businessName || '', country: req(b.country, 'Country'), city: b.city || '',
+    email: String(b.email).trim().toLowerCase(), phone: req(b.phone, 'Phone number'), website: b.website || '', yearsExperience: b.yearsExperience || '', message: b.message || '', status: 'new', createdAt: now() };
+  db.partnerApps.push(a); return { application: a };
+});
+on('GET', '/api/partners/applications', (c) => { staff(c); return { applications: [...db.partnerApps].reverse() }; });
+on('PUT', '/api/partners/applications/:ref', (c) => { staff(c); const a = db.partnerApps.find((x) => x.ref === c.params.ref) || fail(404, 'No application was found with this reference.'); a.status = c.body.status || a.status; a.staffNotes = c.body.staffNotes || ''; return { application: a }; });
+on('GET', '/api/admin/partner-categories', (c) => { staff(c); return { categories: [...db.partnerCategories].sort((x, y) => x.sort - y.sort) }; });
+on('POST', '/api/admin/partner-categories', (c) => { staff(c); const b = c.body; const cat = { id: id(), slug: b.slug, title: req(b.title, 'Title'), icon: b.icon || 'globe', summary: b.summary || '', description: b.description || '', requirements: b.requirements || [], active: b.active !== false, sort: Number(b.sort) || 0 }; db.partnerCategories.push(cat); return { category: cat }; });
+on('PUT', '/api/admin/partner-categories/:id', (c) => { staff(c); const cat = db.partnerCategories.find((x) => x.id === Number(c.params.id)) || fail(404, 'Not found'); Object.assign(cat, { slug: c.body.slug, title: c.body.title, icon: c.body.icon || 'globe', summary: c.body.summary || '', description: c.body.description || '', requirements: c.body.requirements || [], active: c.body.active !== false, sort: Number(c.body.sort) || 0 }); return { category: cat }; });
+on('DELETE', '/api/admin/partner-categories/:id', (c) => { staff(c); const cat = db.partnerCategories.find((x) => x.id === Number(c.params.id)); if (cat) cat.active = false; return { ok: true }; });
 
 // ---------- admin: hotels, insurance, plans (demo) ----------
 const adminHotel = (h) => ({ ...hotelView(h), customer: customer(h.user_id), adminNotes: h.notes, baseAmount: h.base, markupAmount: h.markup, providerData: {}, supplierEnabled: h.provider === 'mock' });
