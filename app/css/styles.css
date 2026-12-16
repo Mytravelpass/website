@@ -2604,3 +2604,11 @@ figure.visa-img.is-photo { aspect-ratio: auto; min-height: 150px; }
   .ifact { grid-template-columns: minmax(0, 1fr); }
   .ifact dt { font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; }
 }
+
+/* ===== Navigation row: sits exactly on the page column (same left and right edges as the logo, the hero text and the cards) ===== */
+@media (min-width: 761px) {
+  .subnav-inner { gap: 4px; justify-content: space-between; overflow-x: auto; }
+  .subnav a { padding-left: 0; padding-right: 0; font-size: clamp(11.5px, 1.1vw, 13px); letter-spacing: -.005em; }
+}
+/* the cards share that column too (they were 4px wider on each side) */
+@media (min-width: 1101px) { .page { padding-left: 20px; padding-right: 20px; } }
