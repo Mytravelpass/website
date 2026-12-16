@@ -3026,3 +3026,39 @@ ol.steps > li::before { background: var(--tone-deep) !important; }
 @media (max-width: 640px) { .band { padding: 36px 0 40px; margin-top: 40px !important; } }
 :root { --label-3: #53617A; }
 @media (max-width: 640px) { main .section-head h2 { text-wrap: wrap; } }
+
+/* ============ WHITE GROUND (Dec 2026): white page and header; the section colour appears as light, see-through tints ============ */
+html { background: #FFFFFF !important; }
+/* Header (logo and menu) and footer are white */
+.topbar, .subnav { background: rgba(255, 255, 255, .92) !important; }
+.site-footer { background: #FFFFFF !important; }
+.chips.sticky-chips { background: rgba(255, 255, 255, .92) !important; }
+/* The tint behind the page title fades into the white page */
+main, main:has(> .hero) { background: linear-gradient(180deg, var(--tone) 0px, rgba(255, 255, 255, 0) 520px) transparent !important; }
+
+/* Cards on the white page are a light tint of the section colour */
+.card, .service, .routes, .features > *, .pay-mc-grid > div, .how-steps > *, .tb-steps > *, .plan-card, .immi-card, a.card, form.card, fieldset.card, .visa-group, .help-page details, .qa, ol.steps, .pv-card, .progress-steps li, .hotel-card, .offer {
+  background-color: var(--tone-soft) !important; }
+/* A card that already stands on colour (the search box in the title tint, cards inside a colour band, floating bars) stays white */
+.search-card, .page-overlap > .search-card, .band .card, .band .pv-card, .band .pay-mc-grid > div, .paybar { background-color: #FFFFFF !important; }
+/* Inside a tinted card the inner boxes are white; inside the white search box they are tinted */
+.card:not(.search-card) .facts, .card:not(.search-card) .tag, .card:not(.search-card) .btn-ghost, .card:not(.search-card) .chip, .hotel-card .tag, .plan-card .tag, .immi-card .tag, .doc-list, .doc-item { background: #FFFFFF !important; }
+.chip, .btn-ghost, .back, .pay-ways span { background: var(--tone-soft) !important; }
+.band .pay-ways span, .band .btn-ghost, .band .chip { background: #FFFFFF !important; }
+.chip.active, .chip.on, .search-card .chip.active, .card:not(.search-card) .chip.active { background: var(--tone-deep) !important; color: #FFFFFF !important; }
+
+/* Home tiles: each tile is a see-through tint of its own section colour, with a white icon tile */
+.service { background-color: color-mix(in srgb, var(--t) 46%, #FFFFFF) !important; }
+.service .fi { background: #FFFFFF !important; color: var(--ti) !important; }
+
+/* Home colour bands are lighter */
+.band.band-visa { --band: #E8F7F1; }
+.band.band-pay { --band: #FDF0E6; }
+
+/* ============ SHARP EDGES (Dec 2026): every box, field, button, tab and picture has square corners ============ */
+*:not(#_):not(#_), *:not(#_):not(#_)::before, *:not(#_):not(#_)::after { border-radius: 0 !important; }
+/* Only true circles stay round: number badges, dots, the swap, back and close buttons, airline badges, radio buttons */
+.swap:not(#_):not(#_), .back:not(#_):not(#_), .sheet-close:not(#_):not(#_), .leg-remove:not(#_):not(#_), li > b:not(#_):not(#_), .doc-num:not(#_):not(#_), .air-mark:not(#_):not(#_), .avatar-sm:not(#_):not(#_), input[type="radio"]:not(#_):not(#_), ol.steps > li:not(#_):not(#_)::before, ul.doc-details > li:not(#_):not(#_)::before, .checklist li:not(#_):not(#_)::before, .line.has-stop:not(#_):not(#_)::before, .path .line:not(#_):not(#_)::before { border-radius: 50% !important; }
+/* The filter row that stays in view is clear glass, so it never shows as a white strip on the tint */
+.chips.sticky-chips { background: transparent !important; -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%); }
+form.card.search-card, .card.search-card, div.card.search-card { background-color: #FFFFFF !important; }
