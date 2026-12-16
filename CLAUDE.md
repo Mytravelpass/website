@@ -78,6 +78,13 @@
   white, and inside the white search box they are tinted. No peach or pink band. Every box, field, button, tab, tag and picture has square corners
   (`border-radius: 0`, forced for everything); only true circles stay round (number badges, dots, swap/back/close buttons, airline badges, radio buttons).
   Do not reintroduce rounded corners or a tinted page background. Add new styles after these layers.
+  Colour strength ("HINT OF COLOUR" layer, owner's request): tints are only a hint. `--tone-soft` is the section tint at 22% on white, the title wash starts at 50%
+  and is gone by 420px, home tiles and highlight cards use 22% of their own colour, and the home band is a breath of green (#F4FBF8). Because the tints are so
+  light, every tinted box and field also has a 1px inside line in its colour (`--hair-tone`). Do not make the tints stronger. The owner likes the square corners.
+- Home page sections, in order: search box, recent searches, four service tiles, "Popular Visas" photo cards, "More for Your Trip" tiles,
+  "More Than Flights" service highlights (`.hl-grid`: Hotels, Make Your Tour, Visa, Immigration, Travel Insurance, Transfers; each card is a light tint of its
+  section colour with two highlights and a link), three flight feature cards, "Ways to Pay". There is no "Frequently Searched Routes" list (removed at the owner's
+  request, 16 Dec 2026). Keep every highlight true to what the section really offers.
 - Design: the last layers of `app/css/styles.css` ("COLOUR FINISH" and "EDGES") set the look: logo navy #0A2342 and coral #E5472A, The final layer, "READABILITY AND ALIGNMENT", sets the type and the grid: Inter everywhere (Google Fonts), 16px reading text,
   supporting text `--ink-2` #44546C, lines capped at about 75 characters; the logo, menu, title band, cards and footer share one left and
   right edge at every width (16px on phones, 24px on tablets, the 1040px column on desktops); in search forms every field is one box with

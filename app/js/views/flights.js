@@ -11,17 +11,6 @@ const CABIN_LABEL = { Economy: 'Economy', PremiumEconomy: 'Premium Economy', Bus
 const airportCache = new Map();
 let lastSearch = null; // { key, query, offers }
 let searchCtrl = null;   // lets a new search cancel the previous one
-const HOME_ROUTES = [
-  ['KHI', 'Karachi', 'JFK', 'New York'], ['LHE', 'Lahore', 'LHR', 'London'], ['ISB', 'Islamabad', 'YYZ', 'Toronto'], ['KHI', 'Karachi', 'CDG', 'Paris'],
-  ['LHE', 'Lahore', 'FRA', 'Frankfurt'], ['ISB', 'Islamabad', 'LAX', 'Los Angeles'], ['KHI', 'Karachi', 'AMS', 'Amsterdam'], ['MUX', 'Multan', 'DXB', 'Dubai'],
-];
-
-// Visitors abroad are shown routes from their own country to Pakistan
-const PK_CITIES = [['KHI', 'Karachi'], ['LHE', 'Lahore'], ['ISB', 'Islamabad'], ['PEW', 'Peshawar'], ['MUX', 'Multan'], ['SKT', 'Sialkot'], ['LYP', 'Faisalabad'], ['UET', 'Quetta']];
-function popularRoutes() {
-  const a = region().airport;
-  return abroad() && a ? PK_CITIES.map(([c, n]) => [a[0], a[1], c, n]) : HOME_ROUTES;
-}
 function savedSearch() {
   try { return JSON.parse(sessionStorage.getItem(SEARCH_KEY)) || null; } catch { return null; }
 }
@@ -130,12 +119,34 @@ export async function home(view, _p, q) {
       </div>
     </section>
 
-    <section class="section">
-      <div class="section-head"><h2>Frequently Searched Routes. <span class="h2-more">Fares for your dates.</span></h2></div>
-      <div class="routes">${popularRoutes().map(([o, oc, d, dc], i) => `<button type="button" class="route" data-route="${i}" aria-label="Search flights ${esc(oc)} to ${esc(dc)}">
-        <span class="r-main"><span class="r-cities">${esc(oc)}<span class="r-to">to</span>${esc(dc)}</span><span class="r-codes">${o} — ${d}</span></span>
-        <span class="r-go">View Fares<span aria-hidden="true">→</span></span>
-      </button>`).join('')}</div>
+    <section class="section" aria-labelledby="hl-head">
+      <div class="section-head"><h2 id="hl-head">More Than Flights. <span class="h2-more">Highlights of our other services.</span></h2></div>
+      <div class="hl-grid">
+        <a class="hl" href="#/hotels"><span class="hl-ic">${icon('hotel')}</span><strong>Hotels</strong>
+          <p>Every room with its cancellation terms and the full price for your stay.</p>
+          <ul><li>Room types and meal plans side by side</li><li>Free-cancellation dates shown before you choose</li></ul>
+          <span class="hl-go">Search Hotels</span></a>
+        <a class="hl" href="#/packages"><span class="hl-ic">${icon('sparkle')}</span><strong>Make Your Tour</strong>
+          <p>Build your own trip step by step and see one full price before you book.</p>
+          <ul><li>Flights, hotels, excursions and a private guide</li><li>A day-by-day itinerary, with prices locked once paid</li></ul>
+          <span class="hl-go">Start a Tour</span></a>
+        <a class="hl" href="#/visa"><span class="hl-ic">${icon('passport')}</span><strong>Visa</strong>
+          <p>A clear document checklist for each country, with fees and processing times.</p>
+          <ul><li>Exactly what each document must show</li><li>Apply online and upload your documents</li></ul>
+          <span class="hl-go">See Visas</span></a>
+        <a class="hl" href="#/visa?tab=immigration"><span class="hl-ic">${icon('globe')}</span><strong>Immigration</strong>
+          <p>Routes to live, work or settle abroad, set out country by country.</p>
+          <ul><li>Skilled, investment, business, family and work routes</li><li>Investment levels, timelines and the path to citizenship</li></ul>
+          <span class="hl-go">See Programmes</span></a>
+        <a class="hl" href="#/insurance"><span class="hl-ic">${icon('shield')}</span><strong>Travel Insurance</strong>
+          <p>Cover for emergency medical costs, repatriation and travel disruption.</p>
+          <ul><li>Plans that meet Schengen visa requirements</li><li>A policy certificate to present to the embassy</li></ul>
+          <span class="hl-go">View Plans</span></a>
+        <a class="hl" href="#/getting-around"><span class="hl-ic">${icon('car')}</span><strong>Transfers</strong>
+          <p>A private car between the airport and your hotel, priced per vehicle.</p>
+          <ul><li>Meet-and-greet at arrivals</li><li>Car rental with a driver or self-drive, per day</li></ul>
+          <span class="hl-go">Find a Transfer</span></a>
+      </div>
     </section>
 
     <section class="section features">
@@ -220,14 +231,6 @@ export async function home(view, _p, q) {
   $$('[data-leg-remove]', view).forEach((b) => { b.onclick = () => { s.legs.splice(Number(b.dataset.legRemove), 1); redraw(); }; });
   $('[data-pax]', view).onclick = () => paxSheet(s, () => { paxLabel(); save(); });
 
-  $$('[data-route]', view).forEach((b) => { b.onclick = () => {
-    const [o, oc, d, dc] = popularRoutes()[Number(b.dataset.route)];
-    s.origin = { code: o, city: oc }; s.destination = { code: d, city: dc };
-    if (s.trip === 'multi') s.trip = 'return';
-    save();
-    addRecent('flights', { label: `${oc} → ${dc}`, sub: `${date(s.departDate)} · ${s.adults + s.children + s.infants} pax`, href: `#/flights?${simpleQuery(s)}` });
-    go(`/flights?${simpleQuery(s)}`);
-  }; });
   $$('[data-recent]', view).forEach((b) => { b.onclick = () => go(getRecents('flights')[Number(b.dataset.recent)].href); });
   $('#clear-recent', view)?.addEventListener('click', () => { clearRecents('flights'); home(view); });
 
