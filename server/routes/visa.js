@@ -6,6 +6,7 @@ const { makeRef, isEmail, isDate, str, todayISO } = require('../lib/util');
 const { saveUpload, sendUpload } = require('../lib/files');
 const { emit } = require('../lib/notify');
 const { GENERAL_NOTES } = require('../lib/visa-catalogue');
+const { IMMIGRATION_TYPES, IMMIGRATION_PROGRAMS } = require('../lib/immigration-catalogue');
 
 function productView(p) {
   return {
@@ -54,6 +55,10 @@ module.exports = (r) => {
   r.get('/api/visa/products', () => ({
     products: all('SELECT * FROM visa_products WHERE active = 1 ORDER BY sort, country, fee').map(productView),
   }));
+
+  // Immigration: a Visa subsection covering long-term immigration routes (skilled, investment, business,
+  // family, work-to-residency) rather than short-stay visas. Informational only - see immigration-catalogue.js.
+  r.get('/api/visa/immigration', () => ({ types: IMMIGRATION_TYPES, programs: IMMIGRATION_PROGRAMS }));
 
   r.get('/api/visa/products/:id', (ctx) => {
     const p = one('SELECT * FROM visa_products WHERE id = ? AND active = 1', Number(ctx.params.id));

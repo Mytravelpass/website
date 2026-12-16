@@ -11,11 +11,12 @@ async function products() {
 }
 
 export async function list(view, _p, q) {
-  const tab = q?.get('tab') === 'mine' ? 'mine' : 'browse';
+  const tab = ['mine', 'immigration'].includes(q?.get('tab')) ? q.get('tab') : 'browse';
   view.innerHTML = `<section class="hero hero-sm hero-travel"><div class="hero-inner"><span class="overline">Visa Facilitation</span><h1>Visa</h1><p>Review visa requirements, submit supporting documents and track the status of your application.</p>
-    <div class="seg seg-hero"><a class="${tab === 'browse' ? 'on' : ''}" href="#/visa">New Application</a><a class="${tab === 'mine' ? 'on' : ''}" href="#/visa?tab=mine">Application Status</a></div></div></section>
+    <div class="seg seg-hero"><a class="${tab === 'browse' ? 'on' : ''}" href="#/visa">New Application</a><a class="${tab === 'mine' ? 'on' : ''}" href="#/visa?tab=mine">Application Status</a><a class="${tab === 'immigration' ? 'on' : ''}" href="#/visa?tab=immigration">Immigration</a></div></div></section>
     <div class="page page-overlap" id="vbody">${loading()}</div>`;
   const body = $('#vbody', view);
+  if (tab === 'immigration') { await immigration(body, q); return; }
   if (tab === 'mine') {
     if (!state.user) { body.innerHTML = empty('Application Status', 'Please log in to view the status of your visa applications.', '<a class="btn btn-primary" href="#/login?next=%2Fvisa%3Ftab%3Dmine">Log In</a>'); return; }
     const { applications } = await api('/api/visa/applications');
@@ -43,6 +44,43 @@ export async function list(view, _p, q) {
   if (pre) $('#vq', view).value = pre;
   draw(pre);
   $('#vq', view).addEventListener('input', (e) => draw(e.target.value.trim()));
+}
+
+// Country names for the Immigration subsection's catalogue, which is keyed by ISO code only
+// (world.js has the full list server-side; this is the small subset of destinations we currently cover).
+const IMMI_COUNTRY = { PT: 'Portugal', GR: 'Greece', ES: 'Spain', AE: 'United Arab Emirates', TR: 'Turkey', MT: 'Malta', DM: 'Dominica', AG: 'Antigua and Barbuda', GD: 'Grenada', LC: 'Saint Lucia', KN: 'St Kitts and Nevis', US: 'United States', CA: 'Canada', GB: 'United Kingdom', DE: 'Germany', AU: 'Australia', NZ: 'New Zealand' };
+const flagOf = (code) => [...code.toUpperCase()].map((c) => String.fromCodePoint(127397 + c.charCodeAt(0))).join('');
+
+let immiCache = null;
+async function immigrationData() {
+  if (!immiCache) immiCache = await api('/api/visa/immigration');
+  return immiCache;
+}
+
+async function immigration(body, q) {
+  body.innerHTML = loading('Loading immigration options…');
+  let data;
+  try { data = await immigrationData(); } catch (e) { body.innerHTML = errorBox(e.message); return; }
+  const activeType = data.types.some(([k]) => k === q?.get('type')) ? q.get('type') : '';
+  const rows = [];
+  Object.entries(data.programs).forEach(([code, programs]) => {
+    programs.forEach((p) => { if (!activeType || p.type === activeType) rows.push({ code, ...p }); });
+  });
+  body.innerHTML = `
+    <p class="inset-note">Routes to live, work or settle long-term abroad - skilled migration, investment programmes, business/entrepreneur routes, family sponsorship and work-to-residency pathways. This is informational only: we do not process immigration applications ourselves. Figures and programmes change often and some close with little notice - always confirm with the destination's own immigration authority before acting. For hands-on help, our <a href="#/partners/visa-immigration-consultants">Visa &amp; Immigration Consultant partners</a> can assist.</p>
+    <div class="seg" id="itype"><a data-type="" class="${activeType ? '' : 'on'}">All Types</a>${data.types.map(([k, label]) => `<a data-type="${esc(k)}" class="${activeType === k ? 'on' : ''}">${esc(label)}</a>`).join('')}</div>
+    <div id="iprograms">${rows.length ? rows.map((p) => `
+      <div class="card">
+        <div class="results-head"><div><h3>${flagOf(p.code)} ${esc(IMMI_COUNTRY[p.code] || p.code)}</h3><small>${esc(data.types.find(([k]) => k === p.type)?.[1] || p.type)}</small></div></div>
+        <h4>${esc(p.name)}</h4><p class="small">${esc(p.summary)}</p>
+        ${p.minInvestment ? `<div class="kv"><span>Minimum</span><span>${esc(p.minInvestment)}</span></div>` : ''}
+        ${p.processingTime ? `<div class="kv"><span>Processing time</span><span>${esc(p.processingTime)}</span></div>` : ''}
+        ${p.pathToResidency ? `<div class="kv"><span>Residency</span><span>${esc(p.pathToResidency)}</span></div>` : ''}
+        ${p.pathToCitizenship ? `<div class="kv"><span>Citizenship</span><span>${esc(p.pathToCitizenship)}</span></div>` : ''}
+        ${p.note ? `<p class="muted small">${esc(p.note)}</p>` : ''}
+      </div>`).join('') : empty('No Programmes Listed', 'No immigration programmes match this filter yet - more destinations are being researched and added.', '', 'passport')}</div>
+    <p class="inset-note">Don’t see your destination? <a href="#/partners/visa-immigration-consultants">Tell us what you’re looking for</a> and we’ll look into it.</p>`;
+  $$('#itype a', body).forEach((a) => { a.onclick = () => go(`/visa?tab=immigration${a.dataset.type ? '&type=' + a.dataset.type : ''}`); });
 }
 
 function docItem(r, n) {
