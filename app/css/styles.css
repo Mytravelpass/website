@@ -2937,3 +2937,56 @@ ol.steps + .alert { margin-top: 14px; }
 @media (min-width: 900px) { .footer-notice { padding-right: 36% !important; } }
 .nowrap { white-space: nowrap; }
 @media (max-width: 640px) { .h2-more { display: inline-block; } }
+
+/* ============ COLOUR (Dec 2026): each section has its own colour; photographs on the home page ============ */
+/* One light tint, one icon colour and one deep title colour per section, taken from the menu item that is open */
+body { --tone: #E4ECF7; --tone-ink: #1D5FA8; --tone-deep: #0A2342; }
+body:has(.subnav a.active[data-sub="/"]) { --tone: #DCEBFB; --tone-ink: #1D5FA8; --tone-deep: #0F3F78; }
+body:has(.subnav a.active[data-sub="/visa"]) { --tone: #D9F2E9; --tone-ink: #12775B; --tone-deep: #0B5A45; }
+body:has(.subnav a.active[data-sub="/hotels"]) { --tone: #FCE7D8; --tone-ink: #B4541A; --tone-deep: #8A3D10; }
+body:has(.subnav a.active[data-sub="/visa?tab=immigration"]) { --tone: #E7E2FA; --tone-ink: #5B45B5; --tone-deep: #43318F; }
+body:has(.subnav a.active[data-sub="/packages"]) { --tone: #FBEDCB; --tone-ink: #8A6100; --tone-deep: #6B4B00; }
+body:has(.subnav a.active[data-sub="/insurance"]) { --tone: #D8F0F3; --tone-ink: #0E7183; --tone-deep: #0A5563; }
+body:has(.subnav a.active[data-sub="/getting-around"]) { --tone: #E0E7FC; --tone-ink: #3552B8; --tone-deep: #283F94; }
+body:has(.subnav a.active[data-sub="/things-to-do"]) { --tone: #FBE1DA; --tone-ink: #C2381B; --tone-deep: #A32D14; }
+body:has(.subnav a.active[data-sub="/esim"]) { --tone: #E3F3D5; --tone-ink: #3F7A1A; --tone-deep: #2F5F12; }
+body:has(.subnav a.active[data-sub="/cruises"]) { --tone: #D6EEF8; --tone-ink: #0F6C93; --tone-deep: #0B526F; }
+body:has(.subnav a.active[data-sub="/rail"]) { --tone: #F9DFEA; --tone-ink: #A8326A; --tone-deep: #84244F; }
+body:has(.subnav a.active[data-sub="/bus"]) { --tone: #DFF2E1; --tone-ink: #2B7A3A; --tone-deep: #1F5F2C; }
+
+/* A wash of the section colour behind the page title, fading into the grey page */
+main:has(> .hero) { background: linear-gradient(180deg, var(--tone) 0px, #F5F5F7 460px) #F5F5F7 !important; }
+main:has(> .hero) > .page { background: transparent !important; }
+.hero.hero-travel h1 { color: var(--tone-deep) !important; }
+.hero.hero-travel p { color: var(--ink-2) !important; }
+.subnav a.active { box-shadow: inset 0 -2px 0 var(--tone-ink) !important; }
+
+/* Home tiles: each icon wears the colour of its section */
+.service { --t: #DCEBFB; --ti: #1D5FA8; }
+.service[href="#/hotels"] { --t: #FCE7D8; --ti: #B4541A; }
+.service[href="#/packages"] { --t: #FBEDCB; --ti: #8A6100; }
+.service[href="#/visa"] { --t: #D9F2E9; --ti: #12775B; }
+.service[href="#/insurance"] { --t: #D8F0F3; --ti: #0E7183; }
+.service[href="#/visa?tab=immigration"] { --t: #E7E2FA; --ti: #5B45B5; }
+.service[href="#/airport-transfers"], .service[href="#/car-rental"] { --t: #E0E7FC; --ti: #3552B8; }
+.service[href="#/excursions"], .service[href="#/attractions"], .service[href="#/events"] { --t: #FBE1DA; --ti: #C2381B; }
+.service[href="#/esim"] { --t: #E3F3D5; --ti: #3F7A1A; }
+.service[href="#/cruises"], .service[href="#/ferry"] { --t: #D6EEF8; --ti: #0F6C93; }
+.service[href="#/rail"] { --t: #F9DFEA; --ti: #A8326A; }
+.service[href="#/bus"] { --t: #DFF2E1; --ti: #2B7A3A; }
+.service .fi { background: var(--t) !important; color: var(--ti) !important; }
+
+/* Photo cards */
+.pv-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.pv-card { display: flex; flex-direction: column; background: #FFFFFF; border-radius: 18px; overflow: hidden; color: var(--ink); text-decoration: none; }
+.pv-card:hover { text-decoration: none; box-shadow: 0 10px 28px -16px rgba(0, 0, 0, .35); }
+figure.pv-img { margin: 0; overflow: hidden; aspect-ratio: 4 / 3; background: var(--tone); }
+figure.pv-img img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--ease, ease); }
+.pv-card:hover figure.pv-img img { transform: scale(1.04); }
+.pv-body { display: grid; gap: 2px; padding: 14px 16px 16px; }
+.pv-body strong { font-size: 17px; font-weight: 600; line-height: 1.25; }
+.pv-body small { font-size: 14px; color: var(--grey-text); }
+main .section-head > .link { margin-left: auto; white-space: nowrap; }
+@media (max-width: 900px) { .pv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+@media (max-width: 640px) { .pv-card:nth-child(n+7) { display: none; } .pv-body { padding: 12px 14px 14px; } .pv-body strong { font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { figure.pv-img img { transition: none; } .pv-card:hover figure.pv-img img { transform: none; } }
