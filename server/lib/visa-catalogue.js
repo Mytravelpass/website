@@ -591,7 +591,7 @@ const STUDENT_CATALOGUE = [
     ],
   },
   {
-    country: 'United States', code: 'US', category: 'student', type: 'F-1 Student Visa – File Preparation', processing: 'Interview wait times vary', validity: 'As issued', stay: 'Duration of status', fee: 276400,
+    country: 'United States', code: 'US', category: 'student', type: 'F-1 Student Visa – File Preparation', processing: 'Interview wait times vary', validity: 'As issued', stay: 'Duration of status', fee: 276400, totalCost: 3233880,
     description: 'Preparation and review of a US F-1 student visa application: the DS-160 form, the SEVIS and visa fee receipts, the financial file, and preparation for the interview at the US Embassy in Islamabad or the Consulate General in Karachi.',
     requirements: [
       passport('six (6) months beyond the intended period of stay', ['Copies of every page bearing a visa or stamp.']),
@@ -625,10 +625,11 @@ const STUDENT_CATALOGUE = [
       'Government charges are paid separately and directly: the SEVIS I-901 fee (USD 350) and the visa application fee (USD 185). A separate Visa Integrity Fee of USD 250 was created by US law in 2025; confirm with the Embassy whether it is being collected when your visa is issued.',
       'An F-1 visa can be issued up to 365 days before the programme start date, but entry to the United States is allowed only within 30 days of it.',
       'Keep social media accounts listed on the DS-160 accurate; consular officers review them.',
+      'Total Program Cost shown above is an estimate starting from the most affordable eligible institution we identified (first-year tuition, SEVIS and visa fees, and school health insurance, combined with our service fee). Tuition for your chosen school and programme may be higher; this figure is for budgeting only, is not a quotation from any institution, and is paid in parts: tuition and government charges go directly to the school and the US government, not to us.',
     ],
   },
   {
-    country: 'Canada', code: 'CA', category: 'student', type: 'Study Permit – File Preparation', processing: 'Varies; see IRCC processing times', validity: 'Length of the programme plus 90 days', stay: 'Length of the programme', fee: 276400,
+    country: 'Canada', code: 'CA', category: 'student', type: 'Study Permit – File Preparation', processing: 'Varies; see IRCC processing times', validity: 'Length of the programme plus 90 days', stay: 'Length of the programme', fee: 276400, totalCost: 3869600,
     description: 'Preparation and review of a Canadian study permit application submitted online to IRCC, with biometrics at a visa application centre in Pakistan.',
     requirements: [
       passport('the whole of the intended stay', ['Copies of every page bearing a visa or stamp.']),
@@ -664,6 +665,7 @@ const STUDENT_CATALOGUE = [
       'Government charges are paid separately and directly to IRCC: the study permit fee (CAD 150) and the biometrics fee (CAD 85).',
       'Canada caps the number of study permit applications it accepts each year; apply as soon as the letter of acceptance and attestation letter are in hand.',
       'The study permit itself is issued at the border on arrival; the approval letter and visa are what you travel with.',
+      'Total Program Cost shown above is an estimate starting from the most affordable eligible institution we identified (first-year tuition, the study permit and biometrics fees, health insurance and mandatory campus fees, combined with our service fee). Tuition for your chosen university and programme may be higher; this figure is for budgeting only, is not a quotation from any institution, and is paid in parts: tuition and government charges go directly to the institution and IRCC, not to us.',
     ],
   },
   {

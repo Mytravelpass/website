@@ -401,6 +401,7 @@ function addColumn(table, column, type) {
   if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
 }
 addColumn('visa_products', 'notes', 'TEXT');
+addColumn('visa_products', 'total_cost', 'INTEGER');                // student listings only: tuition + government charges + our fee, combined, shown as one figure
 addColumn('visa_applications', 'package_id', 'INTEGER');            // set when the visa is part of a tour package
 addColumn('users', 'email_verified', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('users', 'verify_code', 'TEXT');                          // current email-verification code, cleared once used

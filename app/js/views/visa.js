@@ -112,6 +112,7 @@ export async function detail(view, { id }) {
     ${countryPicture(p.countryCode, p.country, { cls: 'visa-banner' })}
     ${progress('visa', 1)}
     <div class="card"><div class="facts">
+      ${p.totalCost ? `<div><small>Total Program Cost (est.)</small><strong>${money(p.totalCost, p.currency)}</strong></div>` : ''}
       <div><small>Processing Time</small><strong>${esc(p.processingDays || '—')}</strong></div>
       <div><small>Permitted Stay</small><strong>${esc(p.stay || '—')}</strong></div>
       <div><small>Validity</small><strong>${esc(p.validity || '—')}</strong></div>

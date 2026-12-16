@@ -11,7 +11,7 @@ const { IMMIGRATION_TYPES, IMMIGRATION_PROGRAMS } = require('../lib/immigration-
 function productView(p) {
   return {
     id: p.id, country: p.country, countryCode: p.country_code, flag: p.flag, visaType: p.visa_type,
-    processingDays: p.processing_days, validity: p.validity, stay: p.stay, fee: p.fee, currency: p.currency,
+    processingDays: p.processing_days, validity: p.validity, stay: p.stay, fee: p.fee, totalCost: p.total_cost, currency: p.currency,
     requirements: parse(p.requirements, []), notes: parse(p.notes, []), description: p.description, active: !!p.active, sort: p.sort,
   };
 }

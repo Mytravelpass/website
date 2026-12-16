@@ -38,8 +38,8 @@ function seed() {
   }
   if (!one('SELECT id FROM visa_products LIMIT 1')) {
     VISA_CATALOGUE.forEach((v, i) => {
-      run(`INSERT INTO visa_products(country, country_code, flag, visa_type, processing_days, validity, stay, fee, currency, requirements, notes, description, sort)
-           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`, v.country, v.code, FLAGS[v.code] || '', v.type, v.processing, v.validity, v.stay, v.fee, config.currency,
+      run(`INSERT INTO visa_products(country, country_code, flag, visa_type, processing_days, validity, stay, fee, total_cost, currency, requirements, notes, description, sort)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, v.country, v.code, FLAGS[v.code] || '', v.type, v.processing, v.validity, v.stay, v.fee, v.totalCost || null, config.currency,
       json(v.requirements), json(v.notes), v.description, i);
     });
     setSetting('visaCatalogueVersion', 2);
@@ -58,6 +58,18 @@ function seed() {
         v.type, json(v.requirements), json(v.notes), v.validity, v.stay, sample ? v.description : p.description, p.id);
     }
     setSetting('visaCatalogueVersion', 2);
+  }
+  // One-time upgrade (version 3): add the Total Program Cost figure to the student visa listings that
+  // define one (server/lib/visa-catalogue.js, totalCost). Only fills a listing whose total_cost is still
+  // unset, so a value already edited by staff in Admin is kept.
+  if ((getSetting('visaCatalogueVersion', 1) || 1) < 3) {
+    for (const v of VISA_CATALOGUE) {
+      if (!v.totalCost) continue;
+      const p = all('SELECT * FROM visa_products WHERE country_code = ? AND visa_type = ?', v.code, v.type)[0];
+      if (!p || p.total_cost) continue;
+      run('UPDATE visa_products SET total_cost = ? WHERE id = ?', v.totalCost, p.id);
+    }
+    setSetting('visaCatalogueVersion', 3);
   }
   if (!getSetting('tourCatalogueVersion')) { seedTours(); setSetting('tourCatalogueVersion', 1); }
   if (!getSetting('packageCharge')) setSetting('packageCharge', { percent: 0, fixed: 0 });
