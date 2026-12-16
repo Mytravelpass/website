@@ -2921,3 +2921,19 @@ html, body, .page, main { background: #F5F5F7 !important; }
 .page.page-overlap { margin-top: 0 !important; }
 .page-overlap > .search-card, .page-overlap > form.card:first-child, .search-card { box-shadow: none !important; border-radius: 22px !important; }
 @supports (corner-shape: squircle) { main *, .site-footer *, .topbar * { corner-shape: round !important; } }
+.footer-notice { max-width: 78ch !important; }
+@media (max-width: 640px) { #demo-banner, .demo-banner { font-size: 12.5px !important; padding: 8px 16px !important; } }
+/* Filter rows that stay in view while scrolling sit on the page colour */
+.chips.sticky-chips { background: rgba(245, 245, 247, .92) !important; -webkit-backdrop-filter: saturate(180%) blur(12px); backdrop-filter: saturate(180%) blur(12px); }
+/* Quiet buttons: white on the page, grey inside a white card */
+.btn-ghost { background: #FFFFFF !important; }
+.card .btn-ghost, .search-card .btn-ghost, .paybar .btn-ghost { background: #F5F5F7 !important; }
+.back { background: #FFFFFF !important; }
+/* Step lists are white cards like everything else */
+ol.steps { background: #FFFFFF; border: 0 !important; border-radius: 18px; }
+ol.steps + .alert { margin-top: 14px; }
+/* Footer notice starts on the column edge */
+.footer-notice { max-width: 1040px !important; }
+@media (min-width: 900px) { .footer-notice { padding-right: 36% !important; } }
+.nowrap { white-space: nowrap; }
+@media (max-width: 640px) { .h2-more { display: inline-block; } }

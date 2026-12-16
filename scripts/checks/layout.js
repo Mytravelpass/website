@@ -62,8 +62,8 @@ const only = process.argv[3];
       res.edges.kids.forEach(([n, l, rr]) => { if (Math.abs(l - L) > 1 && !/chips|immi-filter|ticket-cats|docs-card|apply-form/.test(n)) edgeIssues.push('EDGE-L ' + n + ' ' + l + ' vs ' + L); });
       if (res.edges.logo != null && colL.length && Math.abs(res.edges.logo - L) > 1) edgeIssues.push('EDGE logo ' + res.edges.logo + ' vs column ' + L);
       if (w < 600 && res.edges.hero && colL.length && Math.abs(res.edges.hero[0] - L) > 1) edgeIssues.push('EDGE hero ' + res.edges.hero[0] + ' vs column ' + L);
-      // the title sits 20px inside the band, on the same line as the text inside the cards below
-      if (res.edges.heroText && res.edges.hero && colL.length && Math.abs(res.edges.heroText[0] - res.edges.hero[0] - 20) > 1) edgeIssues.push('EDGE heroText ' + res.edges.heroText[0] + ' vs band ' + res.edges.hero[0] + ' + 20');
+      // the page title starts on the same left edge as the cards below it
+      if (res.edges.heroText && res.edges.hero && colL.length && Math.abs(res.edges.heroText[0] - L) > 1) edgeIssues.push('EDGE title ' + res.edges.heroText[0] + ' vs column ' + L);
       out.push({ w, r, issues: [...res.issues, ...edgeIssues, ...errs.map((e) => 'JS-ERROR ' + e)], bad: res.bad });
       if (process.env.SHOTS) await p.screenshot({ path: `/tmp/audit/${w}_${r.replace(/[^a-z0-9]+/gi, '_')}.jpg`, type: 'jpeg', quality: 55, fullPage: true });
       await p.close();

@@ -55,6 +55,13 @@
 - Search engines and AI assistants: the public build writes a page per section and per visa country (`/visa/turkey/` etc.)
   with its own title, description, share preview and structured data, plus sitemap.xml, robots.txt and llms.txt.
   `js/boot.js` opens the matching screen from the page's `data-route`.
+- Look (Dec 2026, the final "STORE STYLE" layer of `app/css/styles.css`, written after comparing with apple.com/shop): the page is light grey (#F5F5F7)
+  and every card is plain white with 18px corners, no outline and no drop shadow (only floating bars and hover keep a shadow). The page title is large navy text
+  directly on the page (56px desktop, 44px tablet, 34px phone) on the same left edge as the cards; there is no navy band and cards do not overlap the title.
+  Section headings are a bold phrase plus a quiet grey one inside the h2 (`<span class="h2-more">`), e.g. "More for Your Trip. Add what you need.".
+  One flat coral button per block; other buttons, tabs and filters are quiet (white on the page, grey inside a card; the selected one is navy).
+  Fields inside cards are soft grey boxes without outlines. Sections are 56px apart (40px on phones). Logo, navy, coral and Inter are unchanged.
+  Where older notes below mention the navy title band, "edges drawn by light" or card overlap, this layer replaces them. Add new styles after it.
 - Design: the last layers of `app/css/styles.css` ("COLOUR FINISH" and "EDGES") set the look: logo navy #0A2342 and coral #E5472A, The final layer, "READABILITY AND ALIGNMENT", sets the type and the grid: Inter everywhere (Google Fonts), 16px reading text,
   supporting text `--ink-2` #44546C, lines capped at about 75 characters; the logo, menu, title band, cards and footer share one left and
   right edge at every width (16px on phones, 24px on tablets, the 1040px column on desktops); in search forms every field is one box with
@@ -66,7 +73,7 @@
   1. Build the public site, serve `dist-site` on port 8911, and run `scripts/checks/layout.js`, `contrast.js`, `type.js`, `fit.js`, `modes.js` and `align.js`. All must come back clean (`align.js` lists where text starts inside each kind of box: read it for stray values).
   2. Look at close-up screenshots (not thumbnails) of every block you touched and its neighbours at 360, 390, 820, 1100 and 1440px wide:
      the header, the title band, the search form, each card type and the footer.
-     Text against boxes: the page title sits 20px inside the navy band, on the same line as the text and fields of the card below; every card has a 20px
+     Text against boxes: the page title starts on the same left edge as the cards below it; every card has a 20px
      inside edge; a heading never touches the card or field below it; right-hand values (prices, arrival times) share one right edge.
      On desktop, detail pages (a visa, the visa form, a role, a partner category) use the whole 1040px column in two columns, not a narrow centred one.
   3. In each block compare neighbours: same left edge, same height in a row, same label position, same corner shape, text sizes in
