@@ -126,8 +126,8 @@ export async function detail(view, { id }) {
     </div>${p.description ? `<p class="visa-desc">${esc(p.description)}</p>` : ''}</div>
 
     ${p.universities?.length ? `<div class="card docs-card">
-      <div class="docs-head"><div><h3>Eligible Universities</h3><p class="muted small">A shortlist of institutions we have researched where this qualification is accepted. Each Total Program Cost already includes tuition, government and mandatory campus charges, and our service fee.</p></div></div>
-      <ol class="doc-list">${[...p.universities].sort((a, b) => a.totalCost - b.totalCost).map((u) => `<li class="uni-row">${uniMark(u.name)}<div class="uni-info"><strong>${esc(u.name)}</strong><small>${esc(u.program)}</small></div><div class="uni-cost"><small>Total Program Cost</small><strong>${money(u.totalCost, p.currency)}</strong></div></li>`).join('')}</ol>
+      <div class="docs-head"><div><h3>Eligible Universities</h3><p class="muted small">A shortlist of institutions we have researched where this qualification is accepted. Select one to see its own document checklist, then apply. Each Total Program Cost already includes tuition, government and mandatory campus charges, and our service fee.</p></div></div>
+      <div class="uni-grid">${[...p.universities].sort((a, b) => a.totalCost - b.totalCost).map((u) => `<a class="uni-card" href="#/visa/${p.id}/university/${encodeURIComponent(u.name)}">${uniMark(u.name)}<strong>${esc(u.name)}</strong><small>${esc(u.program)}</small><div class="uni-cost"><small>Total Program Cost</small><strong>${money(u.totalCost, p.currency)}</strong></div></a>`).join('')}</div>
     </div>` : ''}
 
     <div class="card docs-card">
@@ -149,14 +149,54 @@ export async function detail(view, { id }) {
   $('#print-list', view).onclick = () => window.print();
 }
 
-export async function apply(view, { id }) {
+export async function universityDetail(view, { id, u }) {
+  view.innerHTML = `<div class="page narrow">${loading()}</div>`;
+  const { product: p, generalNotes = [] } = await api(`/api/visa/products/${encodeURIComponent(id)}`);
+  const uni = p.universities?.find((x) => x.name === u);
+  if (!uni) { view.innerHTML = `<div class="page">${errorBox('That university is no longer listed for this country.')}<a class="btn btn-ghost" href="#/visa/${p.id}">Back to ${esc(p.country)}</a></div>`; return; }
+  const must = p.requirements.filter((r) => r.required);
+  const extra = p.requirements.filter((r) => !r.required);
+  view.innerHTML = `<div class="page narrow visa-detail">
+    ${crumbs([['Visa', '#/visa'], [`${p.country} · ${p.visaType}`, `#/visa/${p.id}`], [uni.name]])}
+    <div class="results-head"><a href="#/visa/${p.id}" class="back" aria-label="Back">‹</a><div><h2>${esc(uni.name)}</h2><small>${esc(uni.program)} · ${esc(p.country)}</small></div></div>
+    ${progress('visa', 1)}
+    <div class="card"><div class="uni-card-head">${uniMark(uni.name)}<div><strong>${esc(uni.name)}</strong><small>${esc(uni.program)}</small></div></div><div class="facts">
+      <div><small>Total Program Cost</small><strong>${money(uni.totalCost, p.currency)}</strong></div>
+      <div><small>Processing Time</small><strong>${esc(p.processingDays || '—')}</strong></div>
+      <div><small>Permitted Stay</small><strong>${esc(p.stay || '—')}</strong></div>
+      <div><small>Validity</small><strong>${esc(p.validity || '—')}</strong></div>
+    </div></div>
+
+    <div class="card docs-card">
+      <div class="docs-head"><div><h3>Required Documents</h3><p class="muted small">Please arrange the following documents before beginning your application to ${esc(uni.name)}. Each item lists exactly what is required.</p></div>
+        <button class="btn btn-ghost btn-sm no-print" id="print-list" type="button">${icon('doc', 'sm')} Print Checklist</button></div>
+      <h4 class="doc-group">Mandatory Documents <small>(${must.length})</small></h4>
+      <ol class="doc-list">${must.map((r, i) => docItem(r, i + 1)).join('')}</ol>
+      ${extra.length ? `<h4 class="doc-group">Additional Documents, If Applicable <small>(${extra.length})</small></h4>
+      <p class="muted small">Required only in the circumstances described, or recommended to strengthen the application.</p>
+      <ol class="doc-list">${extra.map((r, i) => docItem(r, must.length + i + 1)).join('')}</ol>` : ''}
+    </div>
+
+    ${p.notes?.length ? `<div class="card"><h4>Important Information</h4><ul class="checklist compact">${p.notes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+    ${generalNotes.length ? `<div class="card"><h4>General Requirements for All Visas</h4><ul class="checklist compact">${generalNotes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      <p class="muted small">To verify passport, visa and health requirements for your journey, please also refer to <a href="#/requirements">Travel Requirements</a>.</p></div>` : ''}
+
+    <div class="paybar"><div><small>Total Program Cost</small><strong>${money(uni.totalCost, p.currency)}</strong></div><a class="btn btn-primary btn-lg" href="#/visa/${p.id}/apply?u=${encodeURIComponent(uni.name)}">Apply to ${esc(uni.name)}</a></div>
+  </div>`;
+  $('#print-list', view).onclick = () => window.print();
+}
+
+export async function apply(view, { id }, q) {
   if (!state.user) return needLogin();
   const { product: p } = await api(`/api/visa/products/${encodeURIComponent(id)}`);
   const u = state.user;
+  const uniName = q?.get('u') || '';
+  const chosenUni = uniName ? p.universities?.find((x) => x.name === uniName) : null;
   view.innerHTML = `<div class="page narrow">
     ${crumbs([['Visa', '#/visa'], [`${p.country} · ${p.visaType}`, `#/visa/${p.id}`], ['Application Form']])}
     <div class="results-head"><a href="#/visa/${p.id}" class="back" aria-label="Back">‹</a><div><h2>Visa Application · ${esc(p.country)}</h2><small>${esc(p.visaType)}</small></div></div>
     ${progress('visa', 2)}
+    ${chosenUni ? `<div class="card uni-chosen">${uniMark(chosenUni.name)}<div><small>Applying to</small><strong>${esc(chosenUni.name)}</strong><small>${esc(chosenUni.program)} · Total Program Cost ${money(chosenUni.totalCost, p.currency)}</small></div></div>` : ''}
     <form id="vform" novalidate>
       <fieldset class="card"><legend>Applicant Details (as per passport)</legend>
         <label class="field"><small>Full Name</small><input name="fullName" value="${esc(u.name)}" required></label>
@@ -193,6 +233,7 @@ export async function apply(view, { id }) {
           productId: p.id,
           applicant: { fullName: f.fullName, gender: f.gender, birthDate: f.birthDate, nationality: f.nationality, occupation: f.occupation, passportNumber: f.passportNumber, passportExpiry: f.passportExpiry, email: f.email, phone: f.phone, city: f.city },
           travel: { travelDate: f.travelDate, purpose: f.purpose, notes: f.notes },
+          university: chosenUni?.name,
         } });
         toast('Application created. Please upload the required documents.', 'success');
         go(`/visa-app/${application.ref}`, { replace: true });
@@ -248,6 +289,7 @@ export async function application(view, { ref }) {
         <p class="muted small">Accepted formats: PDF, JPG, PNG (maximum 8 MB). Files uploaded: ${customerDocs.length}.</p>
       </div>
       <div class="card"><h4>Applicant Details</h4>
+        ${a.university ? `<div class="kv"><span>University</span><span>${esc(a.university.name)} · ${esc(a.university.program)}</span></div>` : ''}
         <div class="kv"><span>Name</span><span>${esc(a.applicant.fullName)}</span></div>
         <div class="kv"><span>Passport</span><span>${esc(a.applicant.passportNumber)} · exp ${date(a.applicant.passportExpiry, { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
         <div class="kv"><span>Date of Travel</span><span>${date(a.travel.travelDate)}</span></div>

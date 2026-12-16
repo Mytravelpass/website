@@ -55,6 +55,7 @@ const routes = [
   ['/help', help.page, 'help'],
   ['/visa', visa.list, 'visa'],
   ['/visa/:id', visa.detail, 'visa'],
+  ['/visa/:id/university/:u', visa.universityDetail, 'visa'],
   ['/visa/:id/apply', visa.apply, 'visa'],
   ['/visa-app/:ref', visa.application, 'visa'],
   ['/trips', trips.list, 'trips'],

@@ -21,7 +21,7 @@ function appView(a, { withDetail = false } = {}) {
   const p = one('SELECT * FROM visa_products WHERE id = ?', a.product_id);
   const v = {
     ref: a.ref, status: a.status, amount: a.amount, currency: a.currency,
-    product: p ? productView(p) : null, applicant: parse(a.applicant, {}), travel: parse(a.travel, {}),
+    product: p ? productView(p) : null, applicant: parse(a.applicant, {}), travel: parse(a.travel, {}), university: parse(a.university, null),
     createdAt: a.created_at, updatedAt: a.updated_at,
     packageRef: a.package_id ? one('SELECT ref FROM package_bookings WHERE id = ?', a.package_id)?.ref || null : null,
   };
@@ -78,9 +78,13 @@ module.exports = (r) => {
       purpose: str(t.purpose, 'Purpose of travel', { max: 60 }),
       notes: str(t.notes, 'Notes', { required: false, max: 1000 }),
     };
+    // The chosen university, if any, is looked up server-side from the product's own shortlist rather
+    // than trusted from the client, so a submitted name/program/cost can never be tampered with.
+    const universities = parse(p.universities, []);
+    const university = ctx.body.university ? universities.find((x) => x.name === ctx.body.university) || null : null;
     const ref = makeRef('TPV');
-    run('INSERT INTO visa_applications(ref, user_id, product_id, status, applicant, travel, amount, currency) VALUES(?,?,?,?,?,?,?,?)',
-      ref, ctx.user.id, p.id, 'awaiting_payment', json(applicant), json(travel), p.fee, p.currency);
+    run('INSERT INTO visa_applications(ref, user_id, product_id, status, applicant, travel, university, amount, currency) VALUES(?,?,?,?,?,?,?,?,?)',
+      ref, ctx.user.id, p.id, 'awaiting_payment', json(applicant), json(travel), university ? json(university) : null, p.fee, p.currency);
     const created = appView(one('SELECT * FROM visa_applications WHERE ref = ?', ref), { withDetail: true });
     emit('visa.created', { ref, product: created.product, applicant: created.applicant, travel: created.travel, amount: created.amount, currency: created.currency });
     return { application: created };
