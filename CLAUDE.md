@@ -120,3 +120,10 @@
   5. After publishing, open the live page and confirm the same things there, at desktop width and at phone width.
   6. Report what was checked and what was not.
 
+
+- Home page, Apple-style (16 Dec 2026, "APPLE-STYLE HOME" layer at the END of styles.css; it replaces the home-page section list above): centred hero title (80px) and
+  search box, then full-width panels (`.ap-band`, one headline, one line, `.pill` buttons, one big country photograph): Hotels, Make Your Tour, Visa (Popular Visas grid),
+  Immigration, Insurance, Transfers; then "More to book." text links (`.ap-more`), "Why My Travel Pass." (`.why-grid`, flat text, no boxes) and "Ways to pay.".
+  One solid coral `.pill-main` per panel, other buttons `.pill-alt`. Panels alternate white and a hint of the section colour. Square corners stay. The 12 small tiles,
+  the highlight cards and the four tiles under the search box were removed on purpose: do not bring back boxes of small text. `index.html` preloads every JS module
+  (`modulepreload`) for a faster first paint: add new modules there.
