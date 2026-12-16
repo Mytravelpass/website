@@ -3062,3 +3062,5 @@ main, main:has(> .hero) { background: linear-gradient(180deg, var(--tone) 0px, r
 /* The filter row that stays in view is clear glass, so it never shows as a white strip on the tint */
 .chips.sticky-chips { background: transparent !important; -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%); }
 form.card.search-card, .card.search-card, div.card.search-card { background-color: #FFFFFF !important; }
+/* The loading spinner is a circle, so it stays round */
+.spinner:not(#_):not(#_) { border-radius: 50% !important; }
