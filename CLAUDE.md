@@ -66,6 +66,10 @@
   and `--tone-deep` (page title) on `body` from the open menu item (`body:has(.subnav a.active[data-sub=...])`). The tint washes down behind the page title and
   fades into the grey page; home-page tile icons use the same colours (`.service[href=...]`). Flights blue, Visa green, Hotels peach, Immigration violet, Tours amber,
   Insurance teal, Transfers indigo, Excursions coral, eSIM lime, Cruises aqua, Rail rose, Buses green. A new section needs its three values and its tile colour.
+  The colour runs down the whole page ("FULL COLOUR" layer): `html` carries `--tone-page` (the tint at 72%) as the page background, `main` adds the full tint behind the
+  title, the footer sits on the same tint, and `--tone-soft` fills fields and quiet boxes inside white cards. Headings, the selected filter, step numbers and country
+  codes use `--tone-deep`. On the home page two sections are full-width colour bands (`.band.band-visa` green, `.band.band-pay` peach). The automatic contrast check
+  cannot read gradients, so when a tint or a text colour changes, work out the contrast against the full `--tone` by hand (small grey text must stay at 4.5:1 or more).
   The home page shows "Popular Visas" photo cards (`.pv-grid`, filled from `/api/visa/products` with `countryPicture`). Buttons stay coral; body text stays navy.
 - Design: the last layers of `app/css/styles.css` ("COLOUR FINISH" and "EDGES") set the look: logo navy #0A2342 and coral #E5472A, The final layer, "READABILITY AND ALIGNMENT", sets the type and the grid: Inter everywhere (Google Fonts), 16px reading text,
   supporting text `--ink-2` #44546C, lines capped at about 75 characters; the logo, menu, title band, cards and footer share one left and

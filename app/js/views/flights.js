@@ -107,7 +107,7 @@ export async function home(view, _p, q) {
       </div>
     </section>
 
-    <section class="section" id="home-dest" aria-labelledby="dest-head" hidden>
+    <section class="section band band-visa" id="home-dest" aria-labelledby="dest-head" hidden>
       <div class="section-head"><h2 id="dest-head">Popular Visas. <span class="h2-more">Documents, fees and timings.</span></h2><a class="link small" href="#/visa">See all</a></div>
       <div class="pv-grid" id="pv-grid"></div>
     </section>
@@ -144,7 +144,7 @@ export async function home(view, _p, q) {
       <div><span class="fi">${icon('doc')}</span><h4>Clear Fare Rules</h4><p>Baggage, change and refund conditions are shown with every fare before you book.</p></div>
     </section>
 
-    <section class="section pay-mc" aria-labelledby="pay-mc-title">
+    <section class="section pay-mc band band-pay" aria-labelledby="pay-mc-title">
       <div class="section-head"><h2 id="pay-mc-title">Ways to Pay. <span class="h2-more">Any card, or bank transfer.</span></h2>${state.config?.enquiryMode ? '<span class="pill-soon">Opening with online booking</span>' : ''}</div>
       <div class="pay-ways"><span>Visa</span><span>Mastercard</span><span>Debit cards</span><span>Credit cards</span><span>Bank transfer</span></div>
       <div class="pay-mc-grid">
