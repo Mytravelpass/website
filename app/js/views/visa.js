@@ -48,7 +48,7 @@ export async function list(view, _p, q) {
 
 // Country names for the Immigration subsection's catalogue, which is keyed by ISO code only
 // (world.js has the full list server-side; this is the small subset of destinations we currently cover).
-const IMMI_COUNTRY = { PT: 'Portugal', GR: 'Greece', ES: 'Spain', AE: 'United Arab Emirates', TR: 'Turkey', MT: 'Malta', DM: 'Dominica', AG: 'Antigua and Barbuda', GD: 'Grenada', LC: 'Saint Lucia', KN: 'St Kitts and Nevis', US: 'United States', CA: 'Canada', GB: 'United Kingdom', DE: 'Germany', AU: 'Australia', NZ: 'New Zealand' };
+const IMMI_COUNTRY = { PT: 'Portugal', GR: 'Greece', ES: 'Spain', AE: 'United Arab Emirates', TR: 'Turkey', MT: 'Malta', DM: 'Dominica', AG: 'Antigua and Barbuda', GD: 'Grenada', LC: 'Saint Lucia', KN: 'St Kitts and Nevis', US: 'United States', CA: 'Canada', GB: 'United Kingdom', DE: 'Germany', AU: 'Australia', NZ: 'New Zealand', SA: 'Saudi Arabia', QA: 'Qatar', BH: 'Bahrain', IT: 'Italy', CY: 'Cyprus', HU: 'Hungary', TH: 'Thailand', MY: 'Malaysia', PH: 'Philippines', ID: 'Indonesia' };
 const flagOf = (code) => [...code.toUpperCase()].map((c) => String.fromCodePoint(127397 + c.charCodeAt(0))).join('');
 
 let immiCache = null;
