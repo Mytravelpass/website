@@ -149,6 +149,18 @@ function seed() {
     });
     setSetting('visaCatalogueVersion', 8);
   }
+  // One-time upgrade (version 9): adds named scholarships to each university already listed for Canada, the
+  // USA, the UK, Australia and Ireland. Only refreshes the universities JSON (and external_costs, which did
+  // not change here) - fee is left untouched so a manual Admin edit to our own processing fee is preserved.
+  if ((getSetting('visaCatalogueVersion', 1) || 1) < 9) {
+    for (const v of VISA_CATALOGUE) {
+      if (!v.universities) continue;
+      const p = all('SELECT id FROM visa_products WHERE country_code = ? AND visa_type = ?', v.code, v.type)[0];
+      if (!p) continue;
+      run('UPDATE visa_products SET universities = ?, external_costs = ? WHERE id = ?', json(v.universities), json(v.externalCosts), p.id);
+    }
+    setSetting('visaCatalogueVersion', 9);
+  }
   if (!getSetting('tourCatalogueVersion')) { seedTours(); setSetting('tourCatalogueVersion', 1); }
   if (!getSetting('packageCharge')) setSetting('packageCharge', { percent: 0, fixed: 0 });
   if (!getSetting('markup')) setSetting('markup', { percent: 0, fixed: 0 });

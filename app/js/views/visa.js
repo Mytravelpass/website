@@ -127,7 +127,7 @@ export async function detail(view, { id }) {
 
     ${p.universities?.length ? `<div class="card docs-card">
       <div class="docs-head"><div><h3>Eligible Universities</h3><p class="muted small">A shortlist of institutions we have researched where this qualification is accepted. Select one to see its estimated costs and document checklist, then apply. Tuition is this school's own estimate, paid by you directly - it is never collected by us.</p></div></div>
-      <div class="uni-grid">${[...p.universities].sort((a, b) => a.tuition - b.tuition).map((u) => `<a class="uni-card" href="#/visa/${p.id}/university/${encodeURIComponent(u.name)}">${uniMark(u.name)}<strong>${esc(u.name)}</strong><small>${esc(u.program)}</small><div class="uni-cost"><small>Tuition (est.)</small><strong>${money(u.tuition, p.currency)}</strong></div></a>`).join('')}</div>
+      <div class="uni-grid">${[...p.universities].sort((a, b) => a.tuition - b.tuition).map((u) => `<a class="uni-card" href="#/visa/${p.id}/university/${encodeURIComponent(u.name)}">${uniMark(u.name)}<strong>${esc(u.name)}</strong><small>${esc(u.program)}</small><div class="uni-cost"><small>Tuition (est.)</small><strong>${money(u.tuition, p.currency)}</strong></div>${u.scholarships?.length ? `<small class="muted">${u.scholarships.length > 1 ? `${u.scholarships.length} scholarships available` : 'Scholarship available'}</small>` : ''}</a>`).join('')}</div>
     </div>` : ''}
 
     <div class="card docs-card">
@@ -172,6 +172,8 @@ export async function universityDetail(view, { id, u }) {
         <p class="muted small">These are estimates for budgeting only, paid directly by you to the institution, government and airline as each becomes due - never to us. When you're ready to book, you can <a href="#/">search flights to ${esc(p.country)}</a> with us too.</p>
       </div>`;
     })()}
+
+    ${uni.scholarships?.length ? `<div class="card"><h4>Scholarships You Can Apply For <small class="muted">(not guaranteed, and not collected or paid by us - you apply directly to the university)</small></h4><ul class="checklist compact">${uni.scholarships.map((s) => `<li><strong>${esc(s.name)}</strong> - ${esc(s.benefit)}. ${esc(s.eligibility)}</li>`).join('')}</ul></div>` : ''}
 
     <div class="card docs-card">
       <div class="docs-head"><div><h3>Required Documents</h3><p class="muted small">Please arrange the following documents before beginning your application to ${esc(uni.name)}. Each item lists exactly what is required.</p></div>
