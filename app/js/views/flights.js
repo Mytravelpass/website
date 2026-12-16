@@ -158,11 +158,9 @@ export async function home(view, _p, q) {
     <section class="section pay-mc" aria-labelledby="pay-mc-title">
       <div class="section-head"><h2 id="pay-mc-title">Ways to Pay. <span class="h2-more">Any card, or bank transfer.</span></h2>${state.config?.enquiryMode ? '<span class="pill-soon">Opening with online booking</span>' : ''}</div>
       <div class="pay-ways"><span>Visa</span><span>Mastercard</span><span>Debit cards</span><span>Credit cards</span><span>Bank transfer</span></div>
-      <div class="pay-mc-grid">
-        <div><span class="fi">${icon('card')}</span><h4>Full Price Up Front</h4><p>Every total includes taxes and charges and is shown before you book. Nothing is added at payment.</p></div>
-        <div><span class="fi">${icon('lock')}</span><h4>Secure Payment Page</h4><p>Card details are entered on the bank's secure page and confirmed by your bank. We never see or store your card number.</p></div>
+      <div class="pay-mc-grid pay-two">
         <div><span class="fi">${icon('clock')}</span><h4>Prices Locked In</h4><p>Once paid, everything is booked at the prices shown straight away, so they cannot rise afterwards.</p></div>
-        <div><span class="fi">${icon('shield')}</span><h4>A Registered Company</h4><p>My Travel Pass (SMC-Private) Limited is registered with the SECP. Answers to common questions are in our <a href="#/help">Help Centre</a>.</p></div>
+        <div><span class="fi">${icon('card')}</span><h4>Full Price Up Front</h4><p>Every total includes taxes and charges and is shown before you book. Nothing is added at payment.</p></div>
       </div>
     </section>
   </div>`;
