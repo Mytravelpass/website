@@ -2603,11 +2603,12 @@ figure.visa-img.is-photo { aspect-ratio: auto; min-height: 150px; }
   .ifact dt { font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; }
 }
 
-/* ===== Navigation row: sits exactly on the page column (same left and right edges as the logo, the hero text and the cards) ===== */
+/* ===== Navigation row: starts on the page column's left edge (same edge as the logo, the hero text and the cards) ===== */
 @media (min-width: 761px) {
-  .subnav-inner { gap: 4px; justify-content: space-between; overflow-x: auto; }
-  .subnav a { padding-left: 0; padding-right: 0; font-size: clamp(11.5px, 1.1vw, 13px); letter-spacing: -.005em; }
+  .subnav-inner { gap: 28px; justify-content: flex-start; }
+  .subnav a { padding-left: 0; padding-right: 0; font-size: 13.5px; }
 }
+@media (min-width: 761px) and (max-width: 1000px) { .subnav-inner { gap: 18px; } .subnav a { font-size: 13px; } }
 /* the cards share that column too (they were 4px wider on each side) */
 @media (min-width: 1101px) { .page { padding-left: 20px; padding-right: 20px; } }
 
@@ -2619,4 +2620,11 @@ figure.visa-img.is-photo { aspect-ratio: auto; min-height: 150px; }
   .site-footer { padding-left: 16px !important; padding-right: 16px !important; }
   .footer-inner { padding-left: 0 !important; padding-right: 0 !important; }
   .page { padding-left: 16px; padding-right: 16px; }
+}
+/* ticket cards on phones: the operator gets its own line so the total and the Book button never collide */
+@media (max-width: 560px) {
+  .plan-foot { flex-wrap: wrap; row-gap: 8px; }
+  .plan-foot > small:first-child { flex: 0 0 100%; }
+  .plan-foot .plan-total { margin-left: 0; margin-right: auto; text-align: left; white-space: normal; }
+  .plan-foot .btn { flex: none; }
 }
