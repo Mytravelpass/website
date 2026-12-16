@@ -161,6 +161,24 @@ function seed() {
     }
     setSetting('visaCatalogueVersion', 9);
   }
+  // One-time upgrade (version 10): adds Portugal and Cyprus as new student-visa listings (neither existed
+  // before), same insert-if-new pattern as version 8, and backfills the flag emoji for any existing
+  // student-visa row that was seeded with a blank flag (Schengen countries like Germany weren't in HAND_FLAGS
+  // until now) - only when the stored flag is still blank, so a manual Admin edit is preserved.
+  if ((getSetting('visaCatalogueVersion', 1) || 1) < 10) {
+    VISA_CATALOGUE.forEach((v, i) => {
+      if (!v.universities) return;
+      const existing = all('SELECT id, flag FROM visa_products WHERE country_code = ? AND visa_type = ?', v.code, v.type)[0];
+      if (!existing) {
+        run(`INSERT INTO visa_products(country, country_code, flag, visa_type, processing_days, validity, stay, fee, universities, external_costs, currency, requirements, notes, description, sort)
+             VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, v.country, v.code, FLAGS[v.code] || '', v.type, v.processing, v.validity, v.stay, v.fee,
+        json(v.universities), json(v.externalCosts), config.currency, json(v.requirements), json(v.notes), v.description, 900 + i);
+      } else if (!existing.flag && FLAGS[v.code]) {
+        run('UPDATE visa_products SET flag = ? WHERE id = ?', FLAGS[v.code], existing.id);
+      }
+    });
+    setSetting('visaCatalogueVersion', 10);
+  }
   if (!getSetting('tourCatalogueVersion')) { seedTours(); setSetting('tourCatalogueVersion', 1); }
   if (!getSetting('packageCharge')) setSetting('packageCharge', { percent: 0, fixed: 0 });
   if (!getSetting('markup')) setSetting('markup', { percent: 0, fixed: 0 });

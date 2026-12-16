@@ -874,13 +874,121 @@ const STUDENT_CATALOGUE = [
       'The universities listed above are a shortlist of affordable, eligible institutions we have researched that accept Intermediate/HSSC/FA/FSc directly, with no foundation year, at the grades they ask for - not every Irish institution that could be eligible (many require a foundation year or a partly completed Pakistani bachelor\'s degree for this qualification). Tuition, the visa fee, the IRP fee, health insurance and the flight are all estimates for budgeting only, not a quotation or fare from any institution, government body or airline - your actual cost may be higher once your chosen school finalises your offer and you book your flight. These are paid directly by you to the institution, the Irish immigration service and the airline; we never collect or hold this money. Our one-time processing fee is for preparing and submitting your file only.',
     ],
   },
+  {
+    country: 'Portugal', code: 'PT', category: 'student', type: 'National (D4) Student Visa – File Preparation', processing: 'Usually 4–8 weeks', validity: 'Up to 4 months, then a residence permit', stay: 'Length of the course', fee: 300000,
+    description: 'Preparation and review of a Portuguese National (D4) student visa application for a bachelor\'s programme under a Portuguese public university\'s International Student Statute, with biometrics at a visa application centre in Pakistan and a residence-permit application with AIMA after arrival.',
+    // Portugal's International Student Statute (Decree-Law 36/2014, as amended) accepts any qualification that
+    // gives its holder the right to apply to higher education in the country where it was issued - Pakistani
+    // Intermediate/HSSC/FA/FSc qualifies, since it is what Pakistani students use to enter Pakistani
+    // universities, with no extra year or foundation course required first (unlike Germany, Norway, Iceland,
+    // Japan or Malaysia, which were checked and did not meet this bar). "fee" above is our own one-time
+    // processing fee, flat regardless of institution. Tuition and the government/mandatory charges below are
+    // estimates only - paid by the applicant directly to the institution/Portuguese government/airline, never
+    // collected by us.
+    externalCosts: [
+      { label: 'National (D4) Visa Fee', amount: 32770 },
+      { label: 'AIMA Residence Permit Fee', amount: 47660 },
+      { label: 'Health/Travel Insurance (estimate, 1 year)', amount: 89370 },
+      { label: 'Flight to Portugal (estimate, one-way)', amount: 165000 },
+    ],
+    universities: [
+      { name: 'University of Évora', program: 'Bachelor\'s Degree in Management', tuition: 744750,
+        scholarships: [{ name: 'Évora International Student Merit Scholarship', benefit: 'A reduced tuition rate for international students', eligibility: 'Automatic for international-status students with an entry average of 15/20 or higher; ask the university for the current reduced fee.' }] },
+      { name: 'University of Porto (FEUP)', program: 'Bachelor of Engineering', tuition: 1787400, scholarships: [] },
+    ],
+    requirements: [
+      passport('at least the length of the intended stay', ['Copies of every page bearing a visa or stamp.']),
+      admission('Letter of Acceptance (International Student Statute)', [
+        'Letter confirming a place on a bachelor\'s programme under the university\'s International Student Statute special admission round.',
+        'Shows the course, its duration and the annual tuition fee for international students.',
+      ]),
+      funds([
+        'Evidence of funds covering tuition and living costs, linked to Portugal\'s minimum wage (about EUR 11,040 for twelve months in 2026), plus tuition.',
+        'Bank statements in your own name, or a sponsor\'s statements with a signed letter of support and proof of relationship.',
+      ]),
+      D('insurance', 'Travel/Health Insurance', [
+        'Valid travel insurance covering necessary medical expenses, including urgent medical assistance and repatriation, valid at least six (6) months from the appointment date.',
+      ]),
+      academics(['Your Intermediate/HSSC/FA/FSc certificate and mark sheets, attested by IBCC, showing it gives access to higher education in Pakistan.']),
+      english(['IELTS, TOEFL or another test report accepted by the institution and named on the letter of acceptance.']),
+      D('police', 'Police Clearance Certificate', [
+        'Issued less than ninety (90) days before submission, with a Hague Apostille.',
+      ]),
+      D('consent', 'Parental Consent (Applicants Under 18)', [
+        'Signed consent from both parents or legal guardians for the application, the travel and the living arrangements in Portugal.',
+      ], false),
+      D('translations', 'Translations of Documents Not in English or Portuguese', [
+        'Every document not in English or Portuguese must be accompanied by a full translation with the translator\'s confirmation, date, name, signature and contact details.',
+      ], false),
+    ],
+    notes: [
+      'Government charges are paid separately and directly: the National (D4) visa fee (EUR 110) and, after arrival, the AIMA residence-permit fee.',
+      'The D4 visa lets you travel to Portugal; you must then apply for the actual residence permit with AIMA, Portugal\'s immigration agency, before the visa expires.',
+      'The universities listed above are a shortlist of affordable public universities we have researched where Intermediate/HSSC/FA/FSc, on its own, is accepted for the International Student Statute admission round, with no extra year of study or foundation course required first - not every Portuguese university or faculty, which each set their own international tuition fees and entry grades independently. Tuition, the visa fee, the residence-permit fee, insurance and the flight are all estimates for budgeting only, not a quotation or fare from any institution, government body or airline - your actual cost may be higher once your chosen school finalises your offer and you book your flight. These are paid directly by you to the institution, the Portuguese government and the airline; we never collect or hold this money. Our one-time processing fee is for preparing and submitting your file only.',
+    ],
+  },
+  {
+    country: 'Cyprus', code: 'CY', category: 'student', type: 'Student Entry Permit & Residence Permit – File Preparation', processing: 'Usually 6–10 weeks', validity: 'Length of the course, renewed yearly', stay: 'Course plus a short period after', fee: 300000,
+    description: 'Preparation and review of a Cyprus student entry permit and the first temporary residence permit application, with biometrics at the Civil Registry and Migration Department after arrival.',
+    // A curated shortlist of affordable, eligible institutions in the Republic of Cyprus (an EU member state) -
+    // not Northern Cyprus, which is a different, unrecognised jurisdiction with its own separate travel and
+    // entry rules not covered here. University of Nicosia's own published admission requirements accept a
+    // "High School Leaving Certificate (Lower & Higher secondary with mark sheets)" - exactly what Pakistani
+    // Matric plus Intermediate/HSSC/FA/FSc provides - with no foundation year. "fee" above is our own one-time
+    // processing fee, flat regardless of institution. Tuition and the government/mandatory charges below are
+    // estimates only - paid by the applicant directly to the institution/Cypriot government/airline, never
+    // collected by us.
+    externalCosts: [
+      { label: 'Student Visa & University Processing Fees', amount: 62560 },
+      { label: 'Residence Permit Charge (paid after arrival)', amount: 41710 },
+      { label: 'Health & Accident Insurance (estimate, 1 year)', amount: 52130 },
+      { label: 'Flight to Cyprus (estimate, one-way)', amount: 145000 },
+    ],
+    universities: [
+      { name: 'University of Nicosia', program: 'Bachelor of Business Administration', tuition: 2019940, scholarships: [] },
+    ],
+    requirements: [
+      passport('at least the length of the intended stay', ['Copies of every page bearing a visa or stamp.']),
+      admission('Letter of Acceptance', [
+        'Letter of acceptance from the university showing the course, its duration and the annual tuition fee.',
+        'The university files the entry permit application with the Civil Registry and Migration Department on your behalf.',
+      ]),
+      funds([
+        'Evidence of funds covering tuition and living costs for the first year, shown as bank statements or a tuition fee payment receipt.',
+        'Bank statements in your own name, or a sponsor\'s statements with a signed letter of support and proof of relationship.',
+      ]),
+      D('insurance', 'Health Insurance', [
+        'Health insurance valid in Cyprus for the whole period of study, from a provider accepted by the university and the Migration Department.',
+      ]),
+      academics(['Your Matric and Intermediate/HSSC/FA/FSc certificates and mark sheets, attested by IBCC.']),
+      english(['IELTS, TOEFL or another test report accepted by the institution and named on the letter of acceptance.']),
+      photo('Two (2) recent passport-sized photographs for the entry permit and residence permit.'),
+      D('medical', 'Medical Examination (After Arrival)', [
+        'A medical examination in Cyprus is required for the residence permit; the university\'s international office will advise on arranging it.',
+      ]),
+      D('consent', 'Parental Consent (Applicants Under 18)', [
+        'Signed consent from both parents or legal guardians for the application, the travel and the living arrangements in Cyprus.',
+      ], false),
+      D('translations', 'Translations of Documents Not in English or Greek', [
+        'Every document not in English or Greek must be accompanied by a full translation with the translator\'s confirmation, date, name, signature and contact details.',
+      ], false),
+    ],
+    notes: [
+      'This listing is for the Republic of Cyprus (EU member) only, not Northern Cyprus, which is a separate, internationally unrecognised jurisdiction with its own distinct travel and visa procedures.',
+      'Government and university charges are paid separately and directly: the student visa and university processing fees, and the residence-permit charge paid in cash after arrival.',
+      'The entry permit lets you travel to Cyprus; you must then register and obtain the actual temporary residence permit from the Civil Registry and Migration Department, usually within a week of arrival.',
+      'The university listed above is one affordable, eligible institution we have researched where Intermediate/HSSC/FA/FSc is accepted directly, with no foundation year - not every university in Cyprus. Tuition, the visa and permit fees, insurance and the flight are all estimates for budgeting only, not a quotation or fare from any institution, government body or airline - your actual cost may be higher once your chosen school finalises your offer and you book your flight. These are paid directly by you to the institution, the Cypriot government and the airline; we never collect or hold this money. Our one-time processing fee is for preparing and submitting your file only.',
+    ],
+  },
 ];
 
 const VISA_CATALOGUE = [...HAND_CATALOGUE, ...GENERATED_CATALOGUE, ...STUDENT_CATALOGUE];
 
 // Flag emoji for every code in the catalogue: the hand-picked ones above, plus one computed from the
 // ISO code (regional indicator symbols) for every generated entry. 'EU' has no ISO flag, so it stays hardcoded.
-const HAND_FLAGS = { AE: '🇦🇪', SA: '🇸🇦', QA: '🇶🇦', AZ: '🇦🇿', TR: '🇹🇷', MY: '🇲🇾', TH: '🇹🇭', GB: '🇬🇧', EU: '🇪🇺', CA: '🇨🇦', US: '🇺🇸' };
+// DE and PT are Schengen countries covered by the generic Schengen visa product, so they're skipped by
+// GENERATED_CATALOGUE below and need their flag added by hand here for the student-visa listings that use them.
+const HAND_FLAGS = { AE: '🇦🇪', SA: '🇸🇦', QA: '🇶🇦', AZ: '🇦🇿', TR: '🇹🇷', MY: '🇲🇾', TH: '🇹🇭', GB: '🇬🇧', EU: '🇪🇺', CA: '🇨🇦', US: '🇺🇸', DE: '🇩🇪', PT: '🇵🇹' };
 const flagEmoji = (code) => [...code.toUpperCase()].map((c) => String.fromCodePoint(127397 + c.charCodeAt(0))).join('');
 const FLAGS = { ...HAND_FLAGS };
 GENERATED_CATALOGUE.forEach((v) => { FLAGS[v.code] = FLAGS[v.code] || flagEmoji(v.code); });
