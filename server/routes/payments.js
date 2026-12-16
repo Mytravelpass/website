@@ -87,10 +87,10 @@ function packagePaid(p) {
   }
 }
 
-// A student-visa application with a phase plan (see buildPhasePlan in routes/visa.js) is paid one phase at
-// a time: when a phase short of the last is paid, the application goes back to awaiting_payment for the
-// next phase's amount instead of moving to submitted. Only the final phase actually finalises it. Returns
-// true if it handled the application (so the caller skips its own generic status update), false otherwise.
+// Legacy/defensive only: the service fee is one-time again, so new applications never get a phase_plan.
+// Kept so any application created while phased payments were briefly live still finishes correctly - when a
+// phase short of the last is paid, it goes back to awaiting_payment for the next phase's amount instead of
+// moving to submitted. Returns true if it handled the application, false (the common case) otherwise.
 function visaPhasePaid(itemId, due) {
   const a = one('SELECT * FROM visa_applications WHERE id = ?', itemId);
   const plan = a && parse(a.phase_plan, null);

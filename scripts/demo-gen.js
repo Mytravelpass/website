@@ -52,7 +52,7 @@ function refreshData(text) {
   const { AIRPORTS } = require(path.join(SRV, 'lib/airports'));
   const VISAS = VISA_CATALOGUE.map((v, i) => ({
     id: i + 1, country: v.country, countryCode: v.code, flag: FLAGS[v.code] || '', visaType: v.type, processingDays: v.processing,
-    validity: v.validity, stay: v.stay, fee: v.fee, totalCost: v.totalCost || null, universities: v.universities || [], currency: 'PKR', requirements: v.requirements, notes: v.notes, description: v.description, active: true, sort: i,
+    validity: v.validity, stay: v.stay, fee: v.fee, universities: v.universities || [], externalCosts: v.externalCosts || [], currency: 'PKR', requirements: v.requirements, notes: v.notes, description: v.description, active: true, sort: i,
   }));
   const lines = text.split('\n');
   const set = (name, value) => {

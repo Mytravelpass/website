@@ -591,17 +591,23 @@ const STUDENT_CATALOGUE = [
     ],
   },
   {
-    country: 'United States', code: 'US', category: 'student', type: 'F-1 Student Visa – File Preparation', processing: 'Interview wait times vary', validity: 'As issued', stay: 'Duration of status', fee: 304040, totalCost: 3464940,
+    country: 'United States', code: 'US', category: 'student', type: 'F-1 Student Visa – File Preparation', processing: 'Interview wait times vary', validity: 'As issued', stay: 'Duration of status', fee: 300000,
     description: 'Preparation and review of a US F-1 student visa application: the DS-160 form, the SEVIS and visa fee receipts, the financial file, and preparation for the interview at the US Embassy in Islamabad or the Consulate General in Karachi.',
     // A curated shortlist of affordable, eligible institutions (not every US university - see the
-    // Important Information note below). totalCost = this school's own first-year tuition + the standard
-    // government/mandatory charges (SEVIS, visa fee, health insurance) + our service fee, combined into
-    // one figure; the service fee is never broken out separately.
+    // Important Information note below). "fee" above is our own one-time processing fee, flat regardless of
+    // institution. Tuition and the government/mandatory charges below are estimates only - paid by the
+    // applicant directly to the school/US government, never collected by us.
+    externalCosts: [
+      { label: 'SEVIS Fee', amount: 96740 },
+      { label: 'Visa (MRV) Fee', amount: 51134 },
+      { label: 'School Health Insurance (estimate)', amount: 414600 },
+      { label: 'Flight to the United States (estimate, one-way)', amount: 179660 },
+    ],
     universities: [
-      { name: 'Northwest Missouri State University', program: 'Bachelor of Computer Science', totalCost: 3464940 },
-      { name: 'Minot State University', program: 'Bachelor of Business Administration', totalCost: 3492340 },
-      { name: 'Metropolitan State University (Minnesota)', program: 'Bachelor of Information Systems', totalCost: 3906940 },
-      { name: 'South Dakota State University', program: 'Bachelor of Engineering', totalCost: 4183340 },
+      { name: 'Northwest Missouri State University', program: 'Bachelor of Computer Science', tuition: 2598160 },
+      { name: 'Minot State University', program: 'Bachelor of Business Administration', tuition: 2625800 },
+      { name: 'Metropolitan State University (Minnesota)', program: 'Bachelor of Information Systems', tuition: 3040400 },
+      { name: 'South Dakota State University', program: 'Bachelor of Engineering', tuition: 3316800 },
     ],
     requirements: [
       passport('six (6) months beyond the intended period of stay', ['Copies of every page bearing a visa or stamp.']),
@@ -635,25 +641,32 @@ const STUDENT_CATALOGUE = [
       'Government charges are paid separately and directly: the SEVIS I-901 fee (USD 350) and the visa application fee (USD 185). A separate Visa Integrity Fee of USD 250 was created by US law in 2025; confirm with the Embassy whether it is being collected when your visa is issued.',
       'An F-1 visa can be issued up to 365 days before the programme start date, but entry to the United States is allowed only within 30 days of it.',
       'Keep social media accounts listed on the DS-160 accurate; consular officers review them.',
-      'The universities listed above are a shortlist of affordable, eligible institutions we have researched, not every university in the United States that could be eligible. Each Total Program Cost figure is an estimate (that school\'s first-year tuition, SEVIS and visa fees, and school health insurance, combined with our service fee); it is not a quotation from any institution and your actual cost may be higher once your chosen school finalises your offer. It is paid in parts: tuition and government charges go directly to the school and the US government, not to us.',
+      'The universities listed above are a shortlist of affordable, eligible institutions we have researched, not every university in the United States that could be eligible. Tuition, SEVIS and visa fees, school health insurance and the flight are all estimates for budgeting only, not a quotation or fare from any institution or airline - your actual cost may be higher once your chosen school finalises your offer and you book your flight. These are paid directly by you to the school, the US government and the airline; we never collect or hold this money. Our one-time processing fee is for preparing and submitting your file only.',
     ],
   },
   {
-    country: 'Canada', code: 'CA', category: 'student', type: 'Study Permit – File Preparation', processing: 'Varies; see IRCC processing times', validity: 'Length of the programme plus 90 days', stay: 'Length of the programme', fee: 304040, totalCost: 3713040,
+    country: 'Canada', code: 'CA', category: 'student', type: 'Study Permit – File Preparation', processing: 'Varies; see IRCC processing times', validity: 'Length of the programme plus 90 days', stay: 'Length of the programme', fee: 300000,
     description: 'Preparation and review of a Canadian study permit application submitted online to IRCC, with biometrics at a visa application centre in Pakistan.',
     // A curated shortlist of affordable, eligible institutions (not every Canadian university - see the
-    // Important Information note below). totalCost = this school's own first-year tuition + the standard
-    // government/mandatory charges (study permit, biometrics, health insurance, campus fees) + our service
-    // fee, combined into one figure; the service fee is never broken out separately.
+    // Important Information note below). "fee" above is our own one-time processing fee, flat regardless of
+    // institution. Tuition and the government/mandatory charges below are estimates only - paid by the
+    // applicant directly to the institution/IRCC, never collected by us.
+    externalCosts: [
+      { label: 'Study Permit Fee (IRCC)', amount: 29851 },
+      { label: 'Biometrics Fee', amount: 16916 },
+      { label: 'Health Insurance (estimate)', amount: 119405 },
+      { label: 'Mandatory Campus Fees (estimate)', amount: 59702 },
+      { label: 'Flight to Canada (estimate, one-way)', amount: 193480 },
+    ],
     universities: [
-      { name: 'Vancouver Island University', program: 'Bachelor of Social Work', totalCost: 3713040 },
-      { name: 'Memorial University of Newfoundland', program: 'Bachelor of Commerce', totalCost: 4311740 },
-      { name: 'University of Northern British Columbia', program: 'Bachelor of Science', totalCost: 3913040 },
-      { name: 'Cape Breton University', program: 'Bachelor of Health Sciences (Public Health)', totalCost: 3954040 },
-      { name: 'University of Prince Edward Island', program: 'Bachelor of Arts', totalCost: 3847740 },
-      { name: 'Brandon University', program: 'Bachelor of Arts', totalCost: 4012940 },
-      { name: 'University of Winnipeg', program: 'Bachelor of Business Administration', totalCost: 4112840 },
-      { name: 'University of Manitoba', program: 'Bachelor of Science', totalCost: 4132940 },
+      { name: 'Vancouver Island University', program: 'Bachelor of Social Work', tuition: 3184128 },
+      { name: 'Memorial University of Newfoundland', program: 'Bachelor of Commerce', tuition: 3781152 },
+      { name: 'University of Northern British Columbia', program: 'Bachelor of Science', tuition: 3383136 },
+      { name: 'Cape Breton University', program: 'Bachelor of Health Sciences (Public Health)', tuition: 3422938 },
+      { name: 'University of Prince Edward Island', program: 'Bachelor of Arts', tuition: 3317463 },
+      { name: 'Brandon University', program: 'Bachelor of Arts', tuition: 3482640 },
+      { name: 'University of Winnipeg', program: 'Bachelor of Business Administration', tuition: 3582144 },
+      { name: 'University of Manitoba', program: 'Bachelor of Science', tuition: 3602045 },
     ],
     requirements: [
       passport('the whole of the intended stay', ['Copies of every page bearing a visa or stamp.']),
@@ -689,7 +702,7 @@ const STUDENT_CATALOGUE = [
       'Government charges are paid separately and directly to IRCC: the study permit fee (CAD 150) and the biometrics fee (CAD 85).',
       'Canada caps the number of study permit applications it accepts each year; apply as soon as the letter of acceptance and attestation letter are in hand.',
       'The study permit itself is issued at the border on arrival; the approval letter and visa are what you travel with.',
-      'The universities listed above are a shortlist of affordable, eligible institutions we have researched, not every Canadian university that could be eligible. Each Total Program Cost figure is an estimate (that institution\'s first-year tuition, the study permit and biometrics fees, health insurance and mandatory campus fees, combined with our service fee); it is not a quotation from any institution and your actual cost may be higher once your chosen school finalises your offer. It is paid in parts: tuition and government charges go directly to the institution and IRCC, not to us.',
+      'The universities listed above are a shortlist of affordable, eligible institutions we have researched, not every Canadian university that could be eligible. Tuition, the study permit and biometrics fees, health insurance, mandatory campus fees and the flight are all estimates for budgeting only, not a quotation or fare from any institution or airline - your actual cost may be higher once your chosen school finalises your offer and you book your flight. These are paid directly by you to the institution, IRCC and the airline; we never collect or hold this money. Our one-time processing fee is for preparing and submitting your file only.',
     ],
   },
   {

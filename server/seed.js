@@ -38,8 +38,8 @@ function seed() {
   }
   if (!one('SELECT id FROM visa_products LIMIT 1')) {
     VISA_CATALOGUE.forEach((v, i) => {
-      run(`INSERT INTO visa_products(country, country_code, flag, visa_type, processing_days, validity, stay, fee, total_cost, universities, currency, requirements, notes, description, sort)
-           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, v.country, v.code, FLAGS[v.code] || '', v.type, v.processing, v.validity, v.stay, v.fee, v.totalCost || null, v.universities ? json(v.universities) : null, config.currency,
+      run(`INSERT INTO visa_products(country, country_code, flag, visa_type, processing_days, validity, stay, fee, universities, external_costs, currency, requirements, notes, description, sort)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, v.country, v.code, FLAGS[v.code] || '', v.type, v.processing, v.validity, v.stay, v.fee, v.universities ? json(v.universities) : null, v.externalCosts ? json(v.externalCosts) : null, config.currency,
       json(v.requirements), json(v.notes), v.description, i);
     });
     setSetting('visaCatalogueVersion', 2);
@@ -103,6 +103,23 @@ function seed() {
         keepFee ? p.fee : v.fee, json(v.universities), keepTotal ? p.total_cost : v.totalCost, p.id);
     }
     setSetting('visaCatalogueVersion', 5);
+  }
+  // One-time upgrade (version 6): the service fee reverts to one flat one-time charge (PKR 300000 - no more
+  // phases, no more 10% increase); universities now carry their own tuition estimate instead of a blended
+  // total, and the standard government/mandatory charges (plus an estimated flight) move to their own
+  // external_costs field, since the student pays all of this directly and we never collect or hold it.
+  // Only overwrites a fee that still matches what version 5 set, so a value since edited by staff is kept.
+  if ((getSetting('visaCatalogueVersion', 1) || 1) < 6) {
+    const PRIOR_FEE = 304040;
+    for (const v of VISA_CATALOGUE) {
+      if (!v.universities) continue;
+      const p = all('SELECT * FROM visa_products WHERE country_code = ? AND visa_type = ?', v.code, v.type)[0];
+      if (!p) continue;
+      const keepFee = p.fee && p.fee !== PRIOR_FEE;
+      run('UPDATE visa_products SET fee = ?, universities = ?, external_costs = ? WHERE id = ?',
+        keepFee ? p.fee : v.fee, json(v.universities), json(v.externalCosts), p.id);
+    }
+    setSetting('visaCatalogueVersion', 6);
   }
   if (!getSetting('tourCatalogueVersion')) { seedTours(); setSetting('tourCatalogueVersion', 1); }
   if (!getSetting('packageCharge')) setSetting('packageCharge', { percent: 0, fixed: 0 });

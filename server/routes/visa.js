@@ -8,25 +8,12 @@ const { emit } = require('../lib/notify');
 const { GENERAL_NOTES } = require('../lib/visa-catalogue');
 const { IMMIGRATION_TYPES, IMMIGRATION_PROGRAMS } = require('../lib/immigration-catalogue');
 
-// Splits a total fee into three sequential payments (30% / 40% / 30%), rounded to whole currency units so
-// they always add up to exactly the total (the last phase absorbs any rounding remainder).
-function buildPhasePlan(total) {
-  const p1 = Math.round(total * 0.3);
-  const p2 = Math.round(total * 0.4);
-  const p3 = total - p1 - p2;
-  return [
-    { label: 'Application Fee', amount: p1 },
-    { label: 'Processing Fee', amount: p2 },
-    { label: 'Final Fee', amount: p3 },
-  ];
-}
-
 function productView(p) {
   return {
     id: p.id, country: p.country, countryCode: p.country_code, flag: p.flag, visaType: p.visa_type,
-    processingDays: p.processing_days, validity: p.validity, stay: p.stay, fee: p.fee, totalCost: p.total_cost, currency: p.currency,
+    processingDays: p.processing_days, validity: p.validity, stay: p.stay, fee: p.fee, currency: p.currency,
     requirements: parse(p.requirements, []), notes: parse(p.notes, []), description: p.description, active: !!p.active, sort: p.sort,
-    universities: parse(p.universities, []),
+    universities: parse(p.universities, []), externalCosts: parse(p.external_costs, []),
   };
 }
 
@@ -35,7 +22,6 @@ function appView(a, { withDetail = false } = {}) {
   const v = {
     ref: a.ref, status: a.status, amount: a.amount, currency: a.currency,
     product: p ? productView(p) : null, applicant: parse(a.applicant, {}), travel: parse(a.travel, {}), university: parse(a.university, null),
-    phase: a.phase || null, phasePlan: parse(a.phase_plan, null),
     createdAt: a.created_at, updatedAt: a.updated_at,
     packageRef: a.package_id ? one('SELECT ref FROM package_bookings WHERE id = ?', a.package_id)?.ref || null : null,
   };
@@ -96,15 +82,9 @@ module.exports = (r) => {
     // than trusted from the client, so a submitted name/program/cost can never be tampered with.
     const universities = parse(p.universities, []);
     const university = ctx.body.university ? universities.find((x) => x.name === ctx.body.university) || null : null;
-    // A university application is paid in three phases (an application fee to start the file, a processing
-    // fee once documents are in, and a final fee before submission) rather than one lump payment, so the
-    // customer sees their file move forward at each step. All three still add up to our own service fee
-    // only - never the student's tuition - split 30/40/30 and rounded so the parts always sum exactly.
-    const phasePlan = university ? buildPhasePlan(p.fee) : null;
     const ref = makeRef('TPV');
-    run('INSERT INTO visa_applications(ref, user_id, product_id, status, applicant, travel, university, phase, phase_plan, amount, currency) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
-      ref, ctx.user.id, p.id, 'awaiting_payment', json(applicant), json(travel), university ? json(university) : null,
-      phasePlan ? 1 : null, phasePlan ? json(phasePlan) : null, phasePlan ? phasePlan[0].amount : p.fee, p.currency);
+    run('INSERT INTO visa_applications(ref, user_id, product_id, status, applicant, travel, university, amount, currency) VALUES(?,?,?,?,?,?,?,?,?)',
+      ref, ctx.user.id, p.id, 'awaiting_payment', json(applicant), json(travel), university ? json(university) : null, p.fee, p.currency);
     const created = appView(one('SELECT * FROM visa_applications WHERE ref = ?', ref), { withDetail: true });
     emit('visa.created', { ref, product: created.product, applicant: created.applicant, travel: created.travel, amount: created.amount, currency: created.currency });
     return { application: created };

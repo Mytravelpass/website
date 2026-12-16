@@ -401,11 +401,12 @@ function addColumn(table, column, type) {
   if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
 }
 addColumn('visa_products', 'notes', 'TEXT');
-addColumn('visa_products', 'total_cost', 'INTEGER');                // student listings only: tuition + government charges + our fee, combined, shown as one figure
-addColumn('visa_products', 'universities', 'TEXT');                 // student listings only: JSON array of {name, program, totalCost}, a shortlist of eligible institutions
-addColumn('visa_applications', 'university', 'TEXT');                // student applications only: JSON {name, program, totalCost} of the university the applicant chose
-addColumn('visa_applications', 'phase', 'INTEGER');                  // which payment phase is currently due (1-based); null/1 for applications with no phase plan
-addColumn('visa_applications', 'phase_plan', 'TEXT');                // JSON array of {label, amount}, summing to the service fee, paid one at a time as the file progresses
+addColumn('visa_products', 'total_cost', 'INTEGER');                // legacy, unused: see 'universities' and 'external_costs' instead
+addColumn('visa_products', 'universities', 'TEXT');                 // student listings only: JSON array of {name, program, tuition}, a shortlist of eligible institutions - tuition is an estimate, paid by the applicant directly to the institution
+addColumn('visa_products', 'external_costs', 'TEXT');               // student listings only: JSON array of {label, amount} - government/mandatory charges (same across all universities for that country), estimates paid by the applicant directly, never collected by us
+addColumn('visa_applications', 'university', 'TEXT');                // student applications only: JSON {name, program, tuition} of the university the applicant chose
+addColumn('visa_applications', 'phase', 'INTEGER');                  // legacy, unused now that the service fee is one-time again: which payment phase was due (1-based)
+addColumn('visa_applications', 'phase_plan', 'TEXT');                // legacy, unused now that the service fee is one-time again: JSON array of {label, amount}
 addColumn('visa_applications', 'package_id', 'INTEGER');            // set when the visa is part of a tour package
 addColumn('users', 'email_verified', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('users', 'verify_code', 'TEXT');                          // current email-verification code, cleared once used

@@ -51,7 +51,7 @@ export async function list(view, _p, q) {
     items.forEach((p) => { (groups[p.country] = groups[p.country] || []).push(p); });
     $('#vlist', view).innerHTML = Object.keys(groups).length ? Object.entries(groups).map(([country, ps]) => `
       <div class="card visa-group">${countryPicture(ps[0].countryCode, country, { cls: 'visa-img' })}<div class="visa-body"><h3><span class="cc">${esc(ps[0].countryCode)}</span>${esc(country)}</h3>
-      ${ps.map((p) => `<a class="visa-row" href="#/visa/${p.id}"><div><strong>${esc(p.visaType)}</strong><small>${esc(p.processingDays || '')}${p.stay ? ' · ' + esc(p.stay) : ''}</small></div><div class="price">${p.totalCost ? `<small>Total Program Cost from</small>${money(p.totalCost, p.currency)}` : money(p.fee, p.currency)}<span class="chev">›</span></div></a>`).join('')}</div></div>`).join('')
+      ${ps.map((p) => `<a class="visa-row" href="#/visa/${p.id}"><div><strong>${esc(p.visaType)}</strong><small>${esc(p.processingDays || '')}${p.stay ? ' · ' + esc(p.stay) : ''}</small></div><div class="price">${money(p.fee, p.currency)}<span class="chev">›</span></div></a>`).join('')}</div></div>`).join('')
       : empty('No Matching Visa', 'Visa applications for more destinations are being added. Check the entry requirements for your passport under Travel Requirements.', '<a class="btn btn-ghost" href="#/requirements">Travel Requirements</a>');
   };
   const pre = q?.get('country') || '';
@@ -118,7 +118,7 @@ export async function detail(view, { id }) {
     ${countryPicture(p.countryCode, p.country, { cls: 'visa-banner' })}
     ${progress('visa', 1)}
     <div class="card"><div class="facts">
-      ${p.totalCost ? `<div><small>Total Program Cost from</small><strong>${money(p.totalCost, p.currency)}</strong></div>` : `
+      ${p.universities?.length ? `<div><small>Our One-Time Processing Fee</small><strong>${money(p.fee, p.currency)}</strong></div>` : `
       <div><small>Processing Time</small><strong>${esc(p.processingDays || '—')}</strong></div>
       <div><small>Permitted Stay</small><strong>${esc(p.stay || '—')}</strong></div>
       <div><small>Validity</small><strong>${esc(p.validity || '—')}</strong></div>
@@ -126,8 +126,8 @@ export async function detail(view, { id }) {
     </div>${p.description ? `<p class="visa-desc">${esc(p.description)}</p>` : ''}</div>
 
     ${p.universities?.length ? `<div class="card docs-card">
-      <div class="docs-head"><div><h3>Eligible Universities</h3><p class="muted small">A shortlist of institutions we have researched where this qualification is accepted. Select one to see its own document checklist, then apply. Each Total Program Cost already includes tuition, government and mandatory campus charges, and our service fee.</p></div></div>
-      <div class="uni-grid">${[...p.universities].sort((a, b) => a.totalCost - b.totalCost).map((u) => `<a class="uni-card" href="#/visa/${p.id}/university/${encodeURIComponent(u.name)}">${uniMark(u.name)}<strong>${esc(u.name)}</strong><small>${esc(u.program)}</small><div class="uni-cost"><small>Total Program Cost</small><strong>${money(u.totalCost, p.currency)}</strong></div></a>`).join('')}</div>
+      <div class="docs-head"><div><h3>Eligible Universities</h3><p class="muted small">A shortlist of institutions we have researched where this qualification is accepted. Select one to see its estimated costs and document checklist, then apply. Tuition is this school's own estimate, paid by you directly - it is never collected by us.</p></div></div>
+      <div class="uni-grid">${[...p.universities].sort((a, b) => a.tuition - b.tuition).map((u) => `<a class="uni-card" href="#/visa/${p.id}/university/${encodeURIComponent(u.name)}">${uniMark(u.name)}<strong>${esc(u.name)}</strong><small>${esc(u.program)}</small><div class="uni-cost"><small>Tuition (est.)</small><strong>${money(u.tuition, p.currency)}</strong></div></a>`).join('')}</div>
     </div>` : ''}
 
     <div class="card docs-card">
@@ -144,7 +144,7 @@ export async function detail(view, { id }) {
     ${generalNotes.length ? `<div class="card"><h4>General Requirements for All Visas</h4><ul class="checklist compact">${generalNotes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
       <p class="muted small">To verify passport, visa and health requirements for your journey, please also refer to <a href="#/requirements">Travel Requirements</a>.</p></div>` : ''}
 
-    <div class="paybar"><div><small>${p.totalCost ? 'Total Program Cost from' : 'Service Fee'}</small><strong>${money(p.totalCost || p.fee, p.currency)}</strong></div><a class="btn btn-primary btn-lg" href="#/visa/${p.id}/apply">Begin Application</a></div>
+    <div class="paybar"><div><small>${p.universities?.length ? 'Our One-Time Processing Fee' : 'Service Fee'}</small><strong>${money(p.fee, p.currency)}</strong></div><a class="btn btn-primary btn-lg" href="#/visa/${p.id}/apply">Begin Application</a></div>
   </div>`;
   $('#print-list', view).onclick = () => window.print();
 }
@@ -160,9 +160,18 @@ export async function universityDetail(view, { id, u }) {
     ${crumbs([['Visa', '#/visa'], [`${p.country} · ${p.visaType}`, `#/visa/${p.id}`], [uni.name]])}
     <div class="results-head"><a href="#/visa/${p.id}" class="back" aria-label="Back">‹</a><div><h2>${esc(uni.name)}</h2><small>${esc(uni.program)} · ${esc(p.country)}</small></div></div>
     ${progress('visa', 1)}
-    <div class="card"><div class="uni-card-head">${uniMark(uni.name)}<div><strong>${esc(uni.name)}</strong><small>${esc(uni.program)}</small></div></div><div class="facts">
-      <div><small>Total Program Cost</small><strong>${money(uni.totalCost, p.currency)}</strong></div>
-    </div></div>
+    <div class="card"><div class="uni-card-head">${uniMark(uni.name)}<div><strong>${esc(uni.name)}</strong><small>${esc(uni.program)}</small></div></div></div>
+
+    ${(() => {
+      const items = [{ label: `Tuition (${uni.program})`, amount: uni.tuition }, ...(p.externalCosts || [])];
+      const sum = items.reduce((s, x) => s + x.amount, 0);
+      return `<div class="card">
+        <h4>Estimated Costs You Pay Directly <small class="muted">(not collected by us)</small></h4>
+        <div class="kv-list">${items.map((x) => `<div class="kv"><span>${esc(x.label)}</span><span>${money(x.amount, p.currency)}</span></div>`).join('')}</div>
+        <div class="kv total"><span>Total Estimated Cost (paid by you)</span><span>${money(sum, p.currency)}</span></div>
+        <p class="muted small">These are estimates for budgeting only, paid directly by you to the institution, government and airline as each becomes due - never to us. When you're ready to book, you can <a href="#/">search flights to ${esc(p.country)}</a> with us too.</p>
+      </div>`;
+    })()}
 
     <div class="card docs-card">
       <div class="docs-head"><div><h3>Required Documents</h3><p class="muted small">Please arrange the following documents before beginning your application to ${esc(uni.name)}. Each item lists exactly what is required.</p></div>
@@ -178,7 +187,7 @@ export async function universityDetail(view, { id, u }) {
     ${generalNotes.length ? `<div class="card"><h4>General Requirements for All Visas</h4><ul class="checklist compact">${generalNotes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
       <p class="muted small">To verify passport, visa and health requirements for your journey, please also refer to <a href="#/requirements">Travel Requirements</a>.</p></div>` : ''}
 
-    <div class="paybar"><div><small>Total Program Cost</small><strong>${money(uni.totalCost, p.currency)}</strong></div><a class="btn btn-primary btn-lg" href="#/visa/${p.id}/apply?u=${encodeURIComponent(uni.name)}">Apply to ${esc(uni.name)}</a></div>
+    <div class="paybar"><div><small>Our One-Time Processing Fee</small><strong>${money(p.fee, p.currency)}</strong></div><a class="btn btn-primary btn-lg" href="#/visa/${p.id}/apply?u=${encodeURIComponent(uni.name)}">Apply to ${esc(uni.name)}</a></div>
   </div>`;
   $('#print-list', view).onclick = () => window.print();
 }
@@ -193,7 +202,7 @@ export async function apply(view, { id }, q) {
     ${crumbs([['Visa', '#/visa'], [`${p.country} · ${p.visaType}`, `#/visa/${p.id}`], ['Application Form']])}
     <div class="results-head"><a href="#/visa/${p.id}" class="back" aria-label="Back">‹</a><div><h2>Visa Application · ${esc(p.country)}</h2><small>${esc(p.visaType)}</small></div></div>
     ${progress('visa', 2)}
-    ${chosenUni ? `<div class="card uni-chosen">${uniMark(chosenUni.name)}<div><small>Applying to</small><strong>${esc(chosenUni.name)}</strong><small>${esc(chosenUni.program)} · Total Program Cost ${money(chosenUni.totalCost, p.currency)}</small></div></div>` : ''}
+    ${chosenUni ? `<div class="card uni-chosen">${uniMark(chosenUni.name)}<div><small>Applying to</small><strong>${esc(chosenUni.name)}</strong><small>${esc(chosenUni.program)} · Tuition (est.) ${money(chosenUni.tuition, p.currency)}</small></div></div>` : ''}
     <form id="vform" novalidate>
       <fieldset class="card"><legend>Applicant Details (as per passport)</legend>
         <label class="field"><small>Full Name</small><input name="fullName" value="${esc(u.name)}" required></label>
