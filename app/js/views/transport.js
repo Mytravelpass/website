@@ -1,4 +1,4 @@
-// Things to Do (excursions, attractions, cruises, events) and Getting Around (car rental, airport transfers, domestic and
+// Excursions (excursions, attractions, cruises, events), Transfers (airport transfers, car rental, domestic and
 // international bus, rail, ferry, eSIM). Each category is its own page (#/car-rental, #/rail, ...) on one shared screen;
 // #/things-to-do and #/getting-around open the section on its first (or last used) category.
 import { icon } from '../icons.js';
@@ -14,7 +14,9 @@ async function categories() {
   return CATS;
 }
 // which section a category belongs to (used by My Bookings without a server call)
-export const sectionOf = (category) => (['excursion', 'attraction', 'cruise', 'event'].includes(category) ? 'Things to Do' : 'Getting Around');
+// the heading above each list of results, in plain words
+const LIST_HEAD = { car_rental: 'Available Cars', airport_transfer: 'Available Transfers', domestic_bus: 'Available Bus Tickets', international_bus: 'Available International Bus Tickets', rail: 'Available Rail Tickets', ferry: 'Available Ferry Tickets', esim: 'Available eSIMs' };
+export const sectionOf = (category) => (['excursion', 'attraction', 'cruise', 'event'].includes(category) ? 'Excursions' : category === 'esim' ? 'eSIM' : 'Transfers');
 // how a category is priced (matches the products in server/lib/transport-catalogue.js)
 export const unitOf = (category) => ({ car_rental: 'vehicle_day', airport_transfer: 'vehicle', cruise: 'cabin' }[category] || 'person');
 const isVehicle = (unit) => unit === 'vehicle' || unit === 'vehicle_day';
@@ -95,7 +97,7 @@ export async function home(view, _p, query) {
   </section>
   <div class="page page-overlap">
     <form class="card search-card" id="tsearch" novalidate>
-      <div class="chips ticket-cats" role="tablist" aria-label="${esc(group.label)}">${cats.map((c) => `<a class="chip ${c.key === cat.key ? 'active' : ''}" role="tab" aria-selected="${c.key === cat.key}" href="#${c.path}">${icon(c.icon, 'sm')} ${esc(c.label)}</a>`).join('')}</div>
+      <div class="chips ticket-cats" role="tablist" aria-label="${esc(group.label)}"${cats.length < 2 ? ' hidden' : ''}>${cats.map((c) => `<a class="chip ${c.key === cat.key ? 'active' : ''}" role="tab" aria-selected="${c.key === cat.key}" href="#${c.path}">${icon(c.icon, 'sm')} ${esc(c.label)}</a>`).join('')}</div>
       <div class="search-grid ticket-grid">
         ${cat.search === 'route'
           ? `<label class="field"><small>From</small><input name="from" value="${esc(text.from)}" placeholder="Any city"></label>
@@ -107,7 +109,7 @@ export async function home(view, _p, query) {
       </div>
     </form>
     <section class="section">
-      <div class="section-head"><h2>Available ${esc(cat.label)}</h2><span class="muted small">Prices include applicable taxes and charges.</span></div>
+      <div class="section-head"><h2>${esc(LIST_HEAD[cat.key] || 'Available ' + cat.label)}</h2><span class="muted small">Prices include applicable taxes and charges.</span></div>
       <div id="results">${loading('Searching…')}</div>
     </section>
   </div>`;
@@ -171,7 +173,7 @@ export async function book(view, _p, params) {
   view.innerHTML = `<div class="page narrow">${loading()}</div>`;
   let p;
   try { ({ product: p } = await api(`/api/transport/products/${productId}`)); }
-  catch (e) { view.innerHTML = `<div class="page">${empty('Ticket Not Available', e.message, '<a class="btn btn-primary" href="#/things-to-do">See Things to Do</a>', 'ticket')}</div>`; return; }
+  catch (e) { view.innerHTML = `<div class="page">${empty('Ticket Not Available', e.message, '<a class="btn btn-primary" href="#/things-to-do">See Excursions</a>', 'ticket')}</div>`; return; }
   const cats = await categories();
   const cat = cats.find((c) => c.key === p.category) || { label: sectionOf(p.category), path: '/things-to-do', dateLabel: 'Date' };
   const group = GROUPS.find((g) => g.key === cat.group) || GROUPS[0];

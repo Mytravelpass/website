@@ -15,7 +15,7 @@ test('Every ticket category has products, a unique path and an icon that exists'
   const paths = new Set();
   for (const c of TRANSPORT_CATEGORIES) {
     assert.ok(TRANSPORT_PRODUCTS.some((p) => p.category === c.key), `${c.key} has no products`);
-    assert.ok(TICKET_GROUPS.some((g) => g.key === c.group), `${c.key} is not in Things to Do or Transport`);
+    assert.ok(TICKET_GROUPS.some((g) => g.key === c.group), `${c.key} is not in Excursions, Transfers or eSIM`);
     assert.ok(!paths.has(c.path), `duplicate path ${c.path}`); paths.add(c.path);
     assert.match(icons, new RegExp(`\\b${c.icon}: '`), `icon ${c.icon} is missing from app/js/icons.js`);
   }
