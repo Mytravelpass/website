@@ -2569,3 +2569,18 @@ figure.visa-img.is-photo { aspect-ratio: auto; min-height: 150px; }
 @media (max-width: 480px) { .cabin-opt { grid-template-columns: auto minmax(0, 1fr); } .cabin-opt .price { grid-column: 2; text-align: left; font-size: 16px; } }
 .ticket-cats { position: relative; }
 @media (max-width: 480px) { .paybar { gap: 10px; } .paybar strong { font-size: 19px; white-space: nowrap; } .paybar .btn-lg { padding-left: 16px; padding-right: 16px; font-size: 15px; white-space: nowrap; flex: none; } }
+
+/* ===== Immigration cards: label-above-value rows for long descriptive text, ===== */
+/* unlike .kv (space-between, right-aligned) which only suits short values like prices. */
+.ifact { padding: 10px 0; border-top: .5px solid var(--sep); }
+.card > .ifact:first-child { border-top: 0; }
+.ifact > span:first-child { display: block; color: var(--label-2); font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+.ifact > span:last-child { display: block; font-size: 15px; line-height: 1.5; }
+/* Immigration type filter: 6 options, more than the usual seg-hero pair/trio - wrap to a second
+   line once there's room (desktop/tablet); on narrow phones, scroll horizontally on one line instead. */
+#itype { display: inline-flex; flex-wrap: wrap; max-width: 100%; }
+@media (max-width: 759px) {
+  #itype { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  #itype::-webkit-scrollbar { display: none; }
+  #itype a { flex: none; }
+}
