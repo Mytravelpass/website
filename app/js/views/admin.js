@@ -8,7 +8,7 @@ const isStaff = () => ['staff', 'admin'].includes(state.user?.role);
 const isAdmin = () => state.user?.role === 'admin';
 function guard() { if (!state.user) { const e = new Error('Sign in'); e.status = 401; throw e; } if (!isStaff()) throw new Error('Staff access only'); }
 
-const NAV = [['', 'Dashboard'], ['bookings', 'Flights'], ['hotels', 'Hotels'], ['packages', 'Tours'], ['visa', 'Visa files'], ['insurance', 'Insurance'], ['payments', 'Payments'], ['products', 'Visa services'], ['plans', 'Insurance plans'], ['package-setup', 'Package setup'], ['integrations', 'Integrations'], ['settings', 'Pricing'], ['users', 'Users'], ['system', 'System']];
+const NAV = [['', 'Dashboard'], ['bookings', 'Flights'], ['hotels', 'Hotels'], ['packages', 'Tours'], ['visa', 'Visa files'], ['insurance', 'Insurance'], ['payments', 'Payments'], ['products', 'Visa services'], ['plans', 'Insurance plans'], ['package-setup', 'Package setup'], ['partners', 'Partnerships'], ['partner-categories', 'Partner categories'], ['integrations', 'Integrations'], ['settings', 'Pricing'], ['users', 'Users'], ['system', 'System']];
 const ADMIN_ONLY = ['users', 'integrations', 'system'];
 function shell(active, inner) {
   return `<div class="page admin"><div class="admin-nav">${NAV.filter(([k]) => isAdmin() || !ADMIN_ONLY.includes(k)).map(([k, l]) => `<a href="#/admin${k ? '/' + k : ''}" class="${active === k ? 'active' : ''}">${l}</a>`).join('')}</div>${inner}</div>`;
@@ -36,7 +36,7 @@ export async function dashboard(view) {
 
 export async function section(view, { section: sec }, q) {
   guard();
-  const fn = { bookings, hotels, packages: packageOrders, 'package-setup': packageSetup, visa, insurance, payments, products, plans, settings, users, integrations, system }[sec];
+  const fn = { bookings, hotels, packages: packageOrders, 'package-setup': packageSetup, visa, insurance, payments, products, plans, partners: partnerApplications, 'partner-categories': partnerCategories, settings, users, integrations, system }[sec];
   if (!fn) return dashboard(view);
   return fn(view, q);
 }
@@ -51,6 +51,8 @@ export async function item(view, { section: sec, ref }) {
   if (sec === 'plans') return planItem(view, ref);
   if (sec === 'packages') return packageOrder(view, ref);
   if (sec === 'package-setup') return destinationItem(view, ref);
+  if (sec === 'partners') return partnerApplicationItem(view, ref);
+  if (sec === 'partner-categories') return partnerCategoryItem(view, ref);
   return dashboard(view);
 }
 
@@ -632,6 +634,96 @@ async function planItem(view, id) {
       } catch (err) { toast(err.message, 'error'); }
     });
   });
+}
+
+// ---------- Partnerships: applications ----------
+const PARTNER_APP_STATUSES = ['new', 'reviewing', 'approved', 'rejected'];
+async function partnerApplications(view, q) {
+  view.innerHTML = shell('partners', loading());
+  const p = new URLSearchParams(); if (q.get('status')) p.set('status', q.get('status'));
+  const { applications: rows } = await api(`/api/partners/applications?${p}`);
+  view.innerHTML = shell('partners', `<h1 class="page-title">Partnership applications</h1>
+    <form class="filters" id="filters"><input class="input" name="q" placeholder="Search is not available here yet" disabled style="display:none">
+    <select class="input" name="status"><option value="">All statuses</option>${PARTNER_APP_STATUSES.map((s) => `<option value="${s}" ${s === q.get('status') ? 'selected' : ''}>${esc(statusLabel(s, 'partner'))}</option>`).join('')}</select><button class="btn btn-ghost">Filter</button></form>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Ref</th><th>Category</th><th>Applicant</th><th>Country</th><th>Status</th></tr></thead><tbody>
+    ${rows.map((a) => `<tr data-href="#/admin/partners/${a.ref}"><td><strong>${esc(a.ref)}</strong><br><small>${dateTime(a.createdAt)}</small></td><td>${esc(a.categoryTitle)}</td>
+      <td>${esc(a.name)}${a.businessName ? `<br><small>${esc(a.businessName)}</small>` : ''}</td><td>${esc(a.country)}${a.city ? `, ${esc(a.city)}` : ''}</td><td>${badge(a.status, 'partner')}</td></tr>`).join('')}
+    </tbody></table>${rows.length ? '' : empty('No Applications', 'Nothing matches this filter.', '', 'globe')}</div>`);
+  bindFilters(view, 'partners');
+  $$('tr[data-href]', view).forEach((tr) => { tr.onclick = () => { location.hash = tr.dataset.href; }; });
+}
+
+async function partnerApplicationItem(view, ref) {
+  view.innerHTML = shell('partners', loading());
+  const { applications } = await api('/api/partners/applications');
+  const a = applications.find((x) => x.ref === ref);
+  if (!a) throw new Error('Application not found');
+  view.innerHTML = shell('partners', `<div class="results-head"><a class="back" href="#/admin/partners">‹</a><div><h2>${esc(a.ref)}</h2><small>${esc(a.categoryTitle)} · ${dateTime(a.createdAt)}</small></div>${badge(a.status, 'partner')}</div>
+    <div class="grid-2 admin-grid">
+      <div>
+        <div class="card"><h4>Applicant</h4>${[['Contact name', a.name], ['Business / agency', a.businessName], ['Country', a.country], ['City', a.city], ['Email', a.email], ['Phone', a.phone], ['Website', a.website], ['Years of experience', a.yearsExperience]]
+          .filter(([, v]) => v).map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}</div>
+        ${a.message ? `<div class="card"><h4>What they offer</h4><p class="small">${esc(a.message)}</p></div>` : ''}
+        ${a.document ? `<div class="card"><h4>Document</h4><button class="doc" id="doc-dl">${icon('doc', 'sm')} ${esc(a.document.filename)}<small>${Math.round(a.document.size / 1024)} KB</small></button></div>` : ''}
+      </div>
+      <form class="card" id="papp"><h4>Review</h4>
+        <label class="field"><small>Status</small><select name="status">${PARTNER_APP_STATUSES.map((s) => `<option value="${s}" ${s === a.status ? 'selected' : ''}>${esc(statusLabel(s, 'partner'))}</option>`).join('')}</select></label>
+        <label class="field"><small>Internal notes</small><textarea name="staffNotes" rows="4">${esc(a.staffNotes || '')}</textarea></label>
+        <button class="btn btn-primary block">Save</button></form>
+    </div>`);
+  if (a.document) $('#doc-dl', view).onclick = () => openFile(`/api/partners/applications/${a.ref}/document`).catch((e) => toast(e.message, 'error'));
+  $('#papp', view).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    await busy(e.submitter, async () => { try { await api(`/api/partners/applications/${a.ref}`, { method: 'PUT', body: formData(e.target) }); toast('Saved', 'success'); partnerApplicationItem(view, ref); } catch (err) { toast(err.message, 'error'); } });
+  });
+}
+
+// ---------- Partnerships: categories ----------
+async function partnerCategories(view) {
+  view.innerHTML = shell('partner-categories', loading());
+  const { categories: rows } = await api('/api/admin/partner-categories');
+  view.innerHTML = shell('partner-categories', `<div class="row between"><h1 class="page-title">Partner categories</h1>${isAdmin() ? '<a class="btn btn-primary btn-sm" href="#/admin/partner-categories/new">+ Add category</a>' : ''}</div>
+    <p class="muted small">Shown on the public Partner With Us page, in this order. Each category has its own application form.</p>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Category</th><th>Slug</th><th>Order</th><th>Shown</th></tr></thead><tbody>
+    ${rows.map((c) => `<tr data-href="#/admin/partner-categories/${c.id}"><td>${icon(c.icon || 'globe', 'sm')} ${esc(c.title)}</td><td><code>${esc(c.slug)}</code></td><td>${c.sort}</td><td>${c.active ? '✓' : '—'}</td></tr>`).join('')}</tbody></table></div>`);
+  $$('tr[data-href]', view).forEach((tr) => { tr.onclick = () => { location.hash = tr.dataset.href; }; });
+}
+
+async function partnerCategoryItem(view, id) {
+  view.innerHTML = shell('partner-categories', loading());
+  const isNew = id === 'new';
+  const c = isNew ? { slug: '', title: '', icon: 'globe', summary: '', description: '', requirements: [], active: true, sort: 0 }
+    : (await api('/api/admin/partner-categories')).categories.find((x) => String(x.id) === String(id));
+  if (!c) throw new Error('Category not found');
+  view.innerHTML = shell('partner-categories', `<div class="results-head"><a class="back" href="#/admin/partner-categories">‹</a><div><h2>${isNew ? 'New partner category' : esc(c.title)}</h2></div></div>
+    <form class="card narrow-card" id="cat">
+      <label class="field"><small>Title</small><input name="title" value="${esc(c.title)}" required></label>
+      <div class="grid-2"><label class="field"><small>Slug (used in the page address)</small><input name="slug" value="${esc(c.slug)}" pattern="[a-z0-9-]+" placeholder="e.g. travel-agents" required></label>
+      <label class="field"><small>Icon</small><input name="icon" value="${esc(c.icon)}" placeholder="e.g. suitcase, passport, car, guide, hotel, globe"></label></div>
+      <label class="field"><small>Summary (shown on the category card)</small><input name="summary" value="${esc(c.summary || '')}"></label>
+      <label class="field"><small>Description</small><textarea name="description" rows="3">${esc(c.description || '')}</textarea></label>
+      <label class="field"><small>What we're looking for (one per line)</small><textarea name="requirements" rows="5">${esc(c.requirements.join('\n'))}</textarea></label>
+      <div class="grid-2"><label class="field"><small>Display order</small><input type="number" name="sort" value="${c.sort || 0}"></label>
+      <label class="field"><small>Shown on the website</small><select name="active"><option value="1" ${c.active ? 'selected' : ''}>Yes</option><option value="0" ${c.active ? '' : 'selected'}>No</option></select></label></div>
+      ${isAdmin() ? `<button class="btn btn-primary block">${isNew ? 'Create category' : 'Save category'}</button>` : ''}
+      ${!isNew && isAdmin() ? '<button type="button" class="btn btn-ghost block" id="cat-close">Close this category</button>' : ''}
+    </form>`);
+  $('#cat', view).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = formData(e.target);
+    const body = { slug: f.slug.trim().toLowerCase(), title: f.title, icon: f.icon || 'globe', summary: f.summary, description: f.description, sort: Number(f.sort) || 0, active: f.active === '1', requirements: f.requirements.split('\n').map((x) => x.trim()).filter(Boolean) };
+    await busy(e.submitter, async () => {
+      try {
+        if (isNew) { const { category } = await api('/api/admin/partner-categories', { method: 'POST', body }); toast('Category created', 'success'); go(`/admin/partner-categories/${category.id}`, { replace: true }); }
+        else { await api(`/api/admin/partner-categories/${c.id}`, { method: 'PUT', body }); toast('Saved', 'success'); }
+      } catch (err) { toast(err.message, 'error'); }
+    });
+  });
+  const closeBtn = $('#cat-close', view);
+  if (closeBtn) closeBtn.onclick = async () => {
+    if (!(await confirmSheet('Close this category? It will no longer be shown on the Partner With Us page. Past applications are kept.', { ok: 'Close category', danger: true }))) return;
+    try { await api(`/api/admin/partner-categories/${c.id}`, { method: 'DELETE' }); toast('Category closed', 'success'); go('/admin/partner-categories'); } catch (err) { toast(err.message, 'error'); }
+  };
 }
 
 
