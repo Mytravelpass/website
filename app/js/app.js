@@ -88,7 +88,7 @@ async function render() {
   $$('.tabbar a, .topnav a').forEach((a) => a.classList.toggle('active', a.dataset.tab === m.tab));
   const here = raw === '/' || raw.startsWith('/?') ? '/' : raw;
   const section = { flights: '/', hotels: '/hotels', packages: '/packages', insurance: '/insurance', activities: '/things-to-do', transport: '/getting-around', esim: '/esim', cruises: '/cruises', rail: '/rail', buses: '/bus', requirements: '/requirements', news: '/news', careers: '/careers', partners: '/partners', trips: '/trips' }[m.tab];
-  $$('.subnav a').forEach((a) => a.classList.toggle('active', !!a.dataset.sub && (a.dataset.sub === here || a.dataset.sub === section || (a.dataset.sub === '/visa' && /^\/visa(\/|$)/.test(path) && !raw.includes('tab=mine') && !raw.includes('tab=immigration')))));
+  $$('.subnav a').forEach((a) => a.classList.toggle('active', !!a.dataset.sub && (a.dataset.sub === here || a.dataset.sub === section || (a.dataset.sub === '/visa' && /^\/visa(\/|$)/.test(path) && !raw.includes('tab=mine')))));
   // a title for each screen, for the browser tab, bookmarks and history
   {
     const app = state.config?.appName || 'My Travel Pass';
