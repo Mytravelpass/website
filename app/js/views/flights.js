@@ -42,7 +42,7 @@ export async function home(view, _p, q) {
     </div>`;
 
   view.innerHTML = `
-  <section class="hero hero-travel">
+  <section class="hero hero-travel hero-home">
     <div class="hero-inner">
       <span class="overline">Flight Reservation Service</span>
       <h1>Your whole trip, in one place</h1>
@@ -149,19 +149,21 @@ export async function home(view, _p, q) {
       </div>
     </section>
 
-    <section class="section features">
-      <div><span class="fi">${icon('lock')}</span><h4>Secure Payment Processing</h4><p>Payments may be made by card or bank transfer. Card details are entered on a secure payment page and are not stored by My Travel Pass.</p></div>
-      <div><span class="fi">${icon('ticket')}</span><h4>Immediate Reservation</h4><p>Seats are reserved with the airline upon booking. The airline booking reference (PNR) is available under My Bookings.</p></div>
-      <div><span class="fi">${icon('doc')}</span><h4>Clear Fare Rules</h4><p>Baggage, change and refund conditions are shown with every fare before you book.</p></div>
+    <section class="section" aria-labelledby="why-head">
+      <div class="section-head"><h2 id="why-head">Why My Travel Pass. <span class="h2-more">What you can count on.</span></h2></div>
+      <div class="why-grid">
+        <div><span class="fi">${icon('clock')}</span><h4>Prices Locked In</h4><p>Once paid, everything is booked at the prices shown straight away, so they cannot rise afterwards.</p></div>
+        <div><span class="fi">${icon('card')}</span><h4>Full Price Up Front</h4><p>Every total includes taxes and charges and is shown before you book. Nothing is added at payment.</p></div>
+        <div><span class="fi">${icon('globe')}</span><h4>One Place for the Whole Trip</h4><p>Flights, hotels, tours, visas, insurance, transfers, excursions, cruises, rail, buses and eSIMs, all arranged here.</p></div>
+        <div><span class="fi">${icon('passport')}</span><h4>Visas Prepared Properly</h4><p>A checklist for each country says exactly what every document must show, so your file is complete before it goes in.</p></div>
+        <div><span class="fi">${icon('sparkle')}</span><h4>Tours Made Your Way</h4><p>No fixed packages. You choose every flight, hotel and excursion, and get a day-by-day itinerary.</p></div>
+        <div><span class="fi">${icon('doc')}</span><h4>Every Rule Shown First</h4><p>Baggage, change, refund and cancellation terms appear with every fare and room before you choose.</p></div>
+      </div>
     </section>
 
     <section class="section pay-mc" aria-labelledby="pay-mc-title">
       <div class="section-head"><h2 id="pay-mc-title">Ways to Pay. <span class="h2-more">Any card, or bank transfer.</span></h2>${state.config?.enquiryMode ? '<span class="pill-soon">Opening with online booking</span>' : ''}</div>
       <div class="pay-ways"><span>Visa</span><span>Mastercard</span><span>Debit cards</span><span>Credit cards</span><span>Bank transfer</span></div>
-      <div class="pay-mc-grid pay-two">
-        <div><span class="fi">${icon('clock')}</span><h4>Prices Locked In</h4><p>Once paid, everything is booked at the prices shown straight away, so they cannot rise afterwards.</p></div>
-        <div><span class="fi">${icon('card')}</span><h4>Full Price Up Front</h4><p>Every total includes taxes and charges and is shown before you book. Nothing is added at payment.</p></div>
-      </div>
     </section>
   </div>`;
 
