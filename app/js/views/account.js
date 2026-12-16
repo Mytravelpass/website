@@ -9,7 +9,7 @@ export async function login(view, _p, q) {
   let mode = q.get('mode') === 'register' ? 'register' : 'login';
   const draw = () => {
     view.innerHTML = `<div class="page narrow auth">
-      <div class="auth-brand"><div class="auth-logo"><img class="logo-img" src="img/logo.png" alt="My Travel Pass" width="946" height="151"></div><h1>${mode === 'login' ? 'Account Login' : 'Account Registration'}</h1><p class="muted">${mode === 'login' ? 'Please log in to make and manage your bookings.' : 'Please complete the form below to register.'}</p></div>
+      <div class="auth-brand"><div class="auth-logo"><img class="logo-img" src="img/logo-light.png" alt="My Travel Pass" width="946" height="151"></div><h1>${mode === 'login' ? 'Account Login' : 'Account Registration'}</h1><p class="muted">${mode === 'login' ? 'Please log in to make and manage your bookings.' : 'Please complete the form below to register.'}</p></div>
       <form class="card" id="auth" novalidate>
         ${mode === 'register' ? `<label class="field"><small>Full Name</small><input name="name" autocomplete="name" required></label>
         <label class="field"><small>Mobile Number</small><input type="tel" name="phone" autocomplete="tel" placeholder="+92 300 1234567"></label>` : ''}
