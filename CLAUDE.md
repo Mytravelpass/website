@@ -63,9 +63,12 @@
   concentric radii, cards never share borders. The same stylesheet serves the website and both apps. Add new styles there
   rather than in the older layers above it.
 - Checking visual work (do this before reporting any change to a page, without being asked):
-  1. Build the public site, serve `dist-site` on port 8911, and run `scripts/checks/layout.js`, `contrast.js`, `type.js`, `fit.js` and `modes.js`. All must come back clean.
+  1. Build the public site, serve `dist-site` on port 8911, and run `scripts/checks/layout.js`, `contrast.js`, `type.js`, `fit.js`, `modes.js` and `align.js`. All must come back clean (`align.js` lists where text starts inside each kind of box: read it for stray values).
   2. Look at close-up screenshots (not thumbnails) of every block you touched and its neighbours at 360, 390, 820, 1100 and 1440px wide:
      the header, the title band, the search form, each card type and the footer.
+     Text against boxes: the page title sits 20px inside the navy band, on the same line as the text and fields of the card below; every card has a 20px
+     inside edge; a heading never touches the card or field below it; right-hand values (prices, arrival times) share one right edge.
+     On desktop, detail pages (a visa, the visa form, a role, a partner category) use the whole 1040px column in two columns, not a narrow centred one.
   3. In each block compare neighbours: same left edge, same height in a row, same label position, same corner shape, text sizes in
      proportion to each other (a value beside a large value must not look small), nothing clipped, nothing touching an icon, no decorative line across text.
   4. Check every state of a control, not only the one shown first: Return, One-Way and Multi-City; each filter chip; open sheets and
