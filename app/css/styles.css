@@ -3064,3 +3064,46 @@ main, main:has(> .hero) { background: linear-gradient(180deg, var(--tone) 0px, r
 form.card.search-card, .card.search-card, div.card.search-card { background-color: #FFFFFF !important; }
 /* The loading spinner is a circle, so it stays round */
 .spinner:not(#_):not(#_) { border-radius: 50% !important; }
+
+/* ============ SERVICE HIGHLIGHTS (home page): one card per service, each in a light tint of its own section colour ============ */
+.hl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.hl { --t: #DCEBFB; --ti: #1D5FA8; display: flex; flex-direction: column; padding: 20px; background: color-mix(in srgb, var(--t) 46%, #FFFFFF); color: var(--ink); text-decoration: none; }
+.hl[href="#/hotels"] { --t: #FCE7D8; --ti: #B4541A; }
+.hl[href="#/packages"] { --t: #FBEDCB; --ti: #8A6100; }
+.hl[href="#/visa"] { --t: #D9F2E9; --ti: #12775B; }
+.hl[href="#/visa?tab=immigration"] { --t: #E7E2FA; --ti: #5B45B5; }
+.hl[href="#/insurance"] { --t: #D8F0F3; --ti: #0E7183; }
+.hl[href="#/getting-around"] { --t: #E0E7FC; --ti: #3552B8; }
+.hl:hover { text-decoration: none; background: color-mix(in srgb, var(--t) 70%, #FFFFFF); }
+.hl-ic { display: grid; place-items: center; width: 44px; height: 44px; background: #FFFFFF; color: var(--ti); margin-bottom: 16px; }
+.hl-ic .ic { width: 22px; height: 22px; }
+.hl strong { font-size: 21px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; margin-bottom: 8px; }
+.hl p { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--ink); max-width: none; }
+.hl ul { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 8px; }
+.hl li { position: relative; padding-left: 16px; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); }
+.hl li::before { content: ""; position: absolute; left: 0; top: .55em; width: 6px; height: 6px; background: var(--ti); }
+.hl-go { margin-top: auto; font-size: 15px; font-weight: 600; color: var(--tint); }
+.hl:hover .hl-go { text-decoration: underline; }
+@media (max-width: 1000px) { .hl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .hl-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; } .hl strong { font-size: 19px; } }
+
+/* ============ HINT OF COLOUR (Dec 2026): tints are very light and see-through; thin lines give boxes their shape ============ */
+html { --tone-soft: color-mix(in srgb, var(--tone) 22%, #FFFFFF) !important; --hair-tone: color-mix(in srgb, var(--tone-ink) 15%, transparent); }
+/* The wash behind the title is fainter and shorter */
+main, main:has(> .hero) { background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 50%, #FFFFFF) 0px, rgba(255, 255, 255, 0) 420px) transparent !important; }
+/* Tinted cards and quiet boxes: a hint of colour inside a thin line of the same colour */
+.card, .service, .routes, .features > *, .pay-mc-grid > div, .how-steps > *, .tb-steps > *, .plan-card, .immi-card, a.card, form.card, fieldset.card, .visa-group, .help-page details, .qa, ol.steps, .pv-card, .progress-steps li, .hotel-card, .offer,
+.chip, .btn-ghost, .back, .pay-ways span, .search-card label.field, .search-card .field-btn, .search-card .seg, .search-card .leg, .facts, .card .tag, .doc-list {
+  box-shadow: inset 0 0 0 1px var(--hair-tone) !important; }
+.search-card, .page-overlap > .search-card, form.card.search-card, .card.search-card { box-shadow: inset 0 0 0 1px var(--hair-tone) !important; }
+.chip.active, .chip.on { box-shadow: none !important; }
+.service:hover, a.card:hover, .plan-card:hover, .pv-card:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-ink) 40%, transparent) !important; }
+/* Home tiles and service highlights: the same lightness in each service's own colour */
+.service { background-color: color-mix(in srgb, var(--t) 22%, #FFFFFF) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ti) 15%, transparent) !important; }
+.service .fi { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ti) 15%, transparent); }
+.hl { background: color-mix(in srgb, var(--t) 22%, #FFFFFF); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ti) 15%, transparent); }
+.hl:hover { background: color-mix(in srgb, var(--t) 40%, #FFFFFF); }
+.hl-ic { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ti) 15%, transparent); }
+/* The home band is only a breath of green */
+.band.band-visa { --band: #F4FBF8; }
+.band .pv-card { box-shadow: inset 0 0 0 1px rgba(18, 119, 91, .14) !important; }
