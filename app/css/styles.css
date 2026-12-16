@@ -2628,3 +2628,5 @@ figure.visa-img.is-photo { aspect-ratio: auto; min-height: 150px; }
   .plan-foot .plan-total { margin-left: 0; margin-right: auto; text-align: left; white-space: normal; }
   .plan-foot .btn { flex: none; }
 }
+/* footer: the company block and one links column (more columns can be added beside it) */
+@media (min-width: 760px) { .footer-inner { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); } }
