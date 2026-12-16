@@ -2570,17 +2570,37 @@ figure.visa-img.is-photo { aspect-ratio: auto; min-height: 150px; }
 .ticket-cats { position: relative; }
 @media (max-width: 480px) { .paybar { gap: 10px; } .paybar strong { font-size: 19px; white-space: nowrap; } .paybar .btn-lg { padding-left: 16px; padding-right: 16px; font-size: 15px; white-space: nowrap; flex: none; } }
 
-/* ===== Immigration cards: label-above-value rows for long descriptive text, ===== */
-/* unlike .kv (space-between, right-aligned) which only suits short values like prices. */
-.ifact { padding: 10px 0; border-top: .5px solid var(--sep); }
-.card > .ifact:first-child { border-top: 0; }
-.ifact > span:first-child { display: block; color: var(--label-2); font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
-.ifact > span:last-child { display: block; font-size: 15px; line-height: 1.5; }
-/* Immigration type filter: 6 options, more than the usual seg-hero pair/trio - wrap to a second
-   line once there's room (desktop/tablet); on narrow phones, scroll horizontally on one line instead. */
-#itype { display: inline-flex; flex-wrap: wrap; max-width: 100%; }
+/* ===== Hero tabs: the hero is navy, so its tabs are light on dark (the general .seg colours above are for white pages) ===== */
+.hero.hero-travel .seg-hero { background: rgba(255, 255, 255, .14); }
+.hero.hero-travel .seg-hero a { color: #FFFFFF; }
+.hero.hero-travel .seg-hero a:hover { background: rgba(255, 255, 255, .12); }
+.hero.hero-travel .seg-hero a.on { background: #FFFFFF; color: var(--navy); }
+
+/* ===== Immigration (Visa > Immigration): one card per country, programmes inside, facts as a two-column table ===== */
+/* type filter: wraps on wide screens, one scrolling row on phones */
+#itype { display: inline-flex; flex-wrap: wrap; max-width: 100%; margin-bottom: 8px; }
+#itype a { cursor: pointer; }
 @media (max-width: 759px) {
-  #itype { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  #itype { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   #itype::-webkit-scrollbar { display: none; }
   #itype a { flex: none; }
+}
+.immi-count { margin: 0 0 14px; color: var(--label-2); font-size: 14px; }
+.immi-card { padding: 22px 24px; }
+.immi-country { display: flex; align-items: center; margin: 0; font-size: 21px; line-height: 1.25; }
+.immi-country .cc { flex: none; vertical-align: 0; }
+.immi-prog { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--sep); }
+.immi-prog-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+.immi-prog-head h4 { margin: 0; font-size: 17px; line-height: 1.3; }
+.immi-type { flex: none; font-size: 12.5px; font-weight: 600; color: var(--navy); background: rgba(10, 35, 66, .07); padding: 3px 10px; border-radius: 980px; }
+.immi-summary { margin: 8px 0 14px; max-width: 78ch; font-size: 15px; line-height: 1.55; color: var(--label); }
+.ifacts { margin: 0; }
+.ifact { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 4px 24px; padding: 10px 0; border-top: 1px solid var(--sep); }
+.ifact dt { margin: 0; color: var(--label-2); font-size: 13.5px; font-weight: 600; line-height: 1.5; }
+.ifact dd { margin: 0; font-size: 15px; line-height: 1.5; text-align: left; overflow-wrap: anywhere; }
+.immi-note { margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: rgba(10, 35, 66, .045); color: var(--label-2); font-size: 13.5px; line-height: 1.5; }
+@media (max-width: 640px) {
+  .immi-card { padding: 18px 16px; }
+  .ifact { grid-template-columns: minmax(0, 1fr); }
+  .ifact dt { font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; }
 }
