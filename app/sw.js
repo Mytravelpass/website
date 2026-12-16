@@ -10,7 +10,7 @@
 //    live, and are never served or satisfied from a cache.
 //
 // Bump CACHE_VERSION whenever a deploy should force everyone's cached shell to refresh.
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const SHELL_CACHE = `mtp-shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `mtp-runtime-${CACHE_VERSION}`;
 
@@ -21,6 +21,7 @@ const SHELL_FILES = [
   'manifest.webmanifest',
   'css/styles.css',
   'img/logo.png',
+  'img/logo-light.png',
   'img/favicon-48.png',
   'img/apple-touch-icon.png',
   'img/icon-192.png',

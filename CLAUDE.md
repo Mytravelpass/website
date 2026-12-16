@@ -55,7 +55,14 @@
 - Search engines and AI assistants: the public build writes a page per section and per visa country (`/visa/turkey/` etc.)
   with its own title, description, share preview and structured data, plus sitemap.xml, robots.txt and llms.txt.
   `js/boot.js` opens the matching screen from the page's `data-route`.
-- Design: the last layers of `app/css/styles.css` ("COLOUR FINISH" and "EDGES") set the look: logo navy #0A2342 and coral #E5472A,
+- Design: the last layer of `app/css/styles.css`, "NIGHT FLIGHT", sets the look (screen only; print keeps the light layers above it):
+  a deep-navy night sky as the page (`--void`), lit glass panels (`--surface`, `--edge`), coral `#FF5A36` for actions, ice blue
+  (`--ice`) for routes, info and focus, lagoon for confirmed and sunrise for notices. Titles are Unbounded, everything else Manrope
+  (Google Fonts). The title band is open sky with the Earth's horizon and a route rising from it (two inline SVGs, desktop and phone).
+  The header logo is `img/logo-light.png` (the logo with white lettering). Part 1 of the layer is derived mechanically from the light
+  layers above; add new styles after the layer, inside `@media screen`, using its tokens (`--ink-hi`, `--ink-mid`, `--panel`, `--inset`,
+  `--line`). The same stylesheet serves the website and both apps. Logo, menu, title text, cards and footer share one left and right edge
+  at every width (16px on phones, 24px on tablets, the 1040px column on desktops).
   with sky (routes, info), lagoon (confirmed) and sunrise (notices); continuous squircle corners, edges drawn by light (`--edge`),
   concentric radii, cards never share borders. The same stylesheet serves the website and both apps. Add new styles there
   rather than in the older layers above it.
