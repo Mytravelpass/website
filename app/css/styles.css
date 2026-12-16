@@ -2940,19 +2940,19 @@ ol.steps + .alert { margin-top: 14px; }
 
 /* ============ COLOUR (Dec 2026): each section has its own colour; photographs on the home page ============ */
 /* One light tint, one icon colour and one deep title colour per section, taken from the menu item that is open */
-body { --tone: #E4ECF7; --tone-ink: #1D5FA8; --tone-deep: #0A2342; }
-body:has(.subnav a.active[data-sub="/"]) { --tone: #DCEBFB; --tone-ink: #1D5FA8; --tone-deep: #0F3F78; }
-body:has(.subnav a.active[data-sub="/visa"]) { --tone: #D9F2E9; --tone-ink: #12775B; --tone-deep: #0B5A45; }
-body:has(.subnav a.active[data-sub="/hotels"]) { --tone: #FCE7D8; --tone-ink: #B4541A; --tone-deep: #8A3D10; }
-body:has(.subnav a.active[data-sub="/visa?tab=immigration"]) { --tone: #E7E2FA; --tone-ink: #5B45B5; --tone-deep: #43318F; }
-body:has(.subnav a.active[data-sub="/packages"]) { --tone: #FBEDCB; --tone-ink: #8A6100; --tone-deep: #6B4B00; }
-body:has(.subnav a.active[data-sub="/insurance"]) { --tone: #D8F0F3; --tone-ink: #0E7183; --tone-deep: #0A5563; }
-body:has(.subnav a.active[data-sub="/getting-around"]) { --tone: #E0E7FC; --tone-ink: #3552B8; --tone-deep: #283F94; }
-body:has(.subnav a.active[data-sub="/things-to-do"]) { --tone: #FBE1DA; --tone-ink: #C2381B; --tone-deep: #A32D14; }
-body:has(.subnav a.active[data-sub="/esim"]) { --tone: #E3F3D5; --tone-ink: #3F7A1A; --tone-deep: #2F5F12; }
-body:has(.subnav a.active[data-sub="/cruises"]) { --tone: #D6EEF8; --tone-ink: #0F6C93; --tone-deep: #0B526F; }
-body:has(.subnav a.active[data-sub="/rail"]) { --tone: #F9DFEA; --tone-ink: #A8326A; --tone-deep: #84244F; }
-body:has(.subnav a.active[data-sub="/bus"]) { --tone: #DFF2E1; --tone-ink: #2B7A3A; --tone-deep: #1F5F2C; }
+html { --tone: #E4ECF7; --tone-page: #ECF1F9; --tone-soft: #F4F7FC; --tone-ink: #1D5FA8; --tone-deep: #0A2342; }
+html:has(.subnav a.active[data-sub="/"]) { --tone: #DCEBFB; --tone-page: #E6F1FC; --tone-soft: #F0F7FD; --tone-ink: #1D5FA8; --tone-deep: #0F3F78; }
+html:has(.subnav a.active[data-sub="/visa"]) { --tone: #D9F2E9; --tone-page: #E4F6EF; --tone-soft: #EFFAF6; --tone-ink: #12775B; --tone-deep: #0B5A45; }
+html:has(.subnav a.active[data-sub="/hotels"]) { --tone: #FCE7D8; --tone-page: #FDEEE3; --tone-soft: #FEF5EF; --tone-ink: #B4541A; --tone-deep: #8A3D10; }
+html:has(.subnav a.active[data-sub="/visa?tab=immigration"]) { --tone: #E7E2FA; --tone-page: #EEEAFB; --tone-soft: #F5F3FD; --tone-ink: #5B45B5; --tone-deep: #43318F; }
+html:has(.subnav a.active[data-sub="/packages"]) { --tone: #FBEDCB; --tone-page: #FCF2DA; --tone-soft: #FDF7E9; --tone-ink: #8A6100; --tone-deep: #6B4B00; }
+html:has(.subnav a.active[data-sub="/insurance"]) { --tone: #D8F0F3; --tone-page: #E3F4F6; --tone-soft: #EFF9FA; --tone-ink: #0E7183; --tone-deep: #0A5563; }
+html:has(.subnav a.active[data-sub="/getting-around"]) { --tone: #E0E7FC; --tone-page: #E9EEFD; --tone-soft: #F2F5FE; --tone-ink: #3552B8; --tone-deep: #283F94; }
+html:has(.subnav a.active[data-sub="/things-to-do"]) { --tone: #FBE1DA; --tone-page: #FCE9E4; --tone-soft: #FDF2EF; --tone-ink: #C2381B; --tone-deep: #A32D14; }
+html:has(.subnav a.active[data-sub="/esim"]) { --tone: #E3F3D5; --tone-page: #EBF6E1; --tone-soft: #F3FAED; --tone-ink: #3F7A1A; --tone-deep: #2F5F12; }
+html:has(.subnav a.active[data-sub="/cruises"]) { --tone: #D6EEF8; --tone-page: #E1F3FA; --tone-soft: #EEF8FC; --tone-ink: #0F6C93; --tone-deep: #0B526F; }
+html:has(.subnav a.active[data-sub="/rail"]) { --tone: #F9DFEA; --tone-page: #FBE8F0; --tone-soft: #FCF2F6; --tone-ink: #A8326A; --tone-deep: #84244F; }
+html:has(.subnav a.active[data-sub="/bus"]) { --tone: #DFF2E1; --tone-page: #E8F6E9; --tone-soft: #F2FAF2; --tone-ink: #2B7A3A; --tone-deep: #1F5F2C; }
 
 /* A wash of the section colour behind the page title, fading into the grey page */
 main:has(> .hero) { background: linear-gradient(180deg, var(--tone) 0px, #F5F5F7 460px) #F5F5F7 !important; }
@@ -2990,3 +2990,39 @@ main .section-head > .link { margin-left: auto; white-space: nowrap; }
 @media (max-width: 900px) { .pv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
 @media (max-width: 640px) { .pv-card:nth-child(n+7) { display: none; } .pv-body { padding: 12px 14px 14px; } .pv-body strong { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { figure.pv-img img { transition: none; } .pv-card:hover figure.pv-img img { transform: none; } }
+
+/* ============ FULL COLOUR (Dec 2026): the section colour runs down the whole page ============ */
+/* The page itself is tinted from top to bottom: strongest behind the title, then a steady lighter tint; white cards sit on it */
+html { background: var(--tone-page) !important; }
+body, .page, main:has(> .hero) > .page { background: transparent !important; }
+main, main:has(> .hero) { background: linear-gradient(180deg, var(--tone) 0px, rgba(255, 255, 255, 0) 560px) transparent !important; }
+.site-footer { background: transparent !important; box-shadow: inset 0 1px 0 rgba(0, 0, 0, .1) !important; }
+.topbar, .subnav { background: color-mix(in srgb, var(--tone-page) 84%, transparent) !important; }
+.chips.sticky-chips { background: color-mix(in srgb, var(--tone-page) 92%, transparent) !important; }
+:root { --grey-text: #5B6472; }
+
+/* Inside white cards, quiet boxes take the lightest tint of the section colour */
+.search-card label.field, .search-card .field-btn, .search-card .seg, .search-card .chip, .search-card .leg, .facts, .card .tag, .card .btn-ghost, .search-card .btn-ghost, .paybar .btn-ghost { background: var(--tone-soft) !important; }
+.search-card .leg label.field, .search-card .leg .field-btn { background: #FFFFFF !important; }
+.chip { background: rgba(255, 255, 255, .7) !important; }
+.search-card .chip { background: var(--tone-soft) !important; }
+
+/* Headings, selected filters, step numbers and country codes wear the deep shade of the section colour */
+main .section-head h2, main .page > h2, main .page > h3, main .results-head h1 { color: var(--tone-deep); }
+.chip.active, .chip.on, .search-card .chip.active { background: var(--tone-deep) !important; color: #FFFFFF !important; }
+.how-steps li > b, .tb-steps li > b, .how-steps b, .progress-steps li.done > b, .doc-num, .cc { background-color: var(--tone-deep) !important; border-color: var(--tone-deep) !important; }
+ol.steps > li::before { background: var(--tone-deep) !important; }
+.search-card label.field:focus-within, .search-card .field-btn:focus-visible { box-shadow: 0 0 0 2px var(--tone-deep) !important; }
+.progress-steps li.now { box-shadow: inset 0 3px 0 var(--tone-ink) !important; }
+.help-topic > h2 .fi, .help-topic .fi, .req-head .fi { background: var(--tone) !important; color: var(--tone-ink) !important; }
+
+/* Home page: two sections sit on their own full-width colour bands */
+.band { --band: var(--tone); background: var(--band); box-shadow: 0 0 0 100vmax var(--band); clip-path: inset(0 -100vmax); padding: 48px 0 52px; margin-top: 56px !important; }
+.band + .section { margin-top: 56px; }
+.band.band-visa { --band: #D9F2E9; }
+.band.band-visa .section-head h2 { color: #0B5A45; }
+.band.band-pay { --band: #FCE7D8; }
+.band.band-pay .section-head h2 { color: #8A3D10; }
+@media (max-width: 640px) { .band { padding: 36px 0 40px; margin-top: 40px !important; } }
+:root { --label-3: #53617A; }
+@media (max-width: 640px) { main .section-head h2 { text-wrap: wrap; } }
