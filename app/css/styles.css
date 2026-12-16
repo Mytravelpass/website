@@ -3212,3 +3212,4 @@ html:has(.subnav a.active[data-sub="/bus"]) { --tone: #DFF2E1; --tone-page: #E8F
 .ap-pay { padding: 72px 0 88px; }
 .ap-pay .pay-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px; }
 .ap-note { margin: 18px 0 0; font-size: 15px; color: var(--ink-2); }
+.ap-more h2, .ap-why h2 { letter-spacing: -.02em; }
