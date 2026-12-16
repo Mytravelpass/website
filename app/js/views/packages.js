@@ -340,7 +340,7 @@ export async function detail(view, { id }, _q, alive) {
       <fieldset class="card"><legend>Contact Information</legend><p class="hint">Confirmations and correspondence regarding this package will be sent to these details.</p>
         <label class="field"><small>Full Name</small><input name="c_name" value="${esc(contact.name)}" autocomplete="name" required></label>
         <div class="grid-2"><label class="field"><small>Email</small><input type="email" name="c_email" value="${esc(contact.email)}" autocomplete="email" required></label>
-        <label class="field"><small>Mobile Number</small><input type="tel" name="c_phone" value="${esc(contact.phone)}" autocomplete="tel" placeholder="+92 300 1234567" required></label></div>
+        <label class="field"><small>Mobile Number</small><input type="tel" name="c_phone" value="${esc(contact.phone)}" autocomplete="tel" placeholder="With country code" required></label></div>
         <label class="field"><small>Special Requests (optional)</small><textarea name="requests" rows="3" placeholder="e.g. adjoining rooms, wheelchair assistance, dietary requirements">${esc(draft.requests || '')}</textarea></label>
       </fieldset>
       <label class="card declare"><input type="checkbox" name="declaration" ${draft.declaration ? 'checked' : ''} required>

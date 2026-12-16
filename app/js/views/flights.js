@@ -110,6 +110,7 @@ export async function home(view, _p, q) {
     <section class="section services" aria-labelledby="tickets-head">
       <div class="section-head"><h2 id="tickets-head">More for Your Trip</h2></div>
       <div class="services-grid">
+        <a class="service" href="#/visa?tab=immigration"><span class="fi">${icon('globe')}</span><strong>Immigration</strong><small>Live, work or settle abroad</small></a>
         <a class="service" href="#/airport-transfers"><span class="fi">${icon('plane')}</span><strong>Airport Transfers</strong><small>Private car between airport and hotel</small></a>
         <a class="service" href="#/car-rental"><span class="fi">${icon('car')}</span><strong>Car Rental</strong><small>With a driver or self-drive, per day</small></a>
         <a class="service" href="#/excursions"><span class="fi">${icon('compass')}</span><strong>Excursions</strong><small>Day trips, guided walks and activities</small></a>
@@ -121,7 +122,6 @@ export async function home(view, _p, q) {
         <a class="service" href="#/rail"><span class="fi">${icon('train')}</span><strong>Rail</strong><small>Intercity and high-speed trains</small></a>
         <a class="service" href="#/bus"><span class="fi">${icon('bus')}</span><strong>Bus Tickets</strong><small>Intercity and cross-border coaches</small></a>
         <a class="service" href="#/news"><span class="fi">${icon('news')}</span><strong>Travel News</strong><small>Advisories, airlines and visa updates</small></a>
-        <a class="service" href="#/news?tab=guide"><span class="fi">${icon('guide')}</span><strong>Safe Travel Guide</strong><small>Travel abroad safely and respectfully</small></a>
       </div>
     </section>
 
@@ -146,7 +146,7 @@ export async function home(view, _p, q) {
       <div class="pay-mc-grid">
         <div><span class="fi">${icon('card')}</span><h4>Full Price Up Front</h4><p>Every total includes taxes and charges and is shown before you book. Nothing is added at payment.</p></div>
         <div><span class="fi">${icon('lock')}</span><h4>Secure Payment Page</h4><p>Card details are entered on the bank's secure page and confirmed by your bank. We never see or store your card number.</p></div>
-        <div><span class="fi">${icon('clock')}</span><h4>Prices Locked When You Pay</h4><p>Once paid, everything is booked at the prices shown straight away, so they cannot rise afterwards.</p></div>
+        <div><span class="fi">${icon('clock')}</span><h4>Prices Locked In</h4><p>Once paid, everything is booked at the prices shown straight away, so they cannot rise afterwards.</p></div>
         <div><span class="fi">${icon('shield')}</span><h4>A Registered Company</h4><p>My Travel Pass (SMC-Private) Limited is registered with the SECP. Answers to common questions are in our <a href="#/help">Help Centre</a>.</p></div>
       </div>
     </section>
@@ -471,7 +471,7 @@ export async function review(view, { id }, _q, alive) {
       <fieldset class="card"><legend>Contact Information</legend><p class="hint">The booking confirmation and electronic tickets will be sent to these details.</p>
         <label class="field"><small>Full Name</small><input name="c_name" value="${esc(contact.name)}" autocomplete="name" required></label>
         <div class="grid-2"><label class="field"><small>Email</small><input type="email" name="c_email" value="${esc(contact.email)}" autocomplete="email" required></label>
-        <label class="field"><small>Mobile Number</small><input type="tel" name="c_phone" value="${esc(contact.phone)}" autocomplete="tel" placeholder="+92 300 1234567" required></label></div>
+        <label class="field"><small>Mobile Number</small><input type="tel" name="c_phone" value="${esc(contact.phone)}" autocomplete="tel" placeholder="With country code" required></label></div>
       </fieldset>
       <div class="paybar"><div><small>Total</small><strong>${money(offer.price.total, offer.price.currency)}</strong></div>
         <button class="btn btn-primary btn-lg" type="submit">${state.user ? 'Proceed to Payment' : 'Log In to Continue'}</button></div>

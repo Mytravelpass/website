@@ -4,7 +4,7 @@ import { $, $$, esc, toast, busy, loading, empty, errorBox, prepareUpload, crumb
 import { go } from '../nav.js';
 
 function categoryCard(c) {
-  return `<a class="card trip" href="#/partners/${esc(c.slug)}"><div class="trip-top"><span>${icon(c.icon || 'globe', 'sm')}<strong>${esc(c.title)}</strong></span></div>
+  return `<a class="card trip" href="#/partners/${esc(c.slug)}"><div class="trip-top partner-top"><span class="pc-ic">${icon(c.icon || 'globe')}</span><strong>${esc(c.title)}</strong></div>
     ${c.summary ? `<p class="muted small">${esc(c.summary)}</p>` : ''}
     <div class="trip-bottom"><span class="btn btn-ghost btn-sm">View &amp; Apply</span></div></a>`;
 }
@@ -18,7 +18,7 @@ export async function list(view) {
       <p>We work with travel agents, visa and immigration consultants, drivers and transport operators, tour guides, hotels and affiliates anywhere in the world. Choose the category that fits you below.</p>
     </div>
   </section>
-  <div class="page page-overlap">
+  <div class="page">
     <div id="categories">${loading('Loading partner categories…')}</div>
   </div>`;
   const el = $('#categories', view);
@@ -53,7 +53,7 @@ export async function detail(view, { id: slug }) {
       <div class="grid-2"><label class="field"><small>Country</small><input name="country" value="${esc(dr.country || '')}" required></label>
       <label class="field"><small>City (optional)</small><input name="city" value="${esc(dr.city || '')}"></label></div>
       <div class="grid-2"><label class="field"><small>Email Address</small><input type="email" name="email" value="${esc(dr.email || u?.email || '')}" autocomplete="email" required></label>
-      <label class="field"><small>Phone Number</small><input type="tel" name="phone" value="${esc(dr.phone || u?.phone || '')}" autocomplete="tel" placeholder="+92 300 1234567" required></label></div>
+      <label class="field"><small>Phone Number</small><input type="tel" name="phone" value="${esc(dr.phone || u?.phone || '')}" autocomplete="tel" placeholder="With country code" required></label></div>
       <div class="grid-2"><label class="field"><small>Website (optional)</small><input name="website" value="${esc(dr.website || '')}" placeholder="https://"></label>
       <label class="field"><small>Years of Experience (optional)</small><input name="yearsExperience" value="${esc(dr.yearsExperience || '')}"></label></div>
       <label class="field"><small>Tell Us About What You Offer</small><textarea name="message" rows="4" placeholder="Coverage area, fleet, licences, past experience, anything relevant.">${esc(dr.message || '')}</textarea></label>

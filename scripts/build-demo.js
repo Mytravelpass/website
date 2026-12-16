@@ -150,6 +150,7 @@ if (PUBLIC) {
     ['hotels/', '/hotels', `Hotels | ${NAME}`, 'Hotels worldwide with room types, cancellation terms and the full price for your stay shown up front.'],
     ['make-your-tour/', '/packages', `Make Your Tour | ${NAME}`, 'Build your own tour step by step: flights, hotels, excursions, a private guide and transport, with a day-by-day itinerary and one full price.'],
     ['visa/', '/visa', `Visa Applications | ${NAME}`, 'Visa applications with a clear document checklist, processing times and fees for each country.'],
+    ['immigration/', '/visa?tab=immigration', `Immigration | ${NAME}`, 'Immigration programmes country by country: skilled and points-based migration, investment, business, family and work-permit routes, with the requirements for each.'],
     ['travel-insurance/', '/insurance', `Travel Insurance | ${NAME}`, 'Travel insurance plans with emergency medical cover, repatriation and travel disruption, including cover for Schengen visas.'],
     ['travel-requirements/', '/requirements', `Travel Requirements | ${NAME}`, 'Check passport, visa and health requirements for your journey with the official IATA Travel Centre.'],
     ['help/', '/help', `Help Centre | ${NAME}`, 'Answers about booking, payment, price holds, visas, tours, cancellations and safety.'],
@@ -182,6 +183,17 @@ if (PUBLIC) {
     if (dir) t = t.replace('<html lang="en">', `<html lang="en" data-route="${escA(route)}">`);
     fs.mkdirSync(path.join(OUT, dir), { recursive: true });
     fs.writeFileSync(path.join(OUT, dir, 'index.html'), t);
+  }
+  // Short addresses people type or link to: send them to the real page instead of a bare "not found"
+  const ALIASES = { insurance: 'travel-insurance', tours: 'make-your-tour', packages: 'make-your-tour', news: 'travel-news', requirements: 'travel-requirements', transfers: 'getting-around', transport: 'getting-around', activities: 'things-to-do', buses: 'bus', ferries: 'ferry', partner: 'partners', 'partner-with-us': 'partners', esims: 'esim' };
+  for (const [from, to] of Object.entries(ALIASES)) {
+    if (!pages.some(([d]) => d === to + '/')) throw new Error(`alias ${from}: no page ${to}/`);
+    fs.mkdirSync(path.join(OUT, from), { recursive: true });
+    fs.writeFileSync(path.join(OUT, from, 'index.html'), `<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <title>${NAME}</title>\n  <meta name="robots" content="noindex">\n  <link rel="canonical" href="${domain}/${to}/">\n  <meta http-equiv="refresh" content="0; url=/${to}/">\n</head>\n<body><p><a href="/${to}/">Continue to ${NAME}</a></p></body>\n</html>\n`);
+  }
+  // Any other unknown address: our own page with the way back, instead of the host's plain error page
+  { const links = [['/', 'Flights'], ['/visa/', 'Visa'], ['/hotels/', 'Hotels'], ['/immigration/', 'Immigration'], ['/make-your-tour/', 'Tours'], ['/travel-insurance/', 'Insurance'], ['/help/', 'Help Centre']];
+    fs.writeFileSync(path.join(OUT, '404.html'), `<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <meta name="robots" content="noindex">\n  <title>Page Not Found | ${NAME}</title>\n  <link rel="icon" href="/img/icon-192.png">\n  <link rel="stylesheet" href="/css/styles.css">\n  <style>.nf{max-width:560px;margin:0 auto;padding:56px 24px;text-align:left}.nf img{height:34px;width:auto;margin-bottom:40px}.nf h1{font-size:30px;margin:0 0 10px}.nf p{margin:0 0 24px}.nf nav{display:flex;flex-wrap:wrap;gap:10px}</style>\n</head>\n<body>\n  <main class="nf">\n    <a href="/"><img src="/img/logo.png" alt="${NAME}"></a>\n    <h1>This page could not be found</h1>\n    <p class="muted">The address may be mistyped, or the page may have moved. Choose a section to continue.</p>\n    <nav aria-label="Sections">${links.map(([h, l]) => `<a class="chip" href="${h}">${l}</a>`).join('')}</nav>\n  </main>\n</body>\n</html>\n`);
   }
   const today = new Date().toISOString().slice(0, 10);
   fs.writeFileSync(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(([d]) => `  <url><loc>${domain}/${d}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
