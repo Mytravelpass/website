@@ -128,12 +128,12 @@ code { background: var(--fill); padding: 1px 6px; border-radius: 6px; font-size:
   body { padding-bottom: 0; }
   .tabbar { display: none; }
   .topnav { display: flex; }
-  .topbar { padding-left: max(24px, calc((100vw - 1080px) / 2)); padding-right: max(24px, calc((100vw - 1080px) / 2)); }
+  .topbar { padding-left: 24px; padding-right: 24px; }
 }
 
 /* ---------- layout ---------- */
 main { outline: none; }
-.page { max-width: 1080px; margin: 0 auto; padding: 16px 16px 24px; animation: rise .35s var(--ease); }
+.page { max-width: none; margin: 0 auto; padding: 16px 16px 24px; animation: rise .35s var(--ease); }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .page.narrow { max-width: 680px; }
 .page-overlap { padding-top: 0; }
@@ -167,7 +167,7 @@ main { outline: none; }
 .hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
   background-image: radial-gradient(rgba(255, 255, 255, .07) 1px, transparent 1px); background-size: 22px 22px;
   -webkit-mask-image: linear-gradient(to bottom, #000, transparent 85%); mask-image: linear-gradient(to bottom, #000, transparent 85%); }
-.hero-inner { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; }
+.hero-inner { position: relative; z-index: 1; max-width: none; margin: 0 auto; }
 .hero h1 { color: #fff; font-size: clamp(34px, 7vw, 60px); line-height: 1.04; letter-spacing: -.035em; }
 .hero p { color: var(--hero-ink); margin: 10px 0 0; font-size: clamp(17px, 2.2vw, 21px); letter-spacing: -.01em; max-width: 34em; }
 .hero-sm { padding-bottom: 96px; }
@@ -259,7 +259,7 @@ main { outline: none; }
 
 /* ---------- footer ---------- */
 .site-footer { margin-top: 48px; background: #0B2545; color: var(--hero-ink); padding: 40px 20px calc(24px + var(--tabbar-h) + var(--safe-b)); }
-.footer-inner { max-width: 1080px; margin: 0 auto; display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
+.footer-inner { max-width: none; margin: 0 auto; display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 760px) { .footer-inner { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); } }
 .site-footer .wordmark { color: #fff; }
 .site-footer .brand-mark { background: #fff; border-radius: 9px; padding: 4px 5px; height: 38px; }
@@ -267,7 +267,7 @@ main { outline: none; }
 .footer-col h5 { margin: 4px 0 12px; color: #fff; font-size: 14px; font-weight: 600; }
 .footer-col a, .footer-col span { display: block; color: var(--hero-ink); font-size: 15px; padding: 4px 0; }
 .footer-col a:hover { color: #fff; }
-.footer-base { max-width: 1080px; margin: 28px auto 0; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, .12); font-size: 13px; color: #9FB2CB; }
+.footer-base { max-width: none; margin: 28px auto 0; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, .12); font-size: 13px; color: #9FB2CB; }
 @media (min-width: 900px) { .site-footer { padding-bottom: 28px; } }
 .offline-banner { background: #1D1D1F; color: #fff; text-align: center; font-size: 14px; padding: 8px 12px; padding-top: calc(8px + var(--safe-t)); position: sticky; top: 0; z-index: 30; }
 
@@ -689,14 +689,14 @@ legend { font-size: 17px; font-weight: 600; letter-spacing: -.005em; }
 .topbar .brand-mark { display: none; }
 
 .subnav { background: var(--navy-2); color: #DCE4EE; position: relative; z-index: 19; }
-.subnav-inner { max-width: 1080px; margin: 0 auto; display: flex; align-items: center; gap: 4px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
+.subnav-inner { max-width: none; margin: 0 auto; display: flex; align-items: center; gap: 4px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
 .subnav-inner::-webkit-scrollbar { display: none; }
 .subnav a { flex: none; font-size: 13px; font-weight: 500; color: #DCE4EE; padding: 9px 10px; border-radius: 6px; border: 1px solid transparent; white-space: nowrap; }
 .subnav a:hover { border-color: rgba(255, 255, 255, .55); color: #fff; }
 .subnav a.active { color: #fff; box-shadow: inset 0 -2px 0 var(--orange); border-radius: 0; }
 .subnav-help { margin-left: auto; flex: none; font-size: 12.5px; color: #B9C6D6; padding-left: 16px; white-space: nowrap; }
 @media (max-width: 899px) { .subnav-help { display: none; } }
-@media (min-width: 900px) { .subnav-inner { padding: 0 max(24px, calc((100vw - 1080px) / 2 - 10px)); max-width: none; } }
+@media (min-width: 900px) { .subnav-inner { padding: 0 14px; max-width: none; } }
 
 /* sign-in page wordmark */
 .auth-logo { text-align: center; margin: 0 auto 18px; height: auto; }
@@ -1498,7 +1498,7 @@ fieldset.card > legend + .hint { margin-top: -4px; }
 .footer-col a:hover { color: #FFFFFF; text-decoration-color: #FFFFFF; }
 .footer-reg { font-style: normal; margin-top: 16px; display: grid; gap: 3px; font-size: 15px; color: #D5DEE9; }
 .footer-reg strong { color: #FFFFFF; }
-.footer-notice { max-width: 1080px; margin: 28px auto 0; padding: 14px 18px; border: 1px solid rgba(255, 255, 255, .25); border-left: 6px solid var(--orange); font-size: 15px; line-height: 1.55; color: #E3E9F1; }
+.footer-notice { max-width: none; margin: 28px auto 0; padding: 14px 18px; border: 1px solid rgba(255, 255, 255, .25); border-left: 6px solid var(--orange); font-size: 15px; line-height: 1.55; color: #E3E9F1; }
 .footer-notice strong { color: #FFFFFF; }
 .footer-base { border-top-color: rgba(255, 255, 255, .2); color: #B9C6D6; }
 @media (min-width: 760px) { .footer-inner { grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); } }
@@ -1623,7 +1623,7 @@ details.card[open] > summary { margin-bottom: 12px; padding-bottom: 10px; border
    System typography, generous spacing, soft 14–20px radii, hairlines
    instead of heavy rules, pill buttons and segmented controls, a light
    frosted header. Logo colours stay: navy #0B2545 and orange #E5472A.
-   Everything aligns to one 8px rhythm and the same 1080px column.
+   Everything aligns to one 8px rhythm; the page runs the full width of the screen.
    ===================================================================== */
 :root, :root[data-theme=dark], :root[data-theme=light] {
   --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, "Noto Sans", system-ui, sans-serif;
@@ -1857,7 +1857,7 @@ a.offer:hover, a.trip:hover, .pkg-card:hover { border-color: var(--hair); box-sh
 
 /* Hero: left-aligned on the same edge as the form below, compact, no divider */
 .hero, .hero.hero-travel { background: transparent; }
-.hero-inner { max-width: 1040px; margin: 0 auto; text-align: left; border-bottom: 0; padding: 36px 0 4px; }
+.hero-inner { max-width: none; margin: 0 auto; text-align: left; border-bottom: 0; padding: 36px 0 4px; }
 .hero-inner p { margin: 0; max-width: 46ch; }
 .hero .overline { display: block; font-size: 12px; letter-spacing: .12em; color: var(--orange); }
 .hero .overline::before { display: none; }
@@ -1867,16 +1867,16 @@ a.offer:hover, a.trip:hover, .pkg-card:hover { border-color: var(--hair); box-sh
 @media (max-width: 640px) { .hero-inner { padding: 22px 16px 0; } }
 
 /* One content width so the form, headings and cards share the same edges */
-.search-card, .section, .pay-mc, .features { max-width: 1040px; margin-left: auto; margin-right: auto; }
+.search-card, .section, .pay-mc, .features { max-width: none; margin-left: auto; margin-right: auto; }
 .section-head { padding-left: 0; padding-right: 0; }
 .section-head h2::after { display: none; }
 
 /* Mobile tab bar: every label fits */
 @media (max-width: 430px) { .tabbar a { font-size: 10px; letter-spacing: -.01em; white-space: nowrap; } .tabbar a[data-tab="packages"] { letter-spacing: -.03em; } }
-/* Header, quick links and footer share the 1040px content edge */
+/* Header, quick links and footer run the full width of the page */
 @media (min-width: 1100px) {
-  .topbar, .subnav-inner { padding-left: max(16px, calc((100% - 1040px) / 2)); padding-right: max(16px, calc((100% - 1040px) / 2)); max-width: none; }
-  .site-footer > * { max-width: 1040px; margin-left: auto; margin-right: auto; }
+  .topbar, .subnav-inner { padding-left: 24px; padding-right: 24px; max-width: none; }
+  .site-footer > * { max-width: none; margin-left: auto; margin-right: auto; }
   .site-footer > *:not(.footer-notice) { padding-left: 0; padding-right: 0; }
 }
 @media (max-width: 700px) { .tabbar { display: flex; } .tabbar a { flex: 1 1 auto; padding: 0 2px; font-size: 10.5px; letter-spacing: 0; overflow: visible; } .tabbar a[data-tab="packages"] { flex-grow: 1.6; } }
@@ -2609,8 +2609,8 @@ figure.visa-img.is-photo { aspect-ratio: auto; min-height: 150px; }
   .subnav a { padding-left: 0; padding-right: 0; font-size: 13.5px; }
 }
 @media (min-width: 761px) and (max-width: 1000px) { .subnav-inner { gap: 18px; } .subnav a { font-size: 13px; } }
-/* the cards share that column too (they were 4px wider on each side) */
-@media (min-width: 1101px) { .page { padding-left: 20px; padding-right: 20px; } }
+/* the cards share the same left/right edge as the logo and menu */
+@media (min-width: 1101px) { .page { padding-left: 24px; padding-right: 24px; } }
 
 /* ===== Phones: one left and right edge (16px) for the logo, the title band, the cards and the footer ===== */
 @media (max-width: 640px) {
@@ -2634,7 +2634,7 @@ figure.visa-img.is-photo { aspect-ratio: auto; min-height: 150px; }
 /* ===== READABILITY AND ALIGNMENT (Dec 2026) =====
    One typeface (Inter) on every device, one reading size, darker supporting text, shorter lines, calmer titles.
    One left and right edge at every width for the logo, the menu, the title band, the cards and the footer:
-   16px on phones, 24px on tablets, the 1040px column on desktops. Add new styles after this layer. */
+   16px on phones, 24px on tablets, a 24px edge on desktop; no max-width, the page runs full width. Add new styles after this layer. */
 :root, :root[data-theme=dark], :root[data-theme=light] {
   --font-head: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", system-ui, sans-serif;
   --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", system-ui, sans-serif;
@@ -2676,13 +2676,13 @@ small, .small { line-height: 1.5; }
 
 /* one edge: the title band is a panel with the same left and right edges as the cards */
 @media (min-width: 1101px) {
-  .hero.hero-travel { max-width: 1040px; margin: 12px auto 0 !important; }
+  .hero.hero-travel { max-width: none; margin: 12px auto 0 !important; }
   .hero.hero-travel .hero-inner { max-width: none; padding: 48px 44px 52px; }
   .hero.hero-travel:has(+ .page-overlap) .hero-inner { padding-bottom: 124px; }
 }
 @media (min-width: 641px) and (max-width: 1100px) {
   .topbar, .subnav-inner { padding-left: 24px !important; padding-right: 24px !important; }
-  .hero.hero-travel { margin: 12px 24px 0 !important; }
+  .hero.hero-travel { margin: 12px 0 0 !important; }
   .hero.hero-travel .hero-inner { max-width: none; padding: 40px 32px 44px; }
   .hero.hero-travel:has(+ .page-overlap) .hero-inner { padding-bottom: 116px; }
   .page { padding-left: 24px; padding-right: 24px; }
@@ -2723,7 +2723,7 @@ small, .small { line-height: 1.5; }
 /* the date boxes take the same corner shape as the boxes beside them */
 @supports (corner-shape: squircle) { .search-card label.field { corner-shape: squircle; border-radius: var(--r-inner); } }
 /* the notice in the footer spans the column like everything else */
-.footer-notice { max-width: 1040px; }
+.footer-notice { max-width: none; }
 /* two-line descriptions break evenly, never after a hyphen */
 .service small, .route small, .features p, .pay-mc-grid p { text-wrap: balance; }
 /* values start exactly under their labels (date and select boxes add their own 2px) */
@@ -2816,7 +2816,7 @@ small, .small { line-height: 1.5; }
 
 /* Detail pages on desktop use the whole column, so their left and right edges match the menu */
 @media (min-width: 1101px) {
-  .page.narrow:has(> #apply-form), .page.narrow.visa-detail, .page.narrow:has(> #vform) { max-width: 1080px; }
+  .page.narrow:has(> #apply-form), .page.narrow.visa-detail, .page.narrow:has(> #vform) { max-width: none; }
   /* role or partner category: what we look for on the left, the form on the right */
   .page.narrow:has(> #apply-form) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 20px; align-items: start; }
   .page.narrow:has(> #apply-form) > .crumbs, .page.narrow:has(> #apply-form) > .results-head { grid-column: 1 / -1; }
@@ -2861,7 +2861,7 @@ html, body { background: #F5F5F7 !important; }
 /* Page title: large text on the page, on the same left edge as the cards */
 .hero.hero-travel { background: none !important; color: var(--ink) !important; border-radius: 0 !important; box-shadow: none !important; overflow: visible; }
 .hero.hero-travel::before, .hero.hero-travel::after { display: none !important; }
-.hero.hero-travel .hero-inner { padding: 56px 0 30px !important; color: var(--ink) !important; }
+.hero.hero-travel .hero-inner { padding: 56px 24px 30px !important; color: var(--ink) !important; }
 .hero.hero-travel:has(+ .page-overlap) .hero-inner { padding-bottom: 30px !important; }
 .hero.hero-travel h1 { color: var(--ink) !important; font-size: 56px; line-height: 1.07; font-weight: 600; letter-spacing: -.022em; margin: 0 0 14px; text-wrap: balance; }
 .hero.hero-travel p { color: var(--grey-text) !important; font-size: 21px; line-height: 1.38; font-weight: 400; max-width: 640px; margin: 0; }
@@ -2933,7 +2933,7 @@ html, body, .page, main { background: #F5F5F7 !important; }
 ol.steps { background: #FFFFFF; border: 0 !important; border-radius: 18px; }
 ol.steps + .alert { margin-top: 14px; }
 /* Footer notice starts on the column edge */
-.footer-notice { max-width: 1040px !important; }
+.footer-notice { max-width: none !important; }
 @media (min-width: 900px) { .footer-notice { padding-right: 36% !important; } }
 .nowrap { white-space: nowrap; }
 @media (max-width: 640px) { .h2-more { display: inline-block; } }
@@ -3128,7 +3128,7 @@ main, main:has(> .hero) { background: linear-gradient(180deg, color-mix(in srgb,
   .topbar .logo-img { height: 24px !important; }
   .subnav { position: sticky; top: 0; z-index: 60; height: 52px; margin-top: -52px; background: transparent !important; border-bottom: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; pointer-events: none; }
   .subnav-inner { height: 52px; align-items: stretch; justify-content: flex-start; gap: 21px !important;
-    padding-left: calc(max(16px, (100% - 1040px) / 2) + 182px) !important; padding-right: calc(max(16px, (100% - 1040px) / 2) + 64px) !important; }
+    padding-left: 206px !important; padding-right: 88px !important; }
   .subnav a { pointer-events: auto; display: flex; align-items: center; min-height: 0 !important; padding: 0 !important; font-size: 12.5px !important; letter-spacing: -.005em; white-space: nowrap; }
 }
 
@@ -3181,7 +3181,7 @@ html:has(.subnav a.active[data-sub="/bus"]) { --tone: #DFF2E1; --tone-page: #E8F
 @media (max-width: 640px) { .hero.hero-home h1 { font-size: 40px !important; } .hero.hero-home p { font-size: 18px !important; } }
 
 .ap-band, .ap-more, .ap-why { --bt: #FFFFFF; background: var(--bt); text-align: center; padding: 104px 0; margin: 0; }
-.ap-in { width: 100%; max-width: 1088px; margin: 0 auto; padding: 0 24px; box-sizing: border-box; }
+.ap-in { width: 100%; max-width: none; margin: 0 auto; padding: 0 24px; box-sizing: border-box; }
 .ap-band.ap-tour { --bt: #FFFFFF; }
 .ap-hotel { --bt: #FFFAEB; } .ap-visa { --bt: #F1FAF6; } .ap-ins { --bt: #F1F9FC; } .ap-trf { --bt: #FFFFFF; } .ap-imm { --bt: #FFFFFF; } .ap-tour { --bt: #FFFFFF; } .ap-crz { --bt: #EEF2F8; }
 .ap-copy h2, .ap-more h2, .ap-why h2 { margin: 0 auto; max-width: 22ch; font-size: 56px; line-height: 1.06; font-weight: 700; letter-spacing: -.03em; color: var(--navy); text-align: center; }
