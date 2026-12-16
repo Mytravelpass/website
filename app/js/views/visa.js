@@ -52,7 +52,6 @@ export async function list(view, _p, q) {
 // Country names for the Immigration subsection's catalogue, which is keyed by ISO code only
 // (world.js has the full list server-side; this is the small subset of destinations we currently cover).
 const IMMI_COUNTRY = { PT: 'Portugal', GR: 'Greece', ES: 'Spain', AE: 'United Arab Emirates', TR: 'Turkey', MT: 'Malta', DM: 'Dominica', AG: 'Antigua and Barbuda', GD: 'Grenada', LC: 'Saint Lucia', KN: 'St Kitts and Nevis', US: 'United States', CA: 'Canada', GB: 'United Kingdom', DE: 'Germany', AU: 'Australia', NZ: 'New Zealand', SA: 'Saudi Arabia', QA: 'Qatar', BH: 'Bahrain', IT: 'Italy', CY: 'Cyprus', HU: 'Hungary', TH: 'Thailand', MY: 'Malaysia', PH: 'Philippines', ID: 'Indonesia' };
-const flagOf = (code) => [...code.toUpperCase()].map((c) => String.fromCodePoint(127397 + c.charCodeAt(0))).join('');
 
 let immiCache = null;
 async function immigrationData() {
@@ -65,24 +64,28 @@ async function immigration(body, q) {
   let data;
   try { data = await immigrationData(); } catch (e) { body.innerHTML = errorBox(e.message); return; }
   const activeType = data.types.some(([k]) => k === q?.get('type')) ? q.get('type') : '';
-  const rows = [];
-  Object.entries(data.programs).forEach(([code, programs]) => {
-    programs.forEach((p) => { if (!activeType || p.type === activeType) rows.push({ code, ...p }); });
-  });
+  const typeLabel = (k) => data.types.find(([t]) => t === k)?.[1] || k;
+  // one card per country, its programmes listed inside (sorted by country name)
+  const groups = Object.entries(data.programs)
+    .map(([code, programs]) => ({ code, country: IMMI_COUNTRY[code] || code, programs: programs.filter((p) => !activeType || p.type === activeType) }))
+    .filter((g) => g.programs.length)
+    .sort((x, y) => x.country.localeCompare(y.country));
+  const fact = (label, value) => (value && value !== '—' ? `<div class="ifact"><dt>${label}</dt><dd>${esc(value)}</dd></div>` : '');
   body.innerHTML = `
-    <p class="inset-note">Routes to live, work or settle long-term abroad - skilled migration, investment programmes, business/entrepreneur routes, family sponsorship and work-to-residency pathways. This is informational only: we do not process immigration applications ourselves. Figures and programmes change often and some close with little notice - always confirm with the destination's own immigration authority before acting. For hands-on help, our <a href="#/partners/visa-immigration-consultants">Visa &amp; Immigration Consultant partners</a> can assist.</p>
     <div class="seg" id="itype"><a data-type="" class="${activeType ? '' : 'on'}">All Types</a>${data.types.map(([k, label]) => `<a data-type="${esc(k)}" class="${activeType === k ? 'on' : ''}">${esc(label)}</a>`).join('')}</div>
-    <div id="iprograms">${rows.length ? rows.map((p) => `
-      <div class="card">
-        <div class="results-head"><div><h3>${flagOf(p.code)} ${esc(IMMI_COUNTRY[p.code] || p.code)}</h3><small>${esc(data.types.find(([k]) => k === p.type)?.[1] || p.type)}</small></div></div>
-        <h4>${esc(p.name)}</h4><p class="small">${esc(p.summary)}</p>
-        ${p.minInvestment ? `<div class="ifact"><span>Minimum</span><span>${esc(p.minInvestment)}</span></div>` : ''}
-        ${p.processingTime ? `<div class="ifact"><span>Processing time</span><span>${esc(p.processingTime)}</span></div>` : ''}
-        ${p.pathToResidency ? `<div class="ifact"><span>Residency</span><span>${esc(p.pathToResidency)}</span></div>` : ''}
-        ${p.pathToCitizenship ? `<div class="ifact"><span>Citizenship</span><span>${esc(p.pathToCitizenship)}</span></div>` : ''}
-        ${p.note ? `<p class="muted small">${esc(p.note)}</p>` : ''}
-      </div>`).join('') : empty('No Programmes Listed', 'No immigration programmes match this filter yet - more destinations are being researched and added.', '', 'passport')}</div>
-    <p class="inset-note">Don’t see your destination? <a href="#/partners/visa-immigration-consultants">Tell us what you’re looking for</a> and we’ll look into it.</p>`;
+    <p class="immi-count">${groups.length} ${groups.length === 1 ? 'country' : 'countries'} · ${groups.reduce((n, g) => n + g.programs.length, 0)} programmes</p>
+    <div id="iprograms">${groups.length ? groups.map((g) => `
+      <article class="card immi-card">
+        <h3 class="immi-country"><span class="cc">${esc(g.code)}</span>${esc(g.country)}</h3>
+        ${g.programs.map((p) => `
+        <section class="immi-prog">
+          <div class="immi-prog-head"><h4>${esc(p.name)}</h4><span class="immi-type">${esc(typeLabel(p.type))}</span></div>
+          <p class="immi-summary">${esc(p.summary)}</p>
+          <dl class="ifacts">${fact('Minimum investment', p.minInvestment)}${fact('Processing time', p.processingTime)}${fact('Residency', p.pathToResidency)}${fact('Citizenship', p.pathToCitizenship)}</dl>
+          ${p.note ? `<p class="immi-note">${esc(p.note)}</p>` : ''}
+        </section>`).join('')}
+      </article>`).join('') : empty('No Programmes Listed', 'No immigration programmes match this filter yet. More destinations are being added.', '', 'passport')}</div>
+    <p class="inset-note">Programme rules and figures are set by each country’s government and change often. Confirm the current requirements before committing funds. Looking for a destination that is not listed? Our <a href="#/partners/visa-immigration-consultants">Visa &amp; Immigration Consultant partners</a> cover more countries.</p>`;
   $$('#itype a', body).forEach((a) => { a.onclick = () => go(`/visa?tab=immigration${a.dataset.type ? '&type=' + a.dataset.type : ''}`); });
 }
 
