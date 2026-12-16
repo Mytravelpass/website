@@ -148,6 +148,7 @@ if (PUBLIC) {
     ['hotels/', '/hotels', `Hotels | ${NAME}`, 'Hotels worldwide with room types, cancellation terms and the full price for your stay shown up front.'],
     ['make-your-tour/', '/packages', `Make Your Tour | ${NAME}`, 'Build your own tour step by step: flights, hotels, excursions, a private guide and transport, with a day-by-day itinerary and one full price.'],
     ['visa/', '/visa', `Visa Applications | ${NAME}`, 'Visa applications with a clear document checklist, processing times and fees for each country.'],
+    ['student-visas/', '/visa?tab=student', `Student Visas | ${NAME}`, 'Student visas for the United Kingdom, United States, Canada, Australia and Germany: what each country asks for, the funds to show and the documents your file needs.'],
     ['immigration/', '/visa?tab=immigration', `Immigration | ${NAME}`, 'Immigration programmes country by country: skilled and points-based migration, investment, business, family and work-permit routes, with the requirements for each.'],
     ['travel-insurance/', '/insurance', `Travel Insurance | ${NAME}`, 'Travel insurance plans with emergency medical cover, repatriation and travel disruption, including cover for Schengen visas.'],
     ['travel-requirements/', '/requirements', `Travel Requirements | ${NAME}`, 'Check passport, visa and health requirements for your journey with the official IATA Travel Centre.'],

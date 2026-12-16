@@ -532,7 +532,218 @@ const GENERATED_CATALOGUE = WORLD
     };
   });
 
-const VISA_CATALOGUE = [...HAND_CATALOGUE, ...GENERATED_CATALOGUE];
+// ---------- student visas (the "Student Visas" sub-section of Visa) ----------
+// Compiled December 2026 from GOV.UK (Student visa), travel.state.gov and fmjfee.com (F-1), IRCC (study permit), the Australian
+// Department of Home Affairs (subclass 500) and the German missions in Pakistan. Government fees and the funds to be shown change
+// every year: re-check each listing before relying on it. Service fees are placeholders, as above.
+// These are added at the END of the catalogue so that the ids of the listings above never change.
+const admission = (label, details) => D('admission', label, details);
+const funds = (details) => D('funds', 'Proof of Funds', details);
+const academics = (extra = []) => D('academics', 'Academic Documents', [
+  'Degrees, transcripts and certificates for every qualification listed in the application (Matric, Intermediate, Bachelor\'s and above).',
+  'Attestation by the issuing board or university, and by HEC and IBCC where the institution or embassy asks for it.',
+  ...extra,
+]);
+const english = (details) => D('english', 'English Language Evidence', details);
+const STUDENT_CATALOGUE = [
+  {
+    country: 'United Kingdom', code: 'GB', category: 'student', type: 'Student Visa – File Preparation', processing: 'Usually 3 weeks', validity: 'Length of the course', stay: 'Course plus a short period after', fee: 60000,
+    description: 'Preparation and review of a UK Student visa application for a course at a licensed sponsor: the online GOV.UK form, the financial evidence, and biometrics at a visa application centre in Pakistan.',
+    requirements: [
+      passport('the whole of the intended stay, with at least one blank page'),
+      admission('Confirmation of Acceptance for Studies (CAS)', [
+        'CAS reference number issued by the university or college (a licensed student sponsor).',
+        'The CAS must be used within six (6) months of issue; apply no more than six (6) months before the course starts.',
+        'Check every detail on the CAS (name, passport number, course, fees paid) against your passport and receipts.',
+      ]),
+      funds([
+        'Course fees for the first academic year (or the whole course if shorter), less anything already paid and shown on the CAS.',
+        'Living costs for up to nine (9) months at the monthly amount set by UK Visas and Immigration (higher for study in London).',
+        'The full amount must be held for at least 28 consecutive days, ending no more than 31 days before the application date.',
+        'Statements in your own name or a parent\'s; with a parent\'s account add a birth certificate or FRC and a signed letter of consent.',
+        'An official financial sponsor (government, university or international company) is shown by a sponsor letter instead.',
+      ]),
+      D('tb_test', 'Tuberculosis (TB) Test Certificate', [
+        'Required for applicants from Pakistan coming to the UK for more than six (6) months.',
+        'The test must be taken at a clinic approved by the UK Home Office; the certificate is valid for six (6) months.',
+      ]),
+      academics(['The qualifications named on the CAS, where the CAS says they were used to assess the application.']),
+      english([
+        'Evidence named on the CAS. Where a test is required it must be a Secure English Language Test (SELT) from an approved provider.',
+        'Universities may assess English themselves for degree-level courses; the CAS will say so.',
+      ]),
+      D('atas', 'ATAS Certificate', [
+        'Academic Technology Approval Scheme certificate for certain postgraduate science, engineering and technology courses.',
+        'The offer letter or CAS states whether the course needs one.',
+      ], false),
+      D('consent', 'Parental Consent (Applicants Under 18)', [
+        'Signed consent from both parents or legal guardians for the application, the travel and the living arrangements in the UK.',
+      ], false),
+      D('translations', 'Translations of Documents Not in English', [
+        'Every document not in English must be accompanied by a full translation with the translator\'s confirmation, date, name, signature and contact details.',
+      ], false),
+    ],
+    notes: [
+      'Government charges are paid separately and directly: the Student visa fee (GBP 558 from 8 April 2026) and the Immigration Health Surcharge (GBP 776 for each year of the visa).',
+      'A decision usually takes about three (3) weeks from the biometrics appointment; a priority service may be offered at extra cost.',
+      'Do not move the funds out of the account until the visa has been decided.',
+      'The visa is issued as an eVisa linked to a UKVI account; keep the passport used in the application.',
+    ],
+  },
+  {
+    country: 'United States', code: 'US', category: 'student', type: 'F-1 Student Visa – File Preparation', processing: 'Interview wait times vary', validity: 'As issued', stay: 'Duration of status', fee: 60000,
+    description: 'Preparation and review of a US F-1 student visa application: the DS-160 form, the SEVIS and visa fee receipts, the financial file, and preparation for the interview at the US Embassy in Islamabad or the Consulate General in Karachi.',
+    requirements: [
+      passport('six (6) months beyond the intended period of stay', ['Copies of every page bearing a visa or stamp.']),
+      admission('Form I-20 from a SEVP-Approved School', [
+        'Form I-20 signed by the school\'s Designated School Official and by the student.',
+        'The name, date of birth and SEVIS number must match the passport and the DS-160 exactly.',
+      ]),
+      D('sevis', 'SEVIS I-901 Fee Receipt', [
+        'The I-901 SEVIS fee (USD 350 for F-1 students) is paid online at fmjfee.com before the interview.',
+        'Print the payment confirmation; it is checked at the interview and at the port of entry.',
+      ]),
+      D('ds160', 'DS-160 Confirmation and Visa Fee Receipt', [
+        'DS-160 confirmation page with barcode, completed online.',
+        'Receipt for the visa application (MRV) fee of USD 185 and the interview appointment confirmation.',
+      ]),
+      photo('One (1) photograph, 2 x 2 inches (51 x 51 mm), uploaded with the DS-160 and carried to the interview.'),
+      funds([
+        'Evidence of funds for at least the first year of tuition and living costs shown on the I-20.',
+        'Bank statements and an Account Maintenance Certificate for the sponsor, with a signed affidavit of support and proof of relationship.',
+        'Scholarship, assistantship or education loan letters, where they apply.',
+        'Evidence of how the sponsor earns the money: salary slips, business registration and tax returns.',
+      ]),
+      academics(['Standardised test scores the school asked for (SAT, GRE or GMAT), where they apply.']),
+      english(['TOEFL, IELTS or Duolingo score report, or the school\'s waiver letter.']),
+      D('ties', 'Ties to Pakistan', [
+        'Family, property, career plans or a job offer that show the intention to return after studies.',
+        'The consular officer decides on the interview answers first; documents are looked at only if asked for.',
+      ], false),
+    ],
+    notes: [
+      'Government charges are paid separately and directly: the SEVIS I-901 fee (USD 350) and the visa application fee (USD 185). A separate Visa Integrity Fee of USD 250 was created by US law in 2025; confirm with the Embassy whether it is being collected when your visa is issued.',
+      'An F-1 visa can be issued up to 365 days before the programme start date, but entry to the United States is allowed only within 30 days of it.',
+      'Keep social media accounts listed on the DS-160 accurate; consular officers review them.',
+    ],
+  },
+  {
+    country: 'Canada', code: 'CA', category: 'student', type: 'Study Permit – File Preparation', processing: 'Varies; see IRCC processing times', validity: 'Length of the programme plus 90 days', stay: 'Length of the programme', fee: 60000,
+    description: 'Preparation and review of a Canadian study permit application submitted online to IRCC, with biometrics at a visa application centre in Pakistan.',
+    requirements: [
+      passport('the whole of the intended stay', ['Copies of every page bearing a visa or stamp.']),
+      admission('Letter of Acceptance from a Designated Learning Institution (DLI)', [
+        'Letter of acceptance showing the DLI number, programme, start and end dates and tuition.',
+        'The institution confirms the letter to IRCC directly; an unverified letter leads to refusal.',
+      ]),
+      D('pal', 'Provincial or Territorial Attestation Letter (PAL/TAL)', [
+        'Issued by the province or territory where the institution is located, usually through the institution.',
+        'Not required for master\'s and doctoral students at public institutions (from 1 January 2026) and some other exempt groups.',
+        'Study in Quebec: the Quebec Acceptance Certificate (CAQ) takes its place.',
+      ]),
+      funds([
+        'First-year tuition, plus living expenses of CAD 23,448 for a single applicant outside Quebec (applications from 1 September 2026), plus travel costs.',
+        'More is required for each accompanying family member; Quebec sets its own amounts.',
+        'Accepted evidence includes a Guaranteed Investment Certificate (GIC), bank statements for the last four (4) months, an education loan letter, or proof of tuition already paid.',
+        'With a sponsor: a signed letter of support, the sponsor\'s statements and proof of income, and proof of relationship (FRC).',
+      ]),
+      academics(),
+      english(['IELTS, TOEFL, PTE or other test report accepted by the institution.']),
+      D('study_plan', 'Letter of Explanation (Study Plan)', [
+        'Why this programme and institution, how it fits earlier education or work, and plans after graduation.',
+        'Explains any gap in studies or employment.',
+      ]),
+      D('medical', 'Immigration Medical Examination', [
+        'Examination by an IRCC panel physician in Pakistan, for stays of more than six (6) months.',
+      ]),
+      D('police', 'Police Clearance Certificate', [
+        'Police certificate for each country lived in for six (6) months or more since the age of 18, if requested.',
+      ], false),
+    ],
+    notes: [
+      'Government charges are paid separately and directly to IRCC: the study permit fee (CAD 150) and the biometrics fee (CAD 85).',
+      'Canada caps the number of study permit applications it accepts each year; apply as soon as the letter of acceptance and attestation letter are in hand.',
+      'The study permit itself is issued at the border on arrival; the approval letter and visa are what you travel with.',
+    ],
+  },
+  {
+    country: 'Australia', code: 'AU', category: 'student', type: 'Student Visa (Subclass 500) – File Preparation', processing: 'Varies; see Home Affairs processing times', validity: 'Length of the course', stay: 'Course plus a short period after', fee: 60000,
+    description: 'Preparation and review of an Australian Student visa (subclass 500) application lodged online through ImmiAccount, with biometrics and health examinations in Pakistan.',
+    requirements: [
+      passport('the whole of the intended stay'),
+      admission('Confirmation of Enrolment (CoE)', [
+        'Electronic Confirmation of Enrolment for each course, issued by a CRICOS-registered provider after the offer is accepted and the deposit is paid.',
+        'The application cannot be lodged without a valid CoE.',
+      ]),
+      D('genuine_student', 'Genuine Student Statement', [
+        'Answers to the Genuine Student questions in the application: current circumstances, why this course and provider, and how the course will help you.',
+        'Supporting evidence for each answer: academic record, employment history and ties to Pakistan.',
+      ]),
+      funds([
+        'Living costs of AUD 29,710 for twelve (12) months, the first twelve months of course fees, and travel costs.',
+        'Shown by deposits, an education loan from a financial institution, a scholarship, or evidence of a parent\'s or spouse\'s annual income where that option applies.',
+        'Evidence of the source of the money and of the relationship to anyone providing it.',
+      ]),
+      D('oshc', 'Overseas Student Health Cover (OSHC)', [
+        'Health cover from an approved Australian provider for the whole period of the visa.',
+        'The policy number and dates are entered in the application.',
+      ]),
+      english(['IELTS, TOEFL iBT, PTE Academic or another accepted test at the score required for the course and visa, unless exempt.']),
+      academics(),
+      D('medical', 'Health Examination and Biometrics', [
+        'Health examination with a panel physician and biometrics at a collection centre in Pakistan, after the request is issued.',
+      ]),
+      D('consent', 'Welfare Arrangements (Applicants Under 18)', [
+        'Evidence of accommodation and welfare arrangements approved by the provider, and parental consent.',
+      ], false),
+    ],
+    notes: [
+      'The government application charge is paid separately and directly to the Department of Home Affairs: AUD 2,500 for the main applicant for applications lodged from 1 July 2026.',
+      'A refused application can affect later applications; every statement must be supported by a document.',
+      'Work is limited to the hours set by the visa conditions during study periods.',
+    ],
+  },
+  {
+    country: 'Germany', code: 'DE', category: 'student', type: 'Student Visa (National) – File Preparation', processing: 'Several weeks to a few months', validity: 'As issued', stay: 'Extended in Germany as a residence permit', fee: 50000,
+    description: 'Preparation and review of a German national (type D) visa application for university studies, submitted in person at the German Embassy in Islamabad or the Consulate General in Karachi.',
+    requirements: [
+      passport('at least twelve (12) months', ['Issued within the last ten (10) years, with at least two (2) blank pages.']),
+      admission('Letter of Admission', [
+        'Admission letter from a German university, or admission to a preparatory course (Studienkolleg) or language course followed by studies.',
+        'Conditional admission is accepted with evidence of how the condition will be met.',
+      ]),
+      funds([
+        'A blocked account (Sperrkonto) holding EUR 11,904 for the first year (EUR 992 a month), with the bank\'s blocking confirmation.',
+        'Or a scholarship award letter, or a formal declaration of commitment from a sponsor resident in Germany.',
+        'The Embassy may ask for a higher blocked amount in individual cases.',
+      ]),
+      D('insurance', 'Health Insurance', [
+        'Travel health insurance valid from the date of entry until enrolment at the university.',
+        'Confirmation of German statutory or private student health insurance for the period of studies.',
+      ]),
+      academics(['Certificates must be attested; the Embassy may verify documents, which adds to the processing time.']),
+      D('language', 'Language Evidence', [
+        'German-taught programmes: a recognised German certificate at the level the university requires.',
+        'English-taught programmes: IELTS, TOEFL or the university\'s confirmation of the language of instruction.',
+      ]),
+      photo('Two (2) biometric photographs, 35 x 45 mm.'),
+      D('motivation', 'Letter of Motivation and CV', [
+        'Signed letter explaining the choice of programme and university and plans after graduation.',
+        'Curriculum vitae in table form with no unexplained gaps.',
+      ]),
+      D('forms', 'Application Forms', [
+        'National visa application form, completed and signed, with the Embassy\'s checklist and declaration.',
+      ]),
+    ],
+    notes: [
+      'The government visa fee (EUR 75, payable in Pakistani rupees) is paid separately and directly at the Embassy or Consulate.',
+      'Appointments are limited and waiting times can be long; book as soon as the admission letter is issued.',
+      'After arrival the visa is converted into a residence permit at the local immigration office (Ausländerbehörde).',
+    ],
+  },
+];
+
+const VISA_CATALOGUE = [...HAND_CATALOGUE, ...GENERATED_CATALOGUE, ...STUDENT_CATALOGUE];
 
 // Flag emoji for every code in the catalogue: the hand-picked ones above, plus one computed from the
 // ISO code (regional indicator symbols) for every generated entry. 'EU' has no ISO flag, so it stays hardcoded.

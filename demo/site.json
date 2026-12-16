@@ -2,7 +2,8 @@
   "support": {},
   "agency": {
     "name": "My Travel Pass (SMC-Private) Limited",
-    "licence": "SECP CUIN 0371040 · NTN K785743"
+    "licence": "SECP CUIN 0371040",
+    "duns": ""
   },
   "airlineLogoUrl": "https://pics.avs.io/200/80/{code}.png",
   "fx": {

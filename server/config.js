@@ -48,7 +48,7 @@ module.exports = {
   admin: { email: env('ADMIN_EMAIL', 'admin@travelpass.local'), password: env('ADMIN_PASSWORD', 'ChangeMe123!'), name: env('ADMIN_NAME', 'Admin') },
   support: { phone: env('SUPPORT_PHONE', ''), whatsapp: env('SUPPORT_WHATSAPP', ''), email: env('SUPPORT_EMAIL', '') },
   // Registered business details, printed in the footer of every page (lines left empty are not shown)
-  agency: { name: env('COMPANY_NAME', ''), address: env('COMPANY_ADDRESS', ''), hours: env('OFFICE_HOURS', ''), licence: env('LICENCE_INFO', '') },
+  agency: { name: env('COMPANY_NAME', ''), address: env('COMPANY_ADDRESS', ''), hours: env('OFFICE_HOURS', ''), licence: env('LICENCE_INFO', ''), duns: env('DUNS_NUMBER', '') },
 
   flights: {
     provider: env('FLIGHT_PROVIDER', 'mock'), // mock | travelport_json | travelport_uapi

@@ -10,13 +10,18 @@ async function products() {
   return productsCache.list;
 }
 
+// Student visas are a sub-section of Visa: listings whose type names a student visa or study permit
+const isStudent = (p) => /student|study permit/i.test(p.visaType || '');
+
 export async function list(view, _p, q) {
-  const tab = ['mine', 'immigration'].includes(q?.get('tab')) ? q.get('tab') : 'browse';
+  const tab = ['mine', 'immigration', 'student'].includes(q?.get('tab')) ? q.get('tab') : 'browse';
   const hero = tab === 'immigration'
     ? { overline: 'Immigration', h1: 'Immigration', p: 'Routes to live, work or settle long-term abroad, country by country.' }
-    : { overline: 'Visa Facilitation', h1: 'Visa', p: 'Review visa requirements, submit supporting documents and track the status of your application.' };
+    : tab === 'student'
+      ? { overline: 'Student Visas', h1: 'Student Visas', p: 'Study abroad: what each country asks for, and what every document in your file must show.' }
+      : { overline: 'Visa Facilitation', h1: 'Visa', p: 'Review visa requirements, submit supporting documents and track the status of your application.' };
   view.innerHTML = `<section class="hero hero-sm hero-travel"><div class="hero-inner"><span class="overline">${esc(hero.overline)}</span><h1>${esc(hero.h1)}</h1><p>${esc(hero.p)}</p>
-    <div class="seg seg-hero"><a class="${tab === 'browse' ? 'on' : ''}" href="#/visa">New Application</a><a class="${tab === 'mine' ? 'on' : ''}" href="#/visa?tab=mine">Application Status</a><a class="${tab === 'immigration' ? 'on' : ''}" href="#/visa?tab=immigration">Immigration</a></div></div></section>
+    <div class="seg seg-hero"><a class="${tab === 'browse' ? 'on' : ''}" href="#/visa">Visit Visas</a><a class="${tab === 'student' ? 'on' : ''}" href="#/visa?tab=student">Student Visas</a><a class="${tab === 'mine' ? 'on' : ''}" href="#/visa?tab=mine">Application Status</a><a class="${tab === 'immigration' ? 'on' : ''}" href="#/visa?tab=immigration">Immigration</a></div></div></section>
     <div class="${tab === 'immigration' ? 'page' : 'page page-overlap'}" id="vbody">${loading()}</div>`;
   const body = $('#vbody', view);
   if (tab === 'immigration') { await immigration(body, q); return; }
@@ -35,7 +40,7 @@ export async function list(view, _p, q) {
   try { all = await products(); } catch (e) { $('#vlist', view).innerHTML = errorBox(e.message); return; }
   const draw = (term = '') => {
     const s = term.toLowerCase();
-    const items = all.filter((p) => !s || p.country.toLowerCase().includes(s) || p.countryCode.toLowerCase() === s || p.visaType.toLowerCase().includes(s) || (s === 'dubai' && p.countryCode === 'AE'));
+    const items = all.filter((p) => isStudent(p) === (tab === 'student')).filter((p) => !s || p.country.toLowerCase().includes(s) || p.countryCode.toLowerCase() === s || p.visaType.toLowerCase().includes(s) || (s === 'dubai' && p.countryCode === 'AE'));
     const groups = {};
     items.forEach((p) => { (groups[p.country] = groups[p.country] || []).push(p); });
     $('#vlist', view).innerHTML = Object.keys(groups).length ? Object.entries(groups).map(([country, ps]) => `
@@ -159,7 +164,7 @@ export async function apply(view, { id }) {
       </fieldset>
       <fieldset class="card"><legend>Travel Information</legend>
         <div class="grid-2"><label class="field"><small>Intended Date of Travel</small><input type="date" name="travelDate" min="${todayISO()}" required></label>
-        <label class="field"><small>Purpose of Visit</small><select name="purpose"><option>Tourism</option><option>Family / Friends Visit</option><option>Business</option><option>Transit</option><option>Other</option></select></label></div>
+        <label class="field"><small>Purpose of Visit</small><select name="purpose">${isStudent(p) ? '<option>Study</option>' : ''}<option>Tourism</option><option>Family / Friends Visit</option><option>Business</option><option>Transit</option><option>Other</option></select></label></div>
         <label class="field"><small>Additional Remarks (optional)</small><textarea name="notes" rows="3"></textarea></label>
       </fieldset>
       <p class="muted small">In the next step, the supporting documents are to be uploaded and the service fee of ${money(p.fee, p.currency)} paid. All visa decisions rest solely with the relevant embassy or immigration authority.</p>
