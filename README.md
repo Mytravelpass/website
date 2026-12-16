@@ -169,4 +169,4 @@ Destinations (13 to start: Dubai, Istanbul, Baku, Kuala Lumpur, Bangkok, Umrah, 
 
 ## Fonts
 
-Headings use **Frutiger** and everything else uses **Poppins**. Frutiger is a licensed typeface, so it can't be shipped without a web licence. Add your licensed files to `app/fonts/` (see `app/fonts/README.txt`) and they're used automatically. Until then, headings show Frutiger on devices that have it installed, and otherwise **Hind**, a free font with a very similar shape.
+The whole site uses **Inter**, loaded from Google Fonts in `app/index.html` (open licence, nothing to buy). If a device cannot reach Google Fonts, the system font is used instead.

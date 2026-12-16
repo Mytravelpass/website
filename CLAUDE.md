@@ -55,7 +55,10 @@
 - Search engines and AI assistants: the public build writes a page per section and per visa country (`/visa/turkey/` etc.)
   with its own title, description, share preview and structured data, plus sitemap.xml, robots.txt and llms.txt.
   `js/boot.js` opens the matching screen from the page's `data-route`.
-- Design: the last layers of `app/css/styles.css` ("COLOUR FINISH" and "EDGES") set the look: logo navy #0A2342 and coral #E5472A,
+- Design: the last layers of `app/css/styles.css` ("COLOUR FINISH" and "EDGES") set the look: logo navy #0A2342 and coral #E5472A, The final layer, "READABILITY AND ALIGNMENT", sets the type and the grid: Inter everywhere (Google Fonts), 16px reading text,
+  supporting text `--ink-2` #44546C, lines capped at about 75 characters; the logo, menu, title band, cards and footer share one left and
+  right edge at every width (16px on phones, 24px on tablets, the 1040px column on desktops); in search forms every field is one box with
+  its label inside, and boxes in a row share one height. Add new styles after that layer.
   with sky (routes, info), lagoon (confirmed) and sunrise (notices); continuous squircle corners, edges drawn by light (`--edge`),
   concentric radii, cards never share borders. The same stylesheet serves the website and both apps. Add new styles there
   rather than in the older layers above it.

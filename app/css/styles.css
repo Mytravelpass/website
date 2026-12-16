@@ -2630,3 +2630,85 @@ figure.visa-img.is-photo { aspect-ratio: auto; min-height: 150px; }
 }
 /* footer: the company block and one links column (more columns can be added beside it) */
 @media (min-width: 760px) { .footer-inner { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); } }
+
+/* ===== READABILITY AND ALIGNMENT (Dec 2026) =====
+   One typeface (Inter) on every device, one reading size, darker supporting text, shorter lines, calmer titles.
+   One left and right edge at every width for the logo, the menu, the title band, the cards and the footer:
+   16px on phones, 24px on tablets, the 1040px column on desktops. Add new styles after this layer. */
+:root, :root[data-theme=dark], :root[data-theme=light] {
+  --font-head: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", system-ui, sans-serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", system-ui, sans-serif;
+  --ink-2: #44546C; --label-2: #44546C; --label-3: #5A6980;   /* supporting text: 7.6:1 and 5.7:1 on white */
+}
+body { font-family: var(--font-body); font-size: 16px; line-height: 1.6; letter-spacing: 0; font-feature-settings: "kern", "liga", "calt"; text-rendering: optimizeLegibility; }
+button, input, select, textarea { font-family: var(--font-body); }
+h1, h2, h3, h4, h5, legend, .page-title { font-family: var(--font-head); text-wrap: balance; }
+p, li, dd, summary { text-wrap: pretty; }
+/* figures line up in columns where they are compared, and read naturally in sentences */
+.price, .plan-price strong, .plan-total, .paybar strong, .kv > span:last-child, .kv > strong:last-child, .table td, .stat strong, input[type=date], input[type=number] { font-variant-numeric: tabular-nums; }
+
+/* titles: smaller, looser, never cramped */
+.hero.hero-travel h1 { font-size: clamp(28px, 3.2vw, 44px); line-height: 1.14; letter-spacing: -.02em; max-width: 24ch; margin-bottom: 12px; }
+.hero.hero-travel p { font-size: clamp(15.5px, 1.25vw, 17.5px); line-height: 1.6; font-weight: 400; letter-spacing: 0; color: #DCE4F0; max-width: 52ch; }
+.page-title { letter-spacing: -.015em; line-height: 1.2; }
+.section-head h2, .tb-intro h3 { font-size: clamp(21px, 2vw, 26px); line-height: 1.25; letter-spacing: -.015em; }
+.results-head h2, .help-topic h2 { line-height: 1.25; letter-spacing: -.012em; }
+h3 { line-height: 1.3; letter-spacing: -.01em; }
+h4 { line-height: 1.35; letter-spacing: -.005em; }
+.doc-group { text-transform: none; letter-spacing: 0; font-size: 15px; }
+
+/* reading text: one size, comfortable line height, lines no longer than about 75 characters */
+.help-q p, .card > p, .req-card p, .visa-desc, .immi-summary, .ifact dd, .checklist li, .doc-details li, .alert, .how-steps p, .features p { font-size: 16px; line-height: 1.6; }
+.help-q p, .req-card p, .visa-desc, .immi-summary, .ifact dd, .inset-note, .footer-notice, .section-head + p, .pay-mc-lead, .card > p { max-width: 75ch; }
+.help-q p { color: var(--ink-2); }
+.card p.muted.small, p.muted.small, .muted.small { font-size: 14.5px; line-height: 1.55; }
+small, .small { line-height: 1.5; }
+.immi-note, .inset-note, .footer-base { font-size: 14px; line-height: 1.55; }
+.footer-notice { font-size: 14.5px; line-height: 1.55; }
+.ifact dt { font-size: 14px; }
+.service small, .field small, label.field > small, .field-btn small, .plan-foot small, .plan-total small { font-size: 13.5px; }
+.demo-banner { font-size: 13px; line-height: 1.45; }
+@media (max-width: 640px) { .demo-banner { font-size: 12.5px; } .tabbar a, .tabbar a[data-tab] { font-size: 11px; letter-spacing: 0; } .ifact dt { font-size: 12.5px; } }
+.subnav a { font-size: 14px; }
+
+/* headings outside cards start exactly on the column edge (they were 4px in) */
+.section-head { margin-left: 0; margin-right: 0; }
+
+/* one edge: the title band is a panel with the same left and right edges as the cards */
+@media (min-width: 1101px) {
+  .hero.hero-travel { max-width: 1040px; margin: 12px auto 0 !important; }
+  .hero.hero-travel .hero-inner { max-width: none; padding: 48px 44px 52px; }
+  .hero.hero-travel:has(+ .page-overlap) .hero-inner { padding-bottom: 124px; }
+}
+@media (min-width: 641px) and (max-width: 1100px) {
+  .topbar, .subnav-inner { padding-left: 24px !important; padding-right: 24px !important; }
+  .hero.hero-travel { margin: 12px 24px 0 !important; }
+  .hero.hero-travel .hero-inner { max-width: none; padding: 40px 32px 44px; }
+  .hero.hero-travel:has(+ .page-overlap) .hero-inner { padding-bottom: 116px; }
+  .page { padding-left: 24px; padding-right: 24px; }
+  .page:not(.narrow) { max-width: none; }
+  .page-overlap > .search-card, .page-overlap > form.card:first-child, .section, .pay-mc, .features, .search-card { max-width: none; }
+  .site-footer { padding-left: 24px; padding-right: 24px; }
+  .footer-inner { max-width: none; }
+}
+
+/* search forms: every field is one box with its label inside it; boxes in a row share one height,
+   and every label and value sits at the same place inside its box */
+.search-card label.field { position: relative; display: block; margin: 0; height: 100%; min-height: 64px; background: #F1F5FA; box-shadow: inset 0 0 0 1px #E1E7F0; border-radius: var(--r-inner); transition: background .15s var(--ease), box-shadow .15s var(--ease); }
+.search-card label.field:hover { background: #E8EFF8; }
+.search-card label.field:focus-within { background: #FFFFFF; box-shadow: 0 0 0 1px var(--night), 0 0 0 4px rgba(10, 35, 66, .12); }
+.search-card label.field > small { position: absolute; left: 14px; top: 9px; z-index: 1; margin: 0; pointer-events: none; line-height: 1.3; }
+.search-card label.field > input, .search-card label.field > select { display: block; width: 100%; height: 64px; min-height: 0; padding: 27px 12px 8px 14px; font-size: 16px; background: transparent !important; box-shadow: none !important; border-color: transparent !important; outline: 0; }
+.search-card label.field > small, .search-card .field-btn > small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: calc(100% - 24px); }
+.search-card .field-btn { min-height: 64px; display: flex; flex-direction: column; justify-content: flex-start; padding: 8px 13px !important; }
+.search-card .field-btn > small { display: block; line-height: 1.3; }
+.search-card .pax-btn > small { line-height: 1.3; margin: 0 0 5px; display: block; }
+.search-card .pax-btn > span { margin-top: 0; line-height: 1.3; font-size: 16px !important; }
+.search-card .search-grid, .search-card .tb-grid { align-items: stretch; }
+.search-card .search-go { min-height: 56px; height: 100%; }
+@media (min-width: 1000px) { .search-card .tb-grid { grid-template-columns: 1.9fr 1.2fr 1.2fr 1fr 1fr 1.1fr; } }
+
+/* small marks that were too faint to read */
+.stars { color: #B7791F !important; }
+.next-day { color: var(--coral-ink); }
+.hc-img figcaption, .gallery-note, figure figcaption { background: rgba(10, 35, 66, .8) !important; color: #FFFFFF; }
