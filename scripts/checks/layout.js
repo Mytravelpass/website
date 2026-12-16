@@ -46,7 +46,7 @@ const only = process.argv[3];
         // edges: direct blocks in the main column
         const col = []; const page = document.querySelector('main .page, main .page-overlap'); const tb = [...document.querySelectorAll('.topbar > *')].filter(vis)[0];
         const edge = (sel) => { const e = document.querySelector(sel); return e && vis(e) ? [Math.round(R(e).left), Math.round(R(e).right)] : null; };
-        const edges = { logo: tb ? Math.round(R(tb).left) : null, hero: edge('main .hero'), heroText: edge('main .hero h1'), page: null, kids: [] };
+        const edges = { logo: tb ? Math.round(R(tb).left) : null, hero: edge('main .hero'), heroText: (() => { const h = document.querySelector('main .hero h1'); return h && getComputedStyle(h).textAlign === 'center' ? null : edge('main .hero h1'); })(), page: null, kids: [] };
         document.querySelectorAll('main .page > *, main .page-overlap > *').forEach((k) => { if (vis(k)) { const b = R(k); edges.kids.push([name(k), Math.round(b.left), Math.round(b.right)]); } });
         document.querySelectorAll('main h1, main h2, main h3, main .section-head, main .results-head, main .inset-note, main .immi-count, main .chips, main .crumbs').forEach((k) => { if (!vis(k) || k.closest('.card, .hero, .sheet, .search-card, .offer, .service, .routes, .features, .how-steps, .pay-mc-grid, .tb-steps, .empty, .visa-group, .page.narrow, .admin, [class*=card]')) return; const b = R(k); edges.kids.push(['TXT ' + name(k), Math.round(b.left), Math.round(b.left)]); });
         // text

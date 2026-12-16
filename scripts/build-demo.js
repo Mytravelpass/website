@@ -102,8 +102,6 @@ export async function api(path, { method = 'GET', body } = {}) {
   patch(js('demo-server.js'), /^ {2}users: \[.*\],$/m, '  users: [],');
   // Wording on home pages that promises online payment or My Bookings
   const words = [
-    ['views/flights.js', /<h4>Secure Payment Processing<\/h4><p>[^<]*<\/p>/, '<h4>Fares Side by Side</h4><p>Compare fares, timings, stops and baggage across airlines and choose the option that suits you.</p>'],
-    ['views/flights.js', /<h4>Immediate Reservation<\/h4><p>[^<]*<\/p>/, '<h4>All Major Airlines</h4><p>Domestic and international flights on all major airlines, with fare options to suit every budget.</p>'],
     ['views/hotels.js', /<h4>Secure Payment Processing<\/h4><p>[^<]*<\/p>/, '<h4>Clear Room Rates</h4><p>See room types, meal plans and cancellation terms with the full price before you choose.</p>'],
     ['views/hotels.js', /<p>Reservations are confirmed with the hotel upon receipt of payment\.[^<]*<\/p>/, '<p>Once you book, the reservation is confirmed with the hotel and the voucher is sent to you.</p>'],
     ['views/insurance.js', /is issued after payment and is available under My Bookings/, 'is issued once the policy is confirmed'],

@@ -3110,3 +3110,31 @@ main, main:has(> .hero) { background: linear-gradient(180deg, color-mix(in srgb,
 /* Ways to Pay: two promises side by side */
 .pay-mc-grid.pay-two { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 @media (max-width: 640px) { .pay-mc-grid.pay-two { grid-template-columns: minmax(0, 1fr) !important; } }
+
+/* ============ WHY US (home page): six promises in the house card style ============ */
+.why-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.why-grid > div { padding: 20px; background: var(--tone-soft); box-shadow: inset 0 0 0 1px var(--hair-tone); }
+.why-grid .fi { display: grid; place-items: center; width: 44px; height: 44px; background: #FFFFFF; color: var(--tone-ink); box-shadow: inset 0 0 0 1px var(--hair-tone); margin-bottom: 16px; }
+.why-grid .fi .ic { width: 22px; height: 22px; }
+.why-grid h4 { margin: 0 0 8px; font-size: 19px; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; }
+.why-grid p { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--ink-2); }
+@media (max-width: 1000px) { .why-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .why-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
+.pay-mc .pay-ways { margin-bottom: 0; }
+
+/* ============ ONE SLIM BAR (desktop): logo, sections and currency share a single line, as on apple.com ============ */
+@media (min-width: 1101px) {
+  .topbar { min-height: 52px !important; height: 52px; box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .08) !important; }
+  .topbar .logo-img { height: 24px !important; }
+  .subnav { position: sticky; top: 0; z-index: 60; height: 52px; margin-top: -52px; background: transparent !important; border-bottom: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; pointer-events: none; }
+  .subnav-inner { height: 52px; align-items: stretch; justify-content: flex-start; gap: 21px !important;
+    padding-left: calc(max(16px, (100% - 1040px) / 2) + 182px) !important; padding-right: calc(max(16px, (100% - 1040px) / 2) + 64px) !important; }
+  .subnav a { pointer-events: auto; display: flex; align-items: center; min-height: 0 !important; padding: 0 !important; font-size: 12.5px !important; letter-spacing: -.005em; white-space: nowrap; }
+}
+
+/* ============ HOME TITLE: centred, the way a front page opens ============ */
+.hero.hero-home .hero-inner { text-align: center; padding-top: 64px !important; padding-bottom: 36px !important; }
+.hero.hero-home h1 { font-size: 64px; margin-left: auto; margin-right: auto; }
+.hero.hero-home p { margin-left: auto !important; margin-right: auto !important; max-width: 620px; }
+@media (max-width: 1100px) { .hero.hero-home h1 { font-size: 48px; } .hero.hero-home .hero-inner { padding-top: 48px !important; } }
+@media (max-width: 640px) { .hero.hero-home h1 { font-size: 36px; } .hero.hero-home .hero-inner { padding-top: 32px !important; padding-bottom: 24px !important; } }

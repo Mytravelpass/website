@@ -81,10 +81,14 @@
   Colour strength ("HINT OF COLOUR" layer, owner's request): tints are only a hint. `--tone-soft` is the section tint at 22% on white, the title wash starts at 50%
   and is gone by 420px, home tiles and highlight cards use 22% of their own colour, and the home band is a breath of green (#F4FBF8). Because the tints are so
   light, every tinted box and field also has a 1px inside line in its colour (`--hair-tone`). Do not make the tints stronger. The owner likes the square corners.
-- Home page sections, in order: search box, recent searches, four service tiles, "Popular Visas" photo cards, "More for Your Trip" tiles,
-  "More Than Flights" service highlights (`.hl-grid`: Hotels, Make Your Tour, Visa, Immigration, Travel Insurance, Transfers; each card is a light tint of its
-  section colour with two highlights and a link), three flight feature cards, "Ways to Pay". There is no "Frequently Searched Routes" list (removed at the owner's
-  request, 16 Dec 2026). Keep every highlight true to what the section really offers.
+- Home page sections, in order: centred title (`.hero-home`), search box, recent searches, four service tiles, "Popular Visas" photo cards, "More for Your Trip" tiles,
+  "More Than Flights" service highlights (`.hl-grid`: Hotels, Make Your Tour, Visa, Immigration, Travel Insurance, Transfers; two highlights and a link each),
+  "Why My Travel Pass" (`.why-grid`, six promises: Prices Locked In, Full Price Up Front, One Place for the Whole Trip, Visas Prepared Properly, Tours Made Your Way,
+  Every Rule Shown First) and "Ways to Pay" (the method chips only). Removed at the owner's request on 16 Dec 2026 and not to be brought back: the "Frequently Searched
+  Routes" list, the three flight feature cards, and the "Secure Payment Page" and "A Registered Company" cards. Keep every claim true to what the section really offers.
+- Header: on desktop (1101px and wider) the logo, the twelve section links and the currency picker share one slim 52px bar, as on apple.com (the menu row is pulled
+  up over the logo row with a negative margin and lets clicks through outside its links). Tablets keep two rows; phones use the bottom tab bar. Section pages keep a
+  left-aligned title; only the home page title is centred.
 - Design: the last layers of `app/css/styles.css` ("COLOUR FINISH" and "EDGES") set the look: logo navy #0A2342 and coral #E5472A, The final layer, "READABILITY AND ALIGNMENT", sets the type and the grid: Inter everywhere (Google Fonts), 16px reading text,
   supporting text `--ink-2` #44546C, lines capped at about 75 characters; the logo, menu, title band, cards and footer share one left and
   right edge at every width (16px on phones, 24px on tablets, the 1040px column on desktops); in search forms every field is one box with
