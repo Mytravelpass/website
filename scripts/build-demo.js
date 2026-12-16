@@ -158,7 +158,8 @@ if (PUBLIC) {
     ['partners/', '/partners', `Partner With Us | ${NAME}`, 'Partner with My Travel Pass: travel agents, visa and immigration consultants, drivers and transport operators, tour guides, hotels and affiliates worldwide.'],
   ];
   { const tc = require(path.join(ROOT, 'server/lib/transport-catalogue.js'));
-    for (const c of [...tc.TICKET_GROUPS, ...tc.TRANSPORT_CATEGORIES]) pages.push([`${c.path.slice(1)}/`, c.path, `${c.title} | ${NAME}`, c.note]); }
+    const seen = new Set(); // a section and its only category can share one address (eSIM)
+    for (const c of [...tc.TICKET_GROUPS, ...tc.TRANSPORT_CATEGORIES]) { if (seen.has(c.path)) continue; seen.add(c.path); pages.push([`${c.path.slice(1)}/`, c.path, `${c.title} | ${NAME}`, c.note]); } }
   const PHOTOS = Object.fromEntries([...fs.readFileSync(path.join(ROOT, 'app/js/landmarks.js'), 'utf8').matchAll(/\b([A-Z]{2}): '([0-9a-f-]+)'/g)].map((m) => [m[1], `https://images.unsplash.com/photo-${m[2]}?w=1200&h=630&q=75&fit=crop&auto=format`]));
   const shareImage = {};
   const seenCountry = new Set();

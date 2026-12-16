@@ -1,7 +1,7 @@
 'use strict';
-// Starting catalogue for Things to Do and Getting Around: everything bought on its own, without a flight or hotel.
-// Things to Do: excursions, attraction and event tickets. Getting Around: car rental, airport transfers, domestic and international
-// bus, rail, ferry and travel eSIMs. Prices are PKR placeholders: replace them before launch.
+// Starting catalogue for Excursions, Transfers and eSIM: everything bought on its own, without a flight or hotel.
+// Excursions: excursions, attraction tickets, cruises and events. Transfers: airport transfers, car rental, domestic and international
+// bus, rail and ferry. eSIM: travel eSIMs, a section of their own. Prices are PKR placeholders: replace them before launch.
 // The browser demo receives this data as JSON (scripts/demo-gen.js), so keep ticketQuote() free of require().
 //
 // unit: how the price is counted
@@ -11,10 +11,11 @@
 //   cabin        price of the chosen cabin type (details.cabins) per cabin, for the whole cruise;
 //                priceAdult is the lowest cabin price ("from"). details also holds nights and ports.
 
-// The two sections they are shown in (the names travel websites use internationally)
+// The three sections they are shown in. The addresses /things-to-do and /getting-around are kept so existing links still work.
 const TICKET_GROUPS = [
-  { key: 'activities', label: 'Things to Do', path: '/things-to-do', title: 'Things to Do', note: 'Excursions, attraction tickets and events, bookable on their own.' },
-  { key: 'transport', label: 'Getting Around', path: '/getting-around', title: 'Getting Around', note: 'Car rental, airport transfers, bus, rail and ferry tickets, and travel eSIMs.' },
+  { key: 'activities', label: 'Excursions', path: '/things-to-do', title: 'Excursions', note: 'Excursions and day trips, attraction tickets, cruises and events, bookable on their own.' },
+  { key: 'transport', label: 'Transfers', path: '/getting-around', title: 'Transfers', note: 'Airport transfers, car rental, and bus, rail and ferry tickets.' },
+  { key: 'esim', label: 'eSIM', path: '/esim', title: 'Travel eSIM', note: 'Mobile data for your trip, delivered to your phone before you travel.' },
 ];
 
 const TRANSPORT_CATEGORIES = [
@@ -22,13 +23,13 @@ const TRANSPORT_CATEGORIES = [
   { key: 'attraction', one: 'Attraction', group: 'activities', label: 'Attractions', path: '/attractions', icon: 'star', search: 'city', dateLabel: 'Visit Date', title: 'Attraction Tickets', note: 'Entry tickets for landmarks, museums, observation decks and theme parks.' },
   { key: 'cruise', one: 'Cruise', group: 'activities', label: 'Cruises', path: '/cruises', icon: 'cruise', search: 'city', searchLabel: 'Departure Port', dateLabel: 'Sailing Date', title: 'Cruises', note: 'Multi-night cruises with your choice of cabin, priced per cabin for the whole voyage.' },
   { key: 'event', one: 'Event', group: 'activities', label: 'Events', path: '/events', icon: 'ticket', search: 'city', dateLabel: 'Event Date', title: 'Event Tickets', note: 'Tickets for matches, concerts, festivals and cultural evenings.' },
-  { key: 'car_rental', one: 'Car Rental', group: 'transport', label: 'Car Rental', path: '/car-rental', icon: 'car', search: 'city', dateLabel: 'Pick-up Date', title: 'Car Rental', note: 'Cars with a driver, or self-drive, priced per day.' },
   { key: 'airport_transfer', one: 'Airport Transfer', group: 'transport', label: 'Airport Transfers', path: '/airport-transfers', icon: 'plane', search: 'city', dateLabel: 'Transfer Date', title: 'Airport Transfers', note: 'Private transfers between the airport and your hotel, priced per vehicle.' },
+  { key: 'car_rental', one: 'Car Rental', group: 'transport', label: 'Car Rental', path: '/car-rental', icon: 'car', search: 'city', dateLabel: 'Pick-up Date', title: 'Car Rental', note: 'Cars with a driver, or self-drive, priced per day.' },
   { key: 'domestic_bus', one: 'Bus', group: 'transport', label: 'Bus', path: '/bus', icon: 'bus', search: 'route', dateLabel: 'Travel Date', title: 'Bus Tickets', note: 'Intercity coach travel within one country.' },
   { key: 'international_bus', one: 'International Bus', group: 'transport', label: 'International Bus', path: '/international-bus', icon: 'bus', search: 'route', dateLabel: 'Travel Date', title: 'International Bus Tickets', note: 'Cross-border coach routes. Every traveller must already hold a valid visa for the destination.' },
   { key: 'rail', one: 'Rail', group: 'transport', label: 'Rail', path: '/rail', icon: 'train', search: 'route', dateLabel: 'Travel Date', title: 'Rail Tickets', note: 'Intercity train travel.' },
   { key: 'ferry', one: 'Ferry', group: 'transport', label: 'Ferry', path: '/ferry', icon: 'ship', search: 'route', dateLabel: 'Sailing Date', title: 'Ferry Tickets', note: 'Ferry crossings between islands and coastal cities.' },
-  { key: 'esim', one: 'eSIM', group: 'transport', label: 'eSIM', path: '/esim', icon: 'sim', search: 'city', dateLabel: 'Activation Date', title: 'Travel eSIM', note: 'Mobile data for your trip, delivered to your phone before you travel.' },
+  { key: 'esim', one: 'eSIM', group: 'esim', label: 'eSIM', path: '/esim', icon: 'sim', search: 'city', dateLabel: 'Activation Date', title: 'Travel eSIM', note: 'Mobile data for your trip, delivered to your phone before you travel.' },
 ];
 
 const SAMPLE_EVENT = 'Sample listing: dates, venues and seating are confirmed when booking opens.';
