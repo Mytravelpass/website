@@ -1,5 +1,5 @@
 'use strict';
-// Things to Do (excursions, attractions, events), Transport (car rental, transfers, bus, rail, ferry, eSIM), Travel News and Careers.
+// Excursions (excursions, attractions, events), Transfers (airport transfers, car rental), Cruises (cruises, ferries), Rail, Buses, eSIM, Travel News and Careers.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');

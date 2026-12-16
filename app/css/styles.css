@@ -2764,3 +2764,6 @@ small, .small { line-height: 1.5; }
 .search-card .od > .swap, .search-card .od > .leg-arrow { align-self: center; }
 .search-card .leg > .od { margin: 0; }
 .search-card .leg .field-btn, .search-card .leg .field-btn:hover { background: #FFFFFF !important; }
+
+/* Twelve menu links: keep them on one row inside the column on narrow tablets */
+@media (min-width: 761px) and (max-width: 880px) { .subnav-inner { gap: 12px; } .subnav a { font-size: 13px; } }

@@ -15,8 +15,8 @@ async function categories() {
 }
 // which section a category belongs to (used by My Bookings without a server call)
 // the heading above each list of results, in plain words
-const LIST_HEAD = { car_rental: 'Available Cars', airport_transfer: 'Available Transfers', domestic_bus: 'Available Bus Tickets', international_bus: 'Available International Bus Tickets', rail: 'Available Rail Tickets', ferry: 'Available Ferry Tickets', esim: 'Available eSIMs' };
-export const sectionOf = (category) => (['excursion', 'attraction', 'cruise', 'event'].includes(category) ? 'Excursions' : category === 'esim' ? 'eSIM' : 'Transfers');
+const LIST_HEAD = { car_rental: 'Available Cars', cruise: 'Available Cruises', airport_transfer: 'Available Transfers', domestic_bus: 'Available Bus Tickets', international_bus: 'Available International Bus Tickets', rail: 'Available Rail Tickets', ferry: 'Available Ferry Tickets', esim: 'Available eSIMs' };
+export const sectionOf = (category) => (['excursion', 'attraction', 'event'].includes(category) ? 'Excursions' : { cruise: 'Cruises', ferry: 'Cruises', rail: 'Rail', domestic_bus: 'Buses', international_bus: 'Buses', esim: 'eSIM' }[category] || 'Transfers');
 // how a category is priced (matches the products in server/lib/transport-catalogue.js)
 export const unitOf = (category) => ({ car_rental: 'vehicle_day', airport_transfer: 'vehicle', cruise: 'cabin' }[category] || 'person');
 const isVehicle = (unit) => unit === 'vehicle' || unit === 'vehicle_day';
