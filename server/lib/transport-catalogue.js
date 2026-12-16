@@ -13,12 +13,12 @@
 
 // The three sections they are shown in. The addresses /things-to-do and /getting-around are kept so existing links still work.
 const TICKET_GROUPS = [
-  { key: 'activities', label: 'Excursions', path: '/things-to-do', title: 'Excursions', note: 'Excursions and day trips, attraction tickets and events, bookable on their own.' },
   { key: 'transport', label: 'Transfers', path: '/getting-around', title: 'Transfers', note: 'Private airport transfers and car rental, with a driver or self-drive.' },
+  { key: 'activities', label: 'Excursions', path: '/things-to-do', title: 'Excursions', note: 'Excursions and day trips, attraction tickets and events, bookable on their own.' },
+  { key: 'esim', label: 'eSIM', path: '/esim', title: 'Travel eSIM', note: 'Mobile data for your trip, delivered to your phone before you travel.' },
   { key: 'cruises', label: 'Cruises', path: '/cruises', title: 'Cruises', note: 'Sea, river and harbour cruises, and ferry tickets.' },
   { key: 'rail', label: 'Rail', path: '/rail', title: 'Rail Tickets', note: 'Train tickets between cities, with the full price shown before you book.' },
   { key: 'buses', label: 'Buses', path: '/bus', title: 'Bus Tickets', note: 'Bus tickets within a country and across borders.' },
-  { key: 'esim', label: 'eSIM', path: '/esim', title: 'Travel eSIM', note: 'Mobile data for your trip, delivered to your phone before you travel.' },
 ];
 
 const TRANSPORT_CATEGORIES = [
