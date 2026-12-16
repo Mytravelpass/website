@@ -37,6 +37,8 @@ function servicesSource() {
   out += `export const JOB_POSTINGS = ${JSON.stringify(JOB_POSTINGS.map(([title, department, location, employmentType, summary, description, requirements], i) => ({ id: i + 1, title, department, location, employmentType, summary, description, requirements, active: true })))};\n`;
   const { PARTNER_CATEGORIES } = require(path.join(SRV, 'lib/partner-catalogue'));
   out += `export const PARTNER_CATEGORIES = ${JSON.stringify(PARTNER_CATEGORIES.map(([slug, title, icon, summary, description, requirements], i) => ({ id: i + 1, slug, title, icon, summary, description, requirements, active: true, sort: i })))};\n`;
+  const { IMMIGRATION_TYPES, IMMIGRATION_PROGRAMS } = require(path.join(SRV, 'lib/immigration-catalogue'));
+  out += `export const IMMIGRATION_TYPES = ${JSON.stringify(IMMIGRATION_TYPES)};\nexport const IMMIGRATION_PROGRAMS = ${JSON.stringify(IMMIGRATION_PROGRAMS)};\n`;
   let news = { items: [], updatedAt: null };
   try { news = JSON.parse(fs.readFileSync(path.join(ROOT, 'demo', 'news.json'), 'utf8')); } catch { /* no headlines collected yet */ }
   out += `export const NEWS = ${JSON.stringify(news)};\n`;
