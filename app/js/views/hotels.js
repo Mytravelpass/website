@@ -317,7 +317,7 @@ export async function review(view, { id }, _q, alive) {
       <fieldset class="card"><legend>Contact Information</legend><p class="hint">The booking confirmation and hotel voucher will be sent to these details.</p>
         <label class="field"><small>Full Name</small><input name="c_name" value="${esc(contact.name)}" autocomplete="name" required></label>
         <div class="grid-2"><label class="field"><small>Email Address</small><input type="email" name="c_email" value="${esc(contact.email)}" autocomplete="email" required></label>
-        <label class="field"><small>Mobile Number</small><input type="tel" name="c_phone" value="${esc(contact.phone)}" autocomplete="tel" placeholder="+92 300 1234567" required></label></div>
+        <label class="field"><small>Mobile Number</small><input type="tel" name="c_phone" value="${esc(contact.phone)}" autocomplete="tel" placeholder="With country code" required></label></div>
       </fieldset>
       <fieldset class="card"><legend>Special Requests (optional)</legend><p class="hint">Special requests are subject to availability and cannot be guaranteed by the hotel.</p>
         <label class="field"><small>Requests</small><textarea name="requests" rows="3" placeholder="e.g. Adjoining rooms, high floor, late check-in">${esc(draft.requests || '')}</textarea></label>
@@ -385,7 +385,7 @@ export async function request(view) {
       <fieldset class="card"><legend>Contact Information</legend>
         <label class="field"><small>Full Name</small><input name="c_name" value="${v('c_name', u?.name || '')}" autocomplete="name" required></label>
         <div class="grid-2"><label class="field"><small>Email Address</small><input type="email" name="c_email" value="${v('c_email', u?.email || '')}" autocomplete="email" required></label>
-        <label class="field"><small>Mobile Number</small><input type="tel" name="c_phone" value="${v('c_phone', u?.phone || '')}" autocomplete="tel" placeholder="+92 300 1234567" required></label></div>
+        <label class="field"><small>Mobile Number</small><input type="tel" name="c_phone" value="${v('c_phone', u?.phone || '')}" autocomplete="tel" placeholder="With country code" required></label></div>
       </fieldset>
       <fieldset class="card"><legend>Additional Requirements (optional)</legend>
         <label class="field"><small>Details</small><textarea name="notes" rows="4" placeholder="e.g. sea view, connecting rooms, wheelchair access">${v('notes')}</textarea></label>

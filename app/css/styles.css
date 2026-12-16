@@ -2767,3 +2767,36 @@ small, .small { line-height: 1.5; }
 
 /* Twelve menu links: keep them on one row inside the column on narrow tablets */
 @media (min-width: 761px) and (max-width: 880px) { .subnav-inner { gap: 12px; } .subnav a { font-size: 13px; } }
+
+/* ============ LIVE REVIEW (Dec 2026): what looked wrong on the published pages ============ */
+/* Tablets with the top menu no longer show the phone tab bar as well */
+@media (min-width: 761px) { .tabbar { display: none !important; } body { padding-bottom: 0 !important; } :root { --tabbar-h: 0px; } }
+/* Multi-City: the date box runs to the edge of the row when there is no remove button */
+@media (min-width: 760px) {
+  .search-card .leg:has(.leg-remove-space) { grid-template-columns: 80px minmax(0, 1fr) 242px; grid-template-areas: "no od date"; }
+  .search-card .leg .leg-remove-space { display: none; }
+}
+/* A single recent search fills its card instead of leaving half of it empty */
+.routes .route:only-child { grid-column: 1 / -1; }
+/* Route rows: the name never runs into "View Fares" */
+.routes .route { column-gap: 14px; }
+.routes .route > :first-child { min-width: 0; }
+.routes .route .r-go { flex: none; white-space: nowrap; }
+/* Pages that open with a grid of cards start below the title band */
+.hero + .page:not(.page-overlap) { padding-top: 20px; }
+/* Partner categories: a proper icon tile beside the title */
+.partner-top { display: flex; align-items: center; gap: 12px; }
+.partner-top .pc-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #EEF3FA; color: var(--night); }
+.partner-top .pc-ic .ic { width: 20px; height: 20px; }
+.partner-top strong { font-size: 18px; line-height: 1.3; }
+/* Travel News: section tabs sit on the page, side by side */
+.news-tabs { margin: 0 0 16px; }
+.news-tabs .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Ways to Pay: no single-word last line */
+.pay-mc-lead { text-wrap: balance; }
+/* Phones: category chips fit the card; a third chip wraps to a second row instead of being cut off */
+@media (max-width: 640px) {
+  .search-card .ticket-cats { flex-wrap: wrap; overflow: visible; }
+  .search-card .ticket-cats .chip, .news-tabs .chip { font-size: 14.5px; padding-left: 12px; padding-right: 12px; }
+}
+.partner-top { justify-content: flex-start !important; }

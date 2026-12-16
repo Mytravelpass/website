@@ -154,7 +154,7 @@ export async function buy(view, _p, params) {
       <fieldset class="card"><legend>Contact Information</legend><p class="hint">The policy certificate will be sent to these details.</p>
         <label class="field"><small>Full Name</small><input name="c_name" value="${esc(c.name || u?.name || '')}" autocomplete="name" required></label>
         <div class="grid-2"><label class="field"><small>Email Address</small><input type="email" name="c_email" value="${esc(c.email || u?.email || '')}" autocomplete="email" required></label>
-        <label class="field"><small>Mobile Number</small><input type="tel" name="c_phone" value="${esc(c.phone || u?.phone || '')}" autocomplete="tel" placeholder="+92 300 1234567" required></label></div>
+        <label class="field"><small>Mobile Number</small><input type="tel" name="c_phone" value="${esc(c.phone || u?.phone || '')}" autocomplete="tel" placeholder="With country code" required></label></div>
       </fieldset>
       <div class="card"><label class="declare"><input type="checkbox" name="declaration" ${dr.declaration ? 'checked' : ''}><span>I declare that the information provided is true and complete, that the travellers are in good health and are not travelling against medical advice, and that I accept the terms, conditions and exclusions of the policy.</span></label></div>
       <div class="paybar"><div><small>Total Premium</small><strong>${money(qt.total, p.currency)}</strong></div>

@@ -47,7 +47,7 @@ function newsItem(n) {
   return `<a class="card trip news-item" href="${esc(href)}" target="_blank" rel="noopener noreferrer">
     <div class="trip-top"><span><span class="kind-tag">${icon('globe', 'sm')}${esc(n.category)}</span></span></div>
     <strong>${esc(title)}</strong>
-    <small class="muted">${esc(n.source || '')}${n.source && when ? ' · ' : ''}${esc(when)}</small>
+    <small class="muted"><bdi>${esc(n.source || '')}</bdi>${n.source && when ? ' · ' : ''}<bdi>${esc(when)}</bdi></small>
   </a>`;
 }
 
@@ -75,8 +75,8 @@ export async function page(view, _p, query) {
       <p>The latest travel-related headlines, and a short guide to travelling respectfully and safely abroad.</p>
     </div>
   </section>
-  <div class="page page-overlap help-page">
-    <div class="card search-card news-tabs">
+  <div class="page help-page">
+    <div class="news-tabs">
       <div class="chips" role="tablist" aria-label="Section">
         <button type="button" role="tab" data-tab="news" class="chip ${tab === 'news' ? 'active' : ''}" aria-selected="${tab === 'news'}">${icon('news', 'sm')} Latest News</button>
         <button type="button" role="tab" data-tab="guide" class="chip ${tab === 'guide' ? 'active' : ''}" aria-selected="${tab === 'guide'}">${icon('guide', 'sm')} Safe Travel Guide</button>

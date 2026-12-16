@@ -349,7 +349,7 @@ function sectionHtml(sec) {
     <div class="integ-head"><span class="integ-ic">${icon(sec.icon || 'sliders')}</span><div class="grow"><h4>${esc(sec.title)}</h4><p class="muted small">${esc(sec.description)}</p></div><span class="badge badge-${kind}">${label}</span></div>
     <div class="grid-2">${basic.map((f) => fieldHtml(sec, f)).join('')}</div>
     ${adv.length ? `<details class="adv"><summary>Advanced</summary><div class="grid-2">${adv.map((f) => fieldHtml(sec, f)).join('')}</div></details>` : ''}
-    ${sec.id === 'sms' && sec.testable ? '<label class="field"><small>Send test to (phone)</small><input name="__phone" type="tel" placeholder="+92 300 1234567"></label>' : ''}
+    ${sec.id === 'sms' && sec.testable ? '<label class="field"><small>Send test to (phone)</small><input name="__phone" type="tel" placeholder="With country code"></label>' : ''}
     <div class="row gap integ-actions"><button class="btn btn-primary btn-sm" type="submit">Save</button>${sec.testable ? '<button class="btn btn-ghost btn-sm" type="button" data-test>Test connection</button>' : ''}<span class="test-result small" aria-live="polite"></span></div>
   </form>`;
 }

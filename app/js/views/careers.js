@@ -18,10 +18,10 @@ export async function list(view) {
     <div class="hero-inner">
       <span class="overline">Careers</span>
       <h1>Careers at My Travel Pass</h1>
-      <p>Join the team helping Pakistanis travel the world, well-prepared and with confidence.</p>
+      <p>Join the team that helps travellers see the world, well prepared and with confidence.</p>
     </div>
   </section>
-  <div class="page page-overlap">
+  <div class="page">
     <div id="jobs">${loading('Loading open roles…')}</div>
   </div>`;
   const el = $('#jobs', view);
@@ -53,7 +53,7 @@ export async function detail(view, { id }) {
       <h3>Apply for This Role</h3>
       <label class="field"><small>Full Name</small><input name="name" value="${esc(dr.name || u?.name || '')}" autocomplete="name" required></label>
       <div class="grid-2"><label class="field"><small>Email Address</small><input type="email" name="email" value="${esc(dr.email || u?.email || '')}" autocomplete="email" required></label>
-      <label class="field"><small>Mobile Number</small><input type="tel" name="phone" value="${esc(dr.phone || u?.phone || '')}" autocomplete="tel" placeholder="+92 300 1234567" required></label></div>
+      <label class="field"><small>Mobile Number</small><input type="tel" name="phone" value="${esc(dr.phone || u?.phone || '')}" autocomplete="tel" placeholder="With country code" required></label></div>
       <label class="field"><small>Cover Note (optional)</small><textarea name="coverNote" rows="4" placeholder="Tell us why you'd be a good fit.">${esc(dr.coverNote || '')}</textarea></label>
       <label class="field"><small>Resume (PDF, JPG or PNG, optional)</small><input type="file" name="resume" accept="application/pdf,image/*"></label>
       <button class="btn btn-primary btn-lg block mt" type="submit">Submit Application</button>
