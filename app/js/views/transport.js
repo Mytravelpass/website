@@ -109,7 +109,7 @@ export async function home(view, _p, query) {
       </div>
     </form>
     <section class="section">
-      <div class="section-head"><h2>${esc(LIST_HEAD[cat.key] || 'Available ' + cat.label)}</h2><span class="muted small">Prices include applicable taxes and charges.</span></div>
+      <div class="section-head"><h2>${esc(LIST_HEAD[cat.key] || 'Available ' + cat.label)}. <span class="h2-more">Taxes and charges included.</span></h2></div>
       <div id="results">${loading('Searching…')}</div>
     </section>
   </div>`;

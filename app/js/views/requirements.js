@@ -22,7 +22,7 @@ export async function page(view) {
     </div>
 
     <section class="section">
-      <div class="section-head"><h2>How to Check Your Requirements</h2></div>
+      <div class="section-head"><h2>How to Check. <span class="h2-more">Three steps.</span></h2></div>
       <ol class="steps">
         <li><strong>Enter your nationality and travel document</strong><span>Select the country that issued your passport and the type of document you hold.</span></li>
         <li><strong>Enter your destination and transit points</strong><span>Include every country in which you will change flights, as transit visa requirements may apply.</span></li>
