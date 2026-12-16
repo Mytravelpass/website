@@ -591,8 +591,18 @@ const STUDENT_CATALOGUE = [
     ],
   },
   {
-    country: 'United States', code: 'US', category: 'student', type: 'F-1 Student Visa – File Preparation', processing: 'Interview wait times vary', validity: 'As issued', stay: 'Duration of status', fee: 276400, totalCost: 3233880,
+    country: 'United States', code: 'US', category: 'student', type: 'F-1 Student Visa – File Preparation', processing: 'Interview wait times vary', validity: 'As issued', stay: 'Duration of status', fee: 276400, totalCost: 3437300,
     description: 'Preparation and review of a US F-1 student visa application: the DS-160 form, the SEVIS and visa fee receipts, the financial file, and preparation for the interview at the US Embassy in Islamabad or the Consulate General in Karachi.',
+    // A curated shortlist of affordable, eligible institutions (not every US university - see the
+    // Important Information note below). totalCost = this school's own first-year tuition + the standard
+    // government/mandatory charges (SEVIS, visa fee, health insurance) + our service fee, combined into
+    // one figure; the service fee is never broken out separately.
+    universities: [
+      { name: 'Northwest Missouri State University', program: 'Bachelor of Computer Science', totalCost: 3437300 },
+      { name: 'Minot State University', program: 'Bachelor of Business Administration', totalCost: 3464700 },
+      { name: 'Metropolitan State University (Minnesota)', program: 'Bachelor of Information Systems', totalCost: 3879300 },
+      { name: 'South Dakota State University', program: 'Bachelor of Engineering', totalCost: 4155700 },
+    ],
     requirements: [
       passport('six (6) months beyond the intended period of stay', ['Copies of every page bearing a visa or stamp.']),
       admission('Form I-20 from a SEVP-Approved School', [
@@ -625,12 +635,26 @@ const STUDENT_CATALOGUE = [
       'Government charges are paid separately and directly: the SEVIS I-901 fee (USD 350) and the visa application fee (USD 185). A separate Visa Integrity Fee of USD 250 was created by US law in 2025; confirm with the Embassy whether it is being collected when your visa is issued.',
       'An F-1 visa can be issued up to 365 days before the programme start date, but entry to the United States is allowed only within 30 days of it.',
       'Keep social media accounts listed on the DS-160 accurate; consular officers review them.',
-      'Total Program Cost shown above is an estimate starting from the most affordable eligible institution we identified (first-year tuition, SEVIS and visa fees, and school health insurance, combined with our service fee). Tuition for your chosen school and programme may be higher; this figure is for budgeting only, is not a quotation from any institution, and is paid in parts: tuition and government charges go directly to the school and the US government, not to us.',
+      'The universities listed above are a shortlist of affordable, eligible institutions we have researched, not every university in the United States that could be eligible. Each Total Program Cost figure is an estimate (that school\'s first-year tuition, SEVIS and visa fees, and school health insurance, combined with our service fee); it is not a quotation from any institution and your actual cost may be higher once your chosen school finalises your offer. It is paid in parts: tuition and government charges go directly to the school and the US government, not to us.',
     ],
   },
   {
-    country: 'Canada', code: 'CA', category: 'student', type: 'Study Permit – File Preparation', processing: 'Varies; see IRCC processing times', validity: 'Length of the programme plus 90 days', stay: 'Length of the programme', fee: 276400, totalCost: 3869600,
+    country: 'Canada', code: 'CA', category: 'student', type: 'Study Permit – File Preparation', processing: 'Varies; see IRCC processing times', validity: 'Length of the programme plus 90 days', stay: 'Length of the programme', fee: 276400, totalCost: 3685400,
     description: 'Preparation and review of a Canadian study permit application submitted online to IRCC, with biometrics at a visa application centre in Pakistan.',
+    // A curated shortlist of affordable, eligible institutions (not every Canadian university - see the
+    // Important Information note below). totalCost = this school's own first-year tuition + the standard
+    // government/mandatory charges (study permit, biometrics, health insurance, campus fees) + our service
+    // fee, combined into one figure; the service fee is never broken out separately.
+    universities: [
+      { name: 'Vancouver Island University', program: 'Bachelor of Social Work', totalCost: 3685400 },
+      { name: 'Memorial University of Newfoundland', program: 'Bachelor of Commerce', totalCost: 4284100 },
+      { name: 'University of Northern British Columbia', program: 'Bachelor of Science', totalCost: 3885400 },
+      { name: 'Cape Breton University', program: 'Bachelor of Health Sciences (Public Health)', totalCost: 3926400 },
+      { name: 'University of Prince Edward Island', program: 'Bachelor of Arts', totalCost: 3820100 },
+      { name: 'Brandon University', program: 'Bachelor of Arts', totalCost: 3985300 },
+      { name: 'University of Winnipeg', program: 'Bachelor of Business Administration', totalCost: 4085200 },
+      { name: 'University of Manitoba', program: 'Bachelor of Science', totalCost: 4105300 },
+    ],
     requirements: [
       passport('the whole of the intended stay', ['Copies of every page bearing a visa or stamp.']),
       admission('Letter of Acceptance from a Designated Learning Institution (DLI)', [
@@ -665,7 +689,7 @@ const STUDENT_CATALOGUE = [
       'Government charges are paid separately and directly to IRCC: the study permit fee (CAD 150) and the biometrics fee (CAD 85).',
       'Canada caps the number of study permit applications it accepts each year; apply as soon as the letter of acceptance and attestation letter are in hand.',
       'The study permit itself is issued at the border on arrival; the approval letter and visa are what you travel with.',
-      'Total Program Cost shown above is an estimate starting from the most affordable eligible institution we identified (first-year tuition, the study permit and biometrics fees, health insurance and mandatory campus fees, combined with our service fee). Tuition for your chosen university and programme may be higher; this figure is for budgeting only, is not a quotation from any institution, and is paid in parts: tuition and government charges go directly to the institution and IRCC, not to us.',
+      'The universities listed above are a shortlist of affordable, eligible institutions we have researched, not every Canadian university that could be eligible. Each Total Program Cost figure is an estimate (that institution\'s first-year tuition, the study permit and biometrics fees, health insurance and mandatory campus fees, combined with our service fee); it is not a quotation from any institution and your actual cost may be higher once your chosen school finalises your offer. It is paid in parts: tuition and government charges go directly to the institution and IRCC, not to us.',
     ],
   },
   {

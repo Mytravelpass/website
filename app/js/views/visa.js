@@ -13,6 +13,12 @@ async function products() {
 // Student visas are a sub-section of Visa: listings whose type names a student visa or study permit
 const isStudent = (p) => /student|study permit/i.test(p.visaType || '');
 
+// A real university crest isn't ours to scrape and host (same rule this site applies to airline logos),
+// so each eligible university gets a neutral initials badge instead, coloured deterministically by name.
+const uniHash = (s) => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+const uniInitials = (name) => (String(name || '').match(/\b[A-Z]/g) || []).join('').slice(0, 3) || String(name || '').slice(0, 2).toUpperCase();
+const uniMark = (name) => `<span class="air-mark" style="--air:hsl(${uniHash(name) % 360} 45% 30%)"><b>${esc(uniInitials(name))}</b></span>`;
+
 export async function list(view, _p, q) {
   const tab = ['mine', 'immigration', 'student'].includes(q?.get('tab')) ? q.get('tab') : 'browse';
   const hero = tab === 'immigration'
@@ -45,7 +51,7 @@ export async function list(view, _p, q) {
     items.forEach((p) => { (groups[p.country] = groups[p.country] || []).push(p); });
     $('#vlist', view).innerHTML = Object.keys(groups).length ? Object.entries(groups).map(([country, ps]) => `
       <div class="card visa-group">${countryPicture(ps[0].countryCode, country, { cls: 'visa-img' })}<div class="visa-body"><h3><span class="cc">${esc(ps[0].countryCode)}</span>${esc(country)}</h3>
-      ${ps.map((p) => `<a class="visa-row" href="#/visa/${p.id}"><div><strong>${esc(p.visaType)}</strong><small>${esc(p.processingDays || '')}${p.stay ? ' · ' + esc(p.stay) : ''}</small></div><div class="price">${money(p.fee, p.currency)}<span class="chev">›</span></div></a>`).join('')}</div></div>`).join('')
+      ${ps.map((p) => `<a class="visa-row" href="#/visa/${p.id}"><div><strong>${esc(p.visaType)}</strong><small>${esc(p.processingDays || '')}${p.stay ? ' · ' + esc(p.stay) : ''}</small></div><div class="price">${p.totalCost ? `<small>Total Program Cost from</small>${money(p.totalCost, p.currency)}` : money(p.fee, p.currency)}<span class="chev">›</span></div></a>`).join('')}</div></div>`).join('')
       : empty('No Matching Visa', 'Visa applications for more destinations are being added. Check the entry requirements for your passport under Travel Requirements.', '<a class="btn btn-ghost" href="#/requirements">Travel Requirements</a>');
   };
   const pre = q?.get('country') || '';
@@ -112,12 +118,17 @@ export async function detail(view, { id }) {
     ${countryPicture(p.countryCode, p.country, { cls: 'visa-banner' })}
     ${progress('visa', 1)}
     <div class="card"><div class="facts">
-      ${p.totalCost ? `<div><small>Total Program Cost (est.)</small><strong>${money(p.totalCost, p.currency)}</strong></div>` : ''}
+      ${p.totalCost ? `<div><small>Total Program Cost from</small><strong>${money(p.totalCost, p.currency)}</strong></div>` : ''}
       <div><small>Processing Time</small><strong>${esc(p.processingDays || '—')}</strong></div>
       <div><small>Permitted Stay</small><strong>${esc(p.stay || '—')}</strong></div>
       <div><small>Validity</small><strong>${esc(p.validity || '—')}</strong></div>
       <div><small>Service Fee</small><strong>${money(p.fee, p.currency)}</strong></div>
     </div>${p.description ? `<p class="visa-desc">${esc(p.description)}</p>` : ''}</div>
+
+    ${p.universities?.length ? `<div class="card docs-card">
+      <div class="docs-head"><div><h3>Eligible Universities</h3><p class="muted small">A shortlist of institutions we have researched where this qualification is accepted. Each Total Program Cost already includes tuition, government and mandatory campus charges, and our service fee.</p></div></div>
+      <ol class="doc-list">${[...p.universities].sort((a, b) => a.totalCost - b.totalCost).map((u) => `<li class="uni-row">${uniMark(u.name)}<div class="uni-info"><strong>${esc(u.name)}</strong><small>${esc(u.program)}</small></div><div class="uni-cost"><small>Total Program Cost</small><strong>${money(u.totalCost, p.currency)}</strong></div></li>`).join('')}</ol>
+    </div>` : ''}
 
     <div class="card docs-card">
       <div class="docs-head"><div><h3>Required Documents</h3><p class="muted small">Please arrange the following documents before beginning your application. Each item lists exactly what is required.</p></div>
