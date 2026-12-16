@@ -404,6 +404,8 @@ addColumn('visa_products', 'notes', 'TEXT');
 addColumn('visa_products', 'total_cost', 'INTEGER');                // student listings only: tuition + government charges + our fee, combined, shown as one figure
 addColumn('visa_products', 'universities', 'TEXT');                 // student listings only: JSON array of {name, program, totalCost}, a shortlist of eligible institutions
 addColumn('visa_applications', 'university', 'TEXT');                // student applications only: JSON {name, program, totalCost} of the university the applicant chose
+addColumn('visa_applications', 'phase', 'INTEGER');                  // which payment phase is currently due (1-based); null/1 for applications with no phase plan
+addColumn('visa_applications', 'phase_plan', 'TEXT');                // JSON array of {label, amount}, summing to the service fee, paid one at a time as the file progresses
 addColumn('visa_applications', 'package_id', 'INTEGER');            // set when the visa is part of a tour package
 addColumn('users', 'email_verified', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('users', 'verify_code', 'TEXT');                          // current email-verification code, cleared once used

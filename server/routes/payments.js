@@ -87,6 +87,23 @@ function packagePaid(p) {
   }
 }
 
+// A student-visa application with a phase plan (see buildPhasePlan in routes/visa.js) is paid one phase at
+// a time: when a phase short of the last is paid, the application goes back to awaiting_payment for the
+// next phase's amount instead of moving to submitted. Only the final phase actually finalises it. Returns
+// true if it handled the application (so the caller skips its own generic status update), false otherwise.
+function visaPhasePaid(itemId, due) {
+  const a = one('SELECT * FROM visa_applications WHERE id = ?', itemId);
+  const plan = a && parse(a.phase_plan, null);
+  if (!a || !plan || ![due, 'payment_review'].includes(a.status)) return false;
+  const next = (a.phase || 1) + 1;
+  if (next <= plan.length) {
+    run(`UPDATE visa_applications SET phase = ?, amount = ?, status = 'awaiting_payment', updated_at = datetime('now') WHERE id = ?`, next, plan[next - 1].amount, a.id);
+  } else {
+    run(`UPDATE visa_applications SET status = 'submitted', updated_at = datetime('now') WHERE id = ?`, a.id);
+  }
+  return true;
+}
+
 // Marks a payment paid and moves the booking/application forward. Safe to call twice.
 function markPaid(paymentRef, providerRef) {
   return transaction(() => {
@@ -95,6 +112,7 @@ function markPaid(paymentRef, providerRef) {
     run(`UPDATE payments SET status = 'paid', provider_ref = COALESCE(?, provider_ref), updated_at = datetime('now') WHERE id = ?`, providerRef || null, p.id);
     const it = ITEMS[p.item_type];
     if (p.item_type === 'package') packagePaid(p);
+    else if (p.item_type === 'visa' && visaPhasePaid(p.item_id, it.due)) { /* already updated above */ }
     else if (it) run(`UPDATE ${it.table} SET status = ?, updated_at = datetime('now') WHERE id = ? AND status IN (?, 'payment_review')`, it.paid, p.item_id, it.due);
     const user = one('SELECT * FROM users WHERE id = ?', p.user_id);
     notify(user, 'Payment Acknowledgement', `We acknowledge receipt of ${p.currency} ${p.amount} against ${it ? it.label : 'booking'} payment reference ${p.ref}.`);

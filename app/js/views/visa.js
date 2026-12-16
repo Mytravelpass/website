@@ -269,8 +269,10 @@ export async function application(view, { ref }) {
       ${crumbs([['Visa', '#/visa'], ['Application Status', '#/visa?tab=mine'], [`Application ${a.ref}`]])}
       <div class="results-head"><a href="#/visa?tab=mine" class="back" aria-label="Back">‹</a><div><h2>${esc(p.country || 'Visa')}</h2><small>${esc(p.visaType || '')} · ${esc(a.ref)}</small></div>${badge(a.status)}</div>
       ${a.status === 'awaiting_payment' ? progress('visa', 3) : ''}
+      ${a.phasePlan ? `<div class="card"><h4>Payment Progress</h4><ol class="phase-steps">${a.phasePlan.map((ph, i) => `<li class="${i + 1 < a.phase ? 'done' : i + 1 === a.phase ? 'current' : ''}"><span class="phase-num">${i + 1 < a.phase ? '✓' : i + 1}</span><div><strong>${esc(ph.label)}</strong><small>${money(ph.amount, a.currency)}</small></div></li>`).join('')}</ol>
+        <p class="muted small">Paid in stages as your file moves forward - application, processing, then final submission.</p></div>` : ''}
       ${a.packageRef ? `<div class="alert alert-info">This visa application forms part of tour <a href="#/package-booking/${esc(a.packageRef)}">${esc(a.packageRef)}</a>. The visa fee is included in the package price.${a.status === 'package_pending' ? ' The application is submitted to the Visa Desk once the package payment has been received.' : ''}</div>` : ''}
-      ${a.status === 'awaiting_payment' ? `<div class="alert alert-warn">To submit this application, please upload the required documents and pay the service fee of ${money(a.amount, a.currency)}.</div>` : ''}
+      ${a.status === 'awaiting_payment' ? `<div class="alert alert-warn">${a.phasePlan ? `To move this application forward, please pay the ${esc(a.phasePlan[a.phase - 1].label.toLowerCase())} of ${money(a.amount, a.currency)}.` : `To submit this application, please upload the required documents and pay the service fee of ${money(a.amount, a.currency)}.`}</div>` : ''}
       ${a.status === 'documents_required' ? '<div class="alert alert-warn">Additional documents have been requested. Please refer to the correspondence below.</div>' : ''}
       ${a.status === 'approved' ? '<div class="alert alert-ok">Your visa application has been approved. The visa document is available below.</div>' : ''}
       ${!['awaiting_payment', 'payment_review', 'cancelled'].includes(a.status) ? `<div class="card">${timeline(a.status)}</div>` : ''}
@@ -290,9 +292,9 @@ export async function application(view, { ref }) {
         <div class="kv"><span>Name</span><span>${esc(a.applicant.fullName)}</span></div>
         <div class="kv"><span>Passport</span><span>${esc(a.applicant.passportNumber)} · exp ${date(a.applicant.passportExpiry, { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
         <div class="kv"><span>Date of Travel</span><span>${date(a.travel.travelDate)}</span></div>
-        <div class="kv"><span>Service Fee</span><span>${money(a.amount, a.currency)}</span></div>
+        <div class="kv"><span>${a.phasePlan ? esc(a.phasePlan[a.phase - 1].label) : 'Service Fee'}</span><span>${money(a.amount, a.currency)}</span></div>
       </div>
-      ${a.status === 'awaiting_payment' ? `<div class="paybar"><div><small>Amount Payable</small><strong>${money(a.amount, a.currency)}</strong></div><a class="btn btn-primary btn-lg ${missingRequired ? 'btn-soft' : ''}" href="#/pay/visa/${a.ref}">Pay and Submit</a></div>
+      ${a.status === 'awaiting_payment' ? `<div class="paybar"><div><small>${a.phasePlan ? esc(a.phasePlan[a.phase - 1].label) : 'Amount Payable'}</small><strong>${money(a.amount, a.currency)}</strong></div><a class="btn btn-primary btn-lg ${missingRequired ? 'btn-soft' : ''}" href="#/pay/visa/${a.ref}">${a.phasePlan && a.phase < a.phasePlan.length ? 'Pay This Step' : 'Pay and Submit'}</a></div>
         <button class="link danger block-center" id="cancel-app">Withdraw Application</button>` : ''}
     </div>`;
 

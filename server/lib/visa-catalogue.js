@@ -591,17 +591,17 @@ const STUDENT_CATALOGUE = [
     ],
   },
   {
-    country: 'United States', code: 'US', category: 'student', type: 'F-1 Student Visa – File Preparation', processing: 'Interview wait times vary', validity: 'As issued', stay: 'Duration of status', fee: 276400, totalCost: 3437300,
+    country: 'United States', code: 'US', category: 'student', type: 'F-1 Student Visa – File Preparation', processing: 'Interview wait times vary', validity: 'As issued', stay: 'Duration of status', fee: 304040, totalCost: 3464940,
     description: 'Preparation and review of a US F-1 student visa application: the DS-160 form, the SEVIS and visa fee receipts, the financial file, and preparation for the interview at the US Embassy in Islamabad or the Consulate General in Karachi.',
     // A curated shortlist of affordable, eligible institutions (not every US university - see the
     // Important Information note below). totalCost = this school's own first-year tuition + the standard
     // government/mandatory charges (SEVIS, visa fee, health insurance) + our service fee, combined into
     // one figure; the service fee is never broken out separately.
     universities: [
-      { name: 'Northwest Missouri State University', program: 'Bachelor of Computer Science', totalCost: 3437300 },
-      { name: 'Minot State University', program: 'Bachelor of Business Administration', totalCost: 3464700 },
-      { name: 'Metropolitan State University (Minnesota)', program: 'Bachelor of Information Systems', totalCost: 3879300 },
-      { name: 'South Dakota State University', program: 'Bachelor of Engineering', totalCost: 4155700 },
+      { name: 'Northwest Missouri State University', program: 'Bachelor of Computer Science', totalCost: 3464940 },
+      { name: 'Minot State University', program: 'Bachelor of Business Administration', totalCost: 3492340 },
+      { name: 'Metropolitan State University (Minnesota)', program: 'Bachelor of Information Systems', totalCost: 3906940 },
+      { name: 'South Dakota State University', program: 'Bachelor of Engineering', totalCost: 4183340 },
     ],
     requirements: [
       passport('six (6) months beyond the intended period of stay', ['Copies of every page bearing a visa or stamp.']),
@@ -639,21 +639,21 @@ const STUDENT_CATALOGUE = [
     ],
   },
   {
-    country: 'Canada', code: 'CA', category: 'student', type: 'Study Permit – File Preparation', processing: 'Varies; see IRCC processing times', validity: 'Length of the programme plus 90 days', stay: 'Length of the programme', fee: 276400, totalCost: 3685400,
+    country: 'Canada', code: 'CA', category: 'student', type: 'Study Permit – File Preparation', processing: 'Varies; see IRCC processing times', validity: 'Length of the programme plus 90 days', stay: 'Length of the programme', fee: 304040, totalCost: 3713040,
     description: 'Preparation and review of a Canadian study permit application submitted online to IRCC, with biometrics at a visa application centre in Pakistan.',
     // A curated shortlist of affordable, eligible institutions (not every Canadian university - see the
     // Important Information note below). totalCost = this school's own first-year tuition + the standard
     // government/mandatory charges (study permit, biometrics, health insurance, campus fees) + our service
     // fee, combined into one figure; the service fee is never broken out separately.
     universities: [
-      { name: 'Vancouver Island University', program: 'Bachelor of Social Work', totalCost: 3685400 },
-      { name: 'Memorial University of Newfoundland', program: 'Bachelor of Commerce', totalCost: 4284100 },
-      { name: 'University of Northern British Columbia', program: 'Bachelor of Science', totalCost: 3885400 },
-      { name: 'Cape Breton University', program: 'Bachelor of Health Sciences (Public Health)', totalCost: 3926400 },
-      { name: 'University of Prince Edward Island', program: 'Bachelor of Arts', totalCost: 3820100 },
-      { name: 'Brandon University', program: 'Bachelor of Arts', totalCost: 3985300 },
-      { name: 'University of Winnipeg', program: 'Bachelor of Business Administration', totalCost: 4085200 },
-      { name: 'University of Manitoba', program: 'Bachelor of Science', totalCost: 4105300 },
+      { name: 'Vancouver Island University', program: 'Bachelor of Social Work', totalCost: 3713040 },
+      { name: 'Memorial University of Newfoundland', program: 'Bachelor of Commerce', totalCost: 4311740 },
+      { name: 'University of Northern British Columbia', program: 'Bachelor of Science', totalCost: 3913040 },
+      { name: 'Cape Breton University', program: 'Bachelor of Health Sciences (Public Health)', totalCost: 3954040 },
+      { name: 'University of Prince Edward Island', program: 'Bachelor of Arts', totalCost: 3847740 },
+      { name: 'Brandon University', program: 'Bachelor of Arts', totalCost: 4012940 },
+      { name: 'University of Winnipeg', program: 'Bachelor of Business Administration', totalCost: 4112840 },
+      { name: 'University of Manitoba', program: 'Bachelor of Science', totalCost: 4132940 },
     ],
     requirements: [
       passport('the whole of the intended stay', ['Copies of every page bearing a visa or stamp.']),

@@ -86,6 +86,24 @@ function seed() {
     }
     setSetting('visaCatalogueVersion', 4);
   }
+  // One-time upgrade (version 5): the student service fee carries a 10% increase (276400 -> 304040), paid
+  // in three phases instead of one lump sum. Refreshes fee/total_cost/universities the same cautious way as
+  // version 4 - only overwriting a fee/total_cost that still matches what version 4 set, so a value since
+  // edited by staff in Admin is left alone.
+  if ((getSetting('visaCatalogueVersion', 1) || 1) < 5) {
+    const PRIOR_FEE = 276400;
+    const PRIOR_TOTAL = { CA: 3685400, US: 3437300 };
+    for (const v of VISA_CATALOGUE) {
+      if (!v.universities) continue;
+      const p = all('SELECT * FROM visa_products WHERE country_code = ? AND visa_type = ?', v.code, v.type)[0];
+      if (!p) continue;
+      const keepFee = p.fee && p.fee !== PRIOR_FEE;
+      const keepTotal = p.total_cost && p.total_cost !== PRIOR_TOTAL[v.code];
+      run('UPDATE visa_products SET fee = ?, universities = ?, total_cost = ? WHERE id = ?',
+        keepFee ? p.fee : v.fee, json(v.universities), keepTotal ? p.total_cost : v.totalCost, p.id);
+    }
+    setSetting('visaCatalogueVersion', 5);
+  }
   if (!getSetting('tourCatalogueVersion')) { seedTours(); setSetting('tourCatalogueVersion', 1); }
   if (!getSetting('packageCharge')) setSetting('packageCharge', { percent: 0, fixed: 0 });
   if (!getSetting('markup')) setSetting('markup', { percent: 0, fixed: 0 });

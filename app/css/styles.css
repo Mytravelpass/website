@@ -449,6 +449,14 @@ a.offer:active { transform: scale(.99); }
 .timeline li.done span, .timeline li.done::before { background: var(--ok); }
 .timeline li.bad { color: var(--bad); }
 .timeline li.bad span { background: var(--bad); }
+.phase-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.phase-steps li { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.phase-num { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--fill); color: var(--label-2); display: grid; place-items: center; font-size: 12.5px; font-weight: 600; }
+.phase-steps li.done .phase-num { background: var(--ok); color: #fff; }
+.phase-steps li.current .phase-num { background: var(--navy); color: #fff; }
+.phase-steps li strong { display: block; font-size: 15px; color: var(--navy); }
+.phase-steps li small { color: var(--ink-2); }
+.phase-steps li.current strong { color: var(--accent, var(--navy)); }
 .messages { display: flex; flex-direction: column; gap: 6px; max-height: 380px; overflow-y: auto; }
 .msg { background: var(--fill); border-radius: 18px; padding: 9px 14px; max-width: 80%; align-self: flex-start; }
 .msg.me { background: var(--accent); color: #fff; align-self: flex-end; }
