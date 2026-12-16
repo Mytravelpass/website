@@ -62,7 +62,7 @@ export async function home(view) {
       <button class="btn btn-primary btn-lg block" type="submit">${icon('search')}<span>Make My Tour</span></button>
     </form>
 
-    <section class="section"><div class="section-head"><h2>How It Works</h2></div>
+    <section class="section"><div class="section-head"><h2>How It Works. <span class="h2-more">Six steps, one price.</span></h2></div>
       <ol class="how-steps">
         <li><b>1</b><div><h4>State Your Budget</h4><p>Enter the amount per person, departure city, travel dates and the number of travellers.</p></div></li>
         <li><b>2</b><div><h4>Compare Packages</h4><p>Packages within your budget are listed from Economy to Premium: a complete package, or flights, visa and hotel only.</p></div></li>

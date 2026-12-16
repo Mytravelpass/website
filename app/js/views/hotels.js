@@ -49,7 +49,7 @@ export async function home(view) {
     </form>
 
     ${getRecents('hotels').length ? `<section class="section">
-      <div class="section-head"><h2>Recently Searched</h2><button type="button" class="link small" id="clear-recent">Clear</button></div>
+      <div class="section-head"><h2>Recently Searched.</h2><button type="button" class="link small" id="clear-recent">Clear</button></div>
       <div class="routes">${getRecents('hotels').map((r, i) => `<button type="button" class="route" data-recent="${i}" aria-label="Search ${esc(r.label)}">
         <span class="r-main"><span class="r-cities">${esc(r.label)}</span><span class="r-codes">${esc(r.sub)}</span></span>
         <span class="r-go">${icon('clock', 'sm')}<span aria-hidden="true">→</span></span>
@@ -57,7 +57,7 @@ export async function home(view) {
     </section>` : ''}
 
     <section class="section">
-      <div class="section-head"><h2>Popular Destinations</h2><span class="muted small">Rates are displayed for the dates selected above.</span></div>
+      <div class="section-head"><h2>Popular Destinations. <span class="h2-more">Rates for your dates.</span></h2></div>
       <div class="routes">${POPULAR.map(([code, city, country]) => `<button type="button" class="route" data-dest="${code}" aria-label="Search hotels in ${esc(city)}">
         <span class="r-main"><span class="r-cities">${esc(city)}</span><span class="r-codes">${esc(country)}</span></span>
         <span class="r-go">View Hotels<span aria-hidden="true">→</span></span></button>`).join('')}</div>

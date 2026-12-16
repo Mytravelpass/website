@@ -51,7 +51,7 @@ export async function home(view) {
       <button class="btn btn-primary btn-lg block" type="submit">${icon('sparkle')}<span>Next: Visa</span></button>
     </form>
 
-    <section class="section"><div class="section-head"><h2>How It Works</h2></div>
+    <section class="section"><div class="section-head"><h2>How It Works. <span class="h2-more">Six steps, one price.</span></h2></div>
       <ol class="how-steps tb-how">
         ${[['Choose Your Destination', 'Any of our featured places or any country, with your dates and travellers.'],
     ['Visa', 'Tours are booked once every traveller holds the visa. If you do not have it yet, apply in our Visa section first.'],

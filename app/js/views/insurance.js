@@ -47,7 +47,7 @@ export async function home(view) {
       <p class="muted small nights-note" id="days-note"></p>
     </form>
     <section class="section">
-      <div class="section-head"><h2>Available Plans</h2><span class="muted small">Premiums are inclusive of applicable taxes and charges.</span></div>
+      <div class="section-head"><h2>Available Plans. <span class="h2-more">Taxes and charges included.</span></h2></div>
       <div id="plans">${loading('Calculating premiums…')}</div>
     </section>
     <section class="section">

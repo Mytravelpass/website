@@ -91,7 +91,7 @@ export async function home(view, _p, q) {
     </form>
 
     ${getRecents('flights').length ? `<section class="section">
-      <div class="section-head"><h2>Recently Searched</h2><button type="button" class="link small" id="clear-recent">Clear</button></div>
+      <div class="section-head"><h2>Recently Searched.</h2><button type="button" class="link small" id="clear-recent">Clear</button></div>
       <div class="routes">${getRecents('flights').map((r, i) => `<button type="button" class="route" data-recent="${i}" aria-label="Search ${esc(r.label)}">
         <span class="r-main"><span class="r-cities">${esc(r.label)}</span><span class="r-codes">${esc(r.sub)}</span></span>
         <span class="r-go">${icon('clock', 'sm')}<span aria-hidden="true">→</span></span>
@@ -108,7 +108,7 @@ export async function home(view, _p, q) {
     </section>
 
     <section class="section services" aria-labelledby="tickets-head">
-      <div class="section-head"><h2 id="tickets-head">More for Your Trip</h2></div>
+      <div class="section-head"><h2 id="tickets-head">More for Your Trip. <span class="h2-more">Add what you need.</span></h2></div>
       <div class="services-grid">
         <a class="service" href="#/visa?tab=immigration"><span class="fi">${icon('globe')}</span><strong>Immigration</strong><small>Live, work or settle abroad</small></a>
         <a class="service" href="#/airport-transfers"><span class="fi">${icon('plane')}</span><strong>Airport Transfers</strong><small>Private car between airport and hotel</small></a>
@@ -126,7 +126,7 @@ export async function home(view, _p, q) {
     </section>
 
     <section class="section">
-      <div class="section-head"><h2>Frequently Searched Routes</h2><span class="muted small">Fares are displayed for the dates selected above.</span></div>
+      <div class="section-head"><h2>Frequently Searched Routes. <span class="h2-more">Fares for your dates.</span></h2></div>
       <div class="routes">${popularRoutes().map(([o, oc, d, dc], i) => `<button type="button" class="route" data-route="${i}" aria-label="Search flights ${esc(oc)} to ${esc(dc)}">
         <span class="r-main"><span class="r-cities">${esc(oc)}<span class="r-to">to</span>${esc(dc)}</span><span class="r-codes">${o} — ${d}</span></span>
         <span class="r-go">View Fares<span aria-hidden="true">→</span></span>
@@ -140,7 +140,7 @@ export async function home(view, _p, q) {
     </section>
 
     <section class="section pay-mc" aria-labelledby="pay-mc-title">
-      <div class="section-head"><h2 id="pay-mc-title">Ways to Pay</h2>${state.config?.enquiryMode ? '<span class="pill-soon">Opening with online booking</span>' : ''}</div>
+      <div class="section-head"><h2 id="pay-mc-title">Ways to Pay. <span class="h2-more">Any card, or bank transfer.</span></h2>${state.config?.enquiryMode ? '<span class="pill-soon">Opening with online booking</span>' : ''}</div>
       <p class="muted pay-mc-lead">Pay for flights, hotels, tours, visas and insurance with a card issued anywhere in the world, or by bank transfer.</p>
       <div class="pay-ways"><span>Visa</span><span>Mastercard</span><span>Debit cards</span><span>Credit cards</span><span>Bank transfer</span></div>
       <div class="pay-mc-grid">

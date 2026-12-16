@@ -2844,3 +2844,80 @@ small, .small { line-height: 1.5; }
 .slice .t.right sup { position: absolute; left: 100%; top: 3px; margin-left: 1px; font-size: 10px; line-height: 1; }
 /* Tablets: detail pages and forms use the same edges as every other page */
 @media (min-width: 641px) and (max-width: 1100px) { .page.narrow { max-width: none; } }
+
+/* ============ STORE STYLE (Dec 2026): titles on the page, white cards on light grey, more space ============ */
+:root { --bg: #F5F5F7; --edge: none; --r-card: 18px; --r-inner: 12px; --grey-text: #6E6E73; --field: #F5F5F7; --hair: #D2D2D7; }
+html, body { background: #F5F5F7 !important; }
+
+/* Notice ribbon and header */
+#demo-banner, .demo-banner { background: #FFFFFF !important; color: var(--ink) !important; font-size: 14px !important; padding: 12px 16px !important; box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .06); }
+.topbar, .subnav { background: rgba(245, 245, 247, .82) !important; }
+.topbar { box-shadow: none !important; }
+.subnav { border-bottom: 1px solid rgba(0, 0, 0, .08) !important; }
+.subnav a { color: #515154 !important; font-weight: 400 !important; box-shadow: none !important; }
+.subnav a:hover { color: var(--ink) !important; }
+.subnav a.active { color: var(--ink) !important; font-weight: 600 !important; box-shadow: none !important; }
+
+/* Page title: large text on the page, on the same left edge as the cards */
+.hero.hero-travel { background: none !important; color: var(--ink) !important; border-radius: 0 !important; box-shadow: none !important; overflow: visible; }
+.hero.hero-travel::before, .hero.hero-travel::after { display: none !important; }
+.hero.hero-travel .hero-inner { padding: 56px 0 30px !important; color: var(--ink) !important; }
+.hero.hero-travel:has(+ .page-overlap) .hero-inner { padding-bottom: 30px !important; }
+.hero.hero-travel h1 { color: var(--ink) !important; font-size: 56px; line-height: 1.07; font-weight: 600; letter-spacing: -.022em; margin: 0 0 14px; text-wrap: balance; }
+.hero.hero-travel p { color: var(--grey-text) !important; font-size: 21px; line-height: 1.38; font-weight: 400; max-width: 640px; margin: 0; }
+.hero.hero-travel .seg-hero { background: rgba(0, 0, 0, .06) !important; margin-top: 24px; }
+.hero.hero-travel .seg-hero a { color: var(--ink) !important; background: transparent !important; box-shadow: none !important; font-weight: 500; }
+.hero.hero-travel .seg-hero a.on { background: #FFFFFF !important; box-shadow: 0 1px 3px rgba(0, 0, 0, .12) !important; font-weight: 600; }
+main .page-overlap { margin-top: 0 !important; }
+.hero + .page:not(.page-overlap) { padding-top: 0; }
+@media (max-width: 1100px) { .hero.hero-travel h1 { font-size: 44px; } .hero.hero-travel p { font-size: 19px; } .hero.hero-travel .hero-inner { padding-top: 44px !important; } }
+@media (max-width: 640px) { .hero.hero-travel h1 { font-size: 34px; line-height: 1.1; } .hero.hero-travel p { font-size: 17px; line-height: 1.45; } .hero.hero-travel .hero-inner { padding: 30px 0 22px !important; } }
+
+/* Cards: plain white on the grey page, no outlines, no drop shadows */
+.card, .search-card, .service, .routes, .features > *, .pay-mc-grid > div, .how-steps > *, .plan-card, .immi-card, a.card, form.card, fieldset.card, .visa-group, .help-page details, .qa, .tb-steps > * {
+  box-shadow: none !important; border: 0 !important; border-radius: 18px !important; background-color: #FFFFFF; }
+.search-card { border-radius: 22px !important; }
+.service:hover, a.card:hover, .plan-card:hover { box-shadow: 0 8px 24px -14px rgba(0, 0, 0, .28) !important; }
+.service .fi, .features .fi, .pay-mc-grid .fi, .partner-top .pc-ic { background: #F5F5F7 !important; border-radius: 12px !important; }
+.facts { background: #F5F5F7 !important; border-radius: 12px !important; }
+.pay-ways span, .tag { box-shadow: none !important; border: 0 !important; background: #FFFFFF; }
+.card .tag { background: #F5F5F7; }
+.progress-steps li { box-shadow: none !important; border-radius: 12px !important; }
+
+/* Fields: soft grey boxes on white cards, no outline until focused */
+.search-card label.field, .search-card .field-btn { background: #F5F5F7 !important; box-shadow: none !important; border-radius: 12px !important; }
+.search-card .leg { background: #F5F5F7 !important; box-shadow: none !important; border-radius: 14px !important; }
+.search-card .leg label.field, .search-card .leg .field-btn { background: #FFFFFF !important; }
+.search-card label.field:focus-within, .search-card .field-btn:focus-visible { box-shadow: 0 0 0 2px var(--night) !important; }
+.field input, .field select, .field textarea { border-radius: 12px; border-color: #D2D2D7; }
+
+/* Buttons: one flat coral button per block; everything else quiet */
+.btn-primary { background: var(--accent) !important; background-image: none !important; box-shadow: none !important; }
+.btn-primary:hover { background: #BC3017 !important; }
+.btn { font-size: 15px; min-height: 40px; }
+.btn.btn-lg, .search-card .btn-primary { font-size: 17px; }
+.plan-card .btn, .card .btn-sm { font-size: 14px; min-height: 36px; padding: 8px 18px; }
+.btn-ghost { background: #F5F5F7 !important; box-shadow: none !important; border: 0 !important; }
+.card .btn-ghost { background: #F5F5F7 !important; }
+
+/* Filters and tabs */
+.chip { background: rgba(0, 0, 0, .05) !important; border: 0 !important; color: var(--ink) !important; box-shadow: none !important; font-weight: 500; }
+.search-card .chip { background: #F5F5F7 !important; }
+.chip.active, .chip.on { background: var(--night) !important; color: #FFFFFF !important; }
+.search-card .seg { background: #F5F5F7 !important; }
+
+/* Section headings: a bold phrase and a quiet one, with room above */
+main .section { margin-top: 56px; }
+main .section-head { margin-bottom: 18px; align-items: baseline; }
+main .section-head h2, main .page > h2, main .results-head h1 { letter-spacing: -.015em; }
+main .section-head h2 { font-size: 28px; line-height: 1.15; font-weight: 600; }
+.h2-more { color: var(--grey-text); font-weight: 600; }
+@media (max-width: 640px) { main .section { margin-top: 40px; } main .section-head h2 { font-size: 24px; } }
+
+/* Footer: small print on the page background */
+.site-footer { background: #F5F5F7 !important; box-shadow: inset 0 1px 0 rgba(0, 0, 0, .08) !important; margin-top: 72px; }
+.footer-notice { background: none !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; font-size: 12.5px; line-height: 1.5; color: var(--grey-text); }
+html, body, .page, main { background: #F5F5F7 !important; }
+.page.page-overlap { margin-top: 0 !important; }
+.page-overlap > .search-card, .page-overlap > form.card:first-child, .search-card { box-shadow: none !important; border-radius: 22px !important; }
+@supports (corner-shape: squircle) { main *, .site-footer *, .topbar * { corner-shape: round !important; } }
