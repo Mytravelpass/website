@@ -2744,3 +2744,23 @@ small, .small { line-height: 1.5; }
 /* small phones: dates keep clear of the calendar icon; on the smallest screens each date gets its own row */
 @media (max-width: 380px) { .search-card label.field > input[type=date], .search-card .search-grid:has(.od, .dest-btn) .dates label.field > input { font-size: 15px !important; } }
 @media (max-width: 350px) { .search-card .dates, .search-card .tb-grid { grid-template-columns: minmax(0, 1fr) !important; } .search-card .tb-grid > * { grid-column: auto !important; } }
+
+/* Multi-City and One-Way: the same rules as the Return form. In each flight row the From, To and Travel Date boxes share
+   one height, the date carries the same weight as the airport code, and the codes are the same size in all three modes. */
+.search-card .leg label.field { background: #FFFFFF; }
+.search-card .leg label.field > input { font-size: 17px !important; font-weight: 700; letter-spacing: -.01em; }
+@media (min-width: 760px) {
+  .search-card .leg { align-items: stretch; }
+  .search-card .leg > .od { align-items: stretch; }
+  .search-card .leg > .od > .field-btn { height: 100%; }
+  .search-card .leg-no, .search-card .leg-arrow, .search-card .leg-remove, .search-card .leg-remove-space, .search-card .leg .swap { align-self: center; }
+  .search-card .leg .field-btn strong { font-size: 24px; }
+}
+@media (min-width: 1001px) { .search-card .leg label.field > input { font-size: 21px !important; height: 74px; padding-top: 30px; } }
+@media (max-width: 380px) { .search-card .leg label.field > input { font-size: 15px !important; } }
+/* From and To are always the same height, at every width and in every mode */
+.search-card .od { align-items: stretch; margin-bottom: 0; }
+.search-card .od > .field-btn { height: 100%; }
+.search-card .od > .swap, .search-card .od > .leg-arrow { align-self: center; }
+.search-card .leg > .od { margin: 0; }
+.search-card .leg .field-btn, .search-card .leg .field-btn:hover { background: #FFFFFF !important; }
