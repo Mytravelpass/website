@@ -123,6 +123,13 @@ export async function api(path, { method = 'GET', body } = {}) {
   page = page.replace(/(<div id="demo-banner"[^>]*>)[\s\S]*?(<\/div>)/, '$1Preview: this website shows sample fares and rates. Online booking is opening soon; nothing is booked or charged yet.$2');
   page = page.replace(/All payments are processed through secure channels;[^<]*/, 'Card payments open with online booking. Card details are never stored on our systems.');
   page = page.replace(/<title>[^<]*<\/title>/, '<title>My Travel Pass | Flights, Hotels, Make Your Tour, Visa &amp; Insurance</title>');
+  // admin.js and pay.js are deleted above; drop their modulepreload tags too, or every visitor's browser
+  // requests two files that no longer exist and logs a 404 on first load.
+  for (const f of ['admin.js', 'pay.js']) {
+    const tag = `  <link rel="modulepreload" href="js/views/${f}">\n`;
+    if (!page.includes(tag)) throw new Error(`enquiry mode: cannot find modulepreload tag for ${f} in index.html`);
+    page = page.replace(tag, '');
+  }
   if (/<script(?![^>]*\bsrc=)[^>]*>/.test(page)) throw new Error('enquiry mode: inline <script> in index.html is blocked by the security policy; move it into a .js file');
   return page;
 }
