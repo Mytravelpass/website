@@ -72,7 +72,7 @@ async function immigration(body, q) {
     .sort((x, y) => x.country.localeCompare(y.country));
   const fact = (label, value) => (value && value !== '—' ? `<div class="ifact"><dt>${label}</dt><dd>${esc(value)}</dd></div>` : '');
   body.innerHTML = `
-    <div class="seg" id="itype"><a data-type="" class="${activeType ? '' : 'on'}">All Types</a>${data.types.map(([k, label]) => `<a data-type="${esc(k)}" class="${activeType === k ? 'on' : ''}">${esc(label)}</a>`).join('')}</div>
+    <div class="chips immi-filter" id="itype"><button type="button" data-type="" class="chip ${activeType ? '' : 'active'}">All Types</button>${data.types.map(([k, label]) => `<button type="button" data-type="${esc(k)}" class="chip ${activeType === k ? 'active' : ''}">${esc(label)}</button>`).join('')}</div>
     <p class="immi-count">${groups.length} ${groups.length === 1 ? 'country' : 'countries'} · ${groups.reduce((n, g) => n + g.programs.length, 0)} programmes</p>
     <div id="iprograms">${groups.length ? groups.map((g) => `
       <article class="card immi-card">
@@ -86,7 +86,7 @@ async function immigration(body, q) {
         </section>`).join('')}
       </article>`).join('') : empty('No Programmes Listed', 'No immigration programmes match this filter yet. More destinations are being added.', '', 'passport')}</div>
     <p class="inset-note">Programme rules and figures are set by each country’s government and change often. Confirm the current requirements before committing funds. Looking for a destination that is not listed? Our <a href="#/partners/visa-immigration-consultants">Visa &amp; Immigration Consultant partners</a> cover more countries.</p>`;
-  $$('#itype a', body).forEach((a) => { a.onclick = () => go(`/visa?tab=immigration${a.dataset.type ? '&type=' + a.dataset.type : ''}`); });
+  $$('#itype .chip', body).forEach((a) => { a.onclick = () => go(`/visa?tab=immigration${a.dataset.type ? '&type=' + a.dataset.type : ''}`); });
 }
 
 function docItem(r, n) {

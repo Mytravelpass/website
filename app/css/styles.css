@@ -2577,13 +2577,11 @@ figure.visa-img.is-photo { aspect-ratio: auto; min-height: 150px; }
 .hero.hero-travel .seg-hero a.on { background: #FFFFFF; color: var(--navy); }
 
 /* ===== Immigration (Visa > Immigration): one card per country, programmes inside, facts as a two-column table ===== */
-/* type filter: wraps on wide screens, one scrolling row on phones */
-#itype { display: inline-flex; flex-wrap: wrap; max-width: 100%; margin-bottom: 8px; }
-#itype a { cursor: pointer; }
+/* type filter: separate chips that wrap on wide screens; one scrolling row on phones that starts on the page edge */
+.immi-filter { margin-bottom: 10px; }
 @media (max-width: 759px) {
-  #itype { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  #itype::-webkit-scrollbar { display: none; }
-  #itype a { flex: none; }
+  .immi-filter { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -16px; margin-right: -16px; padding: 2px 16px; }
+  .immi-filter::-webkit-scrollbar { display: none; }
 }
 .immi-count { margin: 0 0 14px; color: var(--label-2); font-size: 14px; }
 .immi-card { padding: 22px 24px; }
@@ -2612,3 +2610,13 @@ figure.visa-img.is-photo { aspect-ratio: auto; min-height: 150px; }
 }
 /* the cards share that column too (they were 4px wider on each side) */
 @media (min-width: 1101px) { .page { padding-left: 20px; padding-right: 20px; } }
+
+/* ===== Phones: one left and right edge (16px) for the logo, the title band, the cards and the footer ===== */
+@media (max-width: 640px) {
+  .topbar { padding-left: 16px !important; padding-right: 16px !important; }
+  .hero.hero-travel { margin: 8px 16px 0 !important; }
+  .hero.hero-travel .hero-inner { padding-left: 18px; padding-right: 18px; }
+  .site-footer { padding-left: 16px !important; padding-right: 16px !important; }
+  .footer-inner { padding-left: 0 !important; padding-right: 0 !important; }
+  .page { padding-left: 16px; padding-right: 16px; }
+}
