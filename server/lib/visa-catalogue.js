@@ -814,6 +814,55 @@ const STUDENT_CATALOGUE = [
       'After arrival the visa is converted into a residence permit at the local immigration office (Ausländerbehörde).',
     ],
   },
+  {
+    country: 'Ireland', code: 'IE', category: 'student', type: 'Long Stay (D) Study Visa – File Preparation', processing: 'Usually 4–8 weeks', validity: 'Length of the course', stay: 'Course plus a short period after', fee: 300000,
+    description: 'Preparation and review of an Irish Long Stay (D) study visa application for a course at a recognised institution, with biometrics at a visa application centre in Pakistan and Irish Residence Permit (IRP) registration after arrival.',
+    // A curated shortlist of affordable, eligible institutions that accept HSSC/FA/FSc/Intermediate (12 years
+    // schooling) directly, with no foundation year - see the Important Information note below. "fee" above is
+    // our own one-time processing fee, flat regardless of institution. Tuition and the government/mandatory
+    // charges below are estimates only - paid by the applicant directly to the institution/Irish government/
+    // airline, never collected by us.
+    externalCosts: [
+      { label: 'Study Visa Fee (Multiple Entry)', amount: 29790 },
+      { label: 'Irish Residence Permit (IRP) Registration Fee', amount: 89370 },
+      { label: 'Health Insurance (estimate)', amount: 119160 },
+      { label: 'Flight to Ireland (estimate, one-way)', amount: 152020 },
+    ],
+    universities: [
+      { name: 'Atlantic Technological University', program: 'Bachelor in Applied Data Technologies', tuition: 3872700 },
+      { name: 'Technological University of the Shannon', program: 'Bachelor of Business (Hons)', tuition: 4021650 },
+    ],
+    requirements: [
+      passport('at least twelve (12) months beyond the intended period of stay', ['Copies of every page bearing a visa or stamp.']),
+      admission('Letter of Offer/Acceptance', [
+        'Letter of offer or acceptance from a recognised Irish institution on the Interim List of Eligible Programmes (ILEP).',
+        'Must show the course, its duration, the fees charged and confirmation the place is accepted.',
+      ]),
+      funds([
+        'Evidence of at least EUR 10,000 for living costs, held for a reasonable period before the application.',
+        'The first year\'s tuition fees, paid or evidenced as payable, shown by a receipt or payment confirmation from the institution.',
+        'Bank statements in your own name, or a sponsor\'s statements with a signed letter of support and proof of relationship.',
+      ]),
+      D('insurance', 'Private Medical Insurance', [
+        'Private medical insurance valid for the whole period of the visa, from an approved provider.',
+      ]),
+      academics(['The qualifications named on the offer letter, where the offer says they were used to assess the application.']),
+      english(['IELTS, TOEFL, PTE or another test report accepted by the institution and named on the offer letter.']),
+      photo('Two (2) recent passport-sized photographs meeting Irish visa specifications.'),
+      D('consent', 'Parental Consent (Applicants Under 18)', [
+        'Signed consent from both parents or legal guardians for the application, the travel and the living arrangements in Ireland.',
+      ], false),
+      D('translations', 'Translations of Documents Not in English', [
+        'Every document not in English must be accompanied by a full translation with the translator\'s confirmation, date, name, signature and contact details.',
+      ], false),
+    ],
+    notes: [
+      'Government charges are paid separately and directly: the visa fee (EUR 60 single entry or EUR 100 multiple entry) and, after arrival, the Irish Residence Permit (IRP) registration fee (EUR 300).',
+      'Citizens of some countries face an interview at the visa office in addition to biometrics; confirm current requirements with the visa application centre before applying.',
+      'The visa, once granted, allows travel to Ireland; the IRP card is the actual proof of permission to remain and is obtained after arrival.',
+      'The universities listed above are a shortlist of affordable, eligible institutions we have researched that accept Intermediate/HSSC/FA/FSc directly, with no foundation year, at the grades they ask for - not every Irish institution that could be eligible (many require a foundation year or a partly completed Pakistani bachelor\'s degree for this qualification). Tuition, the visa fee, the IRP fee, health insurance and the flight are all estimates for budgeting only, not a quotation or fare from any institution, government body or airline - your actual cost may be higher once your chosen school finalises your offer and you book your flight. These are paid directly by you to the institution, the Irish immigration service and the airline; we never collect or hold this money. Our one-time processing fee is for preparing and submitting your file only.',
+    ],
+  },
 ];
 
 const VISA_CATALOGUE = [...HAND_CATALOGUE, ...GENERATED_CATALOGUE, ...STUDENT_CATALOGUE];

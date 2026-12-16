@@ -136,6 +136,19 @@ function seed() {
     }
     setSetting('visaCatalogueVersion', 7);
   }
+  // One-time upgrade (version 8): adds Ireland as a new student-visa listing (it didn't exist before), and
+  // catches any other itemized student listing that is entirely new rather than an update to an existing row.
+  if ((getSetting('visaCatalogueVersion', 1) || 1) < 8) {
+    VISA_CATALOGUE.forEach((v, i) => {
+      if (!v.universities) return;
+      const exists = all('SELECT id FROM visa_products WHERE country_code = ? AND visa_type = ?', v.code, v.type)[0];
+      if (exists) return;
+      run(`INSERT INTO visa_products(country, country_code, flag, visa_type, processing_days, validity, stay, fee, universities, external_costs, currency, requirements, notes, description, sort)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, v.country, v.code, FLAGS[v.code] || '', v.type, v.processing, v.validity, v.stay, v.fee,
+      json(v.universities), json(v.externalCosts), config.currency, json(v.requirements), json(v.notes), v.description, 900 + i);
+    });
+    setSetting('visaCatalogueVersion', 8);
+  }
   if (!getSetting('tourCatalogueVersion')) { seedTours(); setSetting('tourCatalogueVersion', 1); }
   if (!getSetting('packageCharge')) setSetting('packageCharge', { percent: 0, fixed: 0 });
   if (!getSetting('markup')) setSetting('markup', { percent: 0, fixed: 0 });
