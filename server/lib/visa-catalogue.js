@@ -547,7 +547,7 @@ const academics = (extra = []) => D('academics', 'Academic Documents', [
 const english = (details) => D('english', 'English Language Evidence', details);
 const STUDENT_CATALOGUE = [
   {
-    country: 'United Kingdom', code: 'GB', category: 'student', type: 'Student Visa – File Preparation', processing: 'Usually 3 weeks', validity: 'Length of the course', stay: 'Course plus a short period after', fee: 60000,
+    country: 'United Kingdom', code: 'GB', category: 'student', type: 'Student Visa – File Preparation', processing: 'Usually 3 weeks', validity: 'Length of the course', stay: 'Course plus a short period after', fee: 276400,
     description: 'Preparation and review of a UK Student visa application for a course at a licensed sponsor: the online GOV.UK form, the financial evidence, and biometrics at a visa application centre in Pakistan.',
     requirements: [
       passport('the whole of the intended stay, with at least one blank page'),
@@ -591,7 +591,7 @@ const STUDENT_CATALOGUE = [
     ],
   },
   {
-    country: 'United States', code: 'US', category: 'student', type: 'F-1 Student Visa – File Preparation', processing: 'Interview wait times vary', validity: 'As issued', stay: 'Duration of status', fee: 60000,
+    country: 'United States', code: 'US', category: 'student', type: 'F-1 Student Visa – File Preparation', processing: 'Interview wait times vary', validity: 'As issued', stay: 'Duration of status', fee: 276400,
     description: 'Preparation and review of a US F-1 student visa application: the DS-160 form, the SEVIS and visa fee receipts, the financial file, and preparation for the interview at the US Embassy in Islamabad or the Consulate General in Karachi.',
     requirements: [
       passport('six (6) months beyond the intended period of stay', ['Copies of every page bearing a visa or stamp.']),
@@ -628,7 +628,7 @@ const STUDENT_CATALOGUE = [
     ],
   },
   {
-    country: 'Canada', code: 'CA', category: 'student', type: 'Study Permit – File Preparation', processing: 'Varies; see IRCC processing times', validity: 'Length of the programme plus 90 days', stay: 'Length of the programme', fee: 60000,
+    country: 'Canada', code: 'CA', category: 'student', type: 'Study Permit – File Preparation', processing: 'Varies; see IRCC processing times', validity: 'Length of the programme plus 90 days', stay: 'Length of the programme', fee: 276400,
     description: 'Preparation and review of a Canadian study permit application submitted online to IRCC, with biometrics at a visa application centre in Pakistan.',
     requirements: [
       passport('the whole of the intended stay', ['Copies of every page bearing a visa or stamp.']),
@@ -667,7 +667,7 @@ const STUDENT_CATALOGUE = [
     ],
   },
   {
-    country: 'Australia', code: 'AU', category: 'student', type: 'Student Visa (Subclass 500) – File Preparation', processing: 'Varies; see Home Affairs processing times', validity: 'Length of the course', stay: 'Course plus a short period after', fee: 60000,
+    country: 'Australia', code: 'AU', category: 'student', type: 'Student Visa (Subclass 500) – File Preparation', processing: 'Varies; see Home Affairs processing times', validity: 'Length of the course', stay: 'Course plus a short period after', fee: 276400,
     description: 'Preparation and review of an Australian Student visa (subclass 500) application lodged online through ImmiAccount, with biometrics and health examinations in Pakistan.',
     requirements: [
       passport('the whole of the intended stay'),
@@ -704,7 +704,7 @@ const STUDENT_CATALOGUE = [
     ],
   },
   {
-    country: 'Germany', code: 'DE', category: 'student', type: 'Student Visa (National) – File Preparation', processing: 'Several weeks to a few months', validity: 'As issued', stay: 'Extended in Germany as a residence permit', fee: 50000,
+    country: 'Germany', code: 'DE', category: 'student', type: 'Student Visa (National) – File Preparation', processing: 'Several weeks to a few months', validity: 'As issued', stay: 'Extended in Germany as a residence permit', fee: 276400,
     description: 'Preparation and review of a German national (type D) visa application for university studies, submitted in person at the German Embassy in Islamabad or the Consulate General in Karachi.',
     requirements: [
       passport('at least twelve (12) months', ['Issued within the last ten (10) years, with at least two (2) blank pages.']),
