@@ -122,7 +122,7 @@ export async function detail(view, { id }) {
       <div><small>Processing Time</small><strong>${esc(p.processingDays || '—')}</strong></div>
       <div><small>Permitted Stay</small><strong>${esc(p.stay || '—')}</strong></div>
       <div><small>Validity</small><strong>${esc(p.validity || '—')}</strong></div>
-      <div><small>Service Fee</small><strong>${money(p.fee, p.currency)}</strong></div>
+      ${p.totalCost ? '' : `<div><small>Service Fee</small><strong>${money(p.fee, p.currency)}</strong></div>`}
     </div>${p.description ? `<p class="visa-desc">${esc(p.description)}</p>` : ''}</div>
 
     ${p.universities?.length ? `<div class="card docs-card">
@@ -144,7 +144,7 @@ export async function detail(view, { id }) {
     ${generalNotes.length ? `<div class="card"><h4>General Requirements for All Visas</h4><ul class="checklist compact">${generalNotes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
       <p class="muted small">To verify passport, visa and health requirements for your journey, please also refer to <a href="#/requirements">Travel Requirements</a>.</p></div>` : ''}
 
-    <div class="paybar"><div><small>Service Fee</small><strong>${money(p.fee, p.currency)}</strong></div><a class="btn btn-primary btn-lg" href="#/visa/${p.id}/apply">Begin Application</a></div>
+    <div class="paybar"><div><small>${p.totalCost ? 'Total Program Cost from' : 'Service Fee'}</small><strong>${money(p.totalCost || p.fee, p.currency)}</strong></div><a class="btn btn-primary btn-lg" href="#/visa/${p.id}/apply">Begin Application</a></div>
   </div>`;
   $('#print-list', view).onclick = () => window.print();
 }
@@ -179,7 +179,7 @@ export async function apply(view, { id }) {
         <label class="field"><small>Purpose of Visit</small><select name="purpose">${isStudent(p) ? '<option>Study</option>' : ''}<option>Tourism</option><option>Family / Friends Visit</option><option>Business</option><option>Transit</option><option>Other</option></select></label></div>
         <label class="field"><small>Additional Remarks (optional)</small><textarea name="notes" rows="3"></textarea></label>
       </fieldset>
-      <p class="muted small">In the next step, the supporting documents are to be uploaded and the service fee of ${money(p.fee, p.currency)} paid. All visa decisions rest solely with the relevant embassy or immigration authority.</p>
+      <p class="muted small">In the next step, the supporting documents are to be uploaded and payment completed to submit the application. All visa decisions rest solely with the relevant embassy or immigration authority.</p>
       <button class="btn btn-primary btn-lg block" type="submit">Proceed</button>
     </form></div>`;
   $('#vform', view).addEventListener('submit', async (e) => {
