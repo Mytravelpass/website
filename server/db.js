@@ -404,6 +404,7 @@ addColumn('visa_products', 'notes', 'TEXT');
 addColumn('visa_products', 'total_cost', 'INTEGER');                // legacy, unused: see 'universities' and 'external_costs' instead
 addColumn('visa_products', 'universities', 'TEXT');                 // student listings only: JSON array of {name, program, tuition}, a shortlist of eligible institutions - tuition is an estimate, paid by the applicant directly to the institution
 addColumn('visa_products', 'external_costs', 'TEXT');               // student listings only: JSON array of {label, amount} - government/mandatory charges (same across all universities for that country), estimates paid by the applicant directly, never collected by us
+addColumn('visa_products', 'level', 'TEXT');                        // student listings only: 'undergraduate' today (bachelor's, direct entry on Intermediate/FSc/FA/ICS) - lets the Student Visas tab group and filter by study level as more levels are added
 addColumn('visa_applications', 'university', 'TEXT');                // student applications only: JSON {name, program, tuition} of the university the applicant chose
 addColumn('visa_applications', 'phase', 'INTEGER');                  // legacy, unused now that the service fee is one-time again: which payment phase was due (1-based)
 addColumn('visa_applications', 'phase_plan', 'TEXT');                // legacy, unused now that the service fee is one-time again: JSON array of {label, amount}

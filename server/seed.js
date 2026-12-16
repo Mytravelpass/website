@@ -38,8 +38,8 @@ function seed() {
   }
   if (!one('SELECT id FROM visa_products LIMIT 1')) {
     VISA_CATALOGUE.forEach((v, i) => {
-      run(`INSERT INTO visa_products(country, country_code, flag, visa_type, processing_days, validity, stay, fee, universities, external_costs, currency, requirements, notes, description, sort)
-           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, v.country, v.code, FLAGS[v.code] || '', v.type, v.processing, v.validity, v.stay, v.fee, v.universities ? json(v.universities) : null, v.externalCosts ? json(v.externalCosts) : null, config.currency,
+      run(`INSERT INTO visa_products(country, country_code, flag, visa_type, processing_days, validity, stay, fee, universities, external_costs, level, currency, requirements, notes, description, sort)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, v.country, v.code, FLAGS[v.code] || '', v.type, v.processing, v.validity, v.stay, v.fee, v.universities ? json(v.universities) : null, v.externalCosts ? json(v.externalCosts) : null, v.level || null, config.currency,
       json(v.requirements), json(v.notes), v.description, i);
     });
     setSetting('visaCatalogueVersion', 2);
@@ -170,14 +170,66 @@ function seed() {
       if (!v.universities) return;
       const existing = all('SELECT id, flag FROM visa_products WHERE country_code = ? AND visa_type = ?', v.code, v.type)[0];
       if (!existing) {
-        run(`INSERT INTO visa_products(country, country_code, flag, visa_type, processing_days, validity, stay, fee, universities, external_costs, currency, requirements, notes, description, sort)
-             VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, v.country, v.code, FLAGS[v.code] || '', v.type, v.processing, v.validity, v.stay, v.fee,
-        json(v.universities), json(v.externalCosts), config.currency, json(v.requirements), json(v.notes), v.description, 900 + i);
+        run(`INSERT INTO visa_products(country, country_code, flag, visa_type, processing_days, validity, stay, fee, universities, external_costs, level, currency, requirements, notes, description, sort)
+             VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, v.country, v.code, FLAGS[v.code] || '', v.type, v.processing, v.validity, v.stay, v.fee,
+        json(v.universities), json(v.externalCosts), v.level || null, config.currency, json(v.requirements), json(v.notes), v.description, 900 + i);
       } else if (!existing.flag && FLAGS[v.code]) {
         run('UPDATE visa_products SET flag = ? WHERE id = ?', FLAGS[v.code], existing.id);
       }
     });
     setSetting('visaCatalogueVersion', 10);
+  }
+  // One-time upgrade (version 11): adds a "level" ('undergraduate' today) to every student-visa listing, so
+  // the Student Visas tab can group and, later, filter by study level. Added here rather than in version 10
+  // because the new 'level' database column only exists from this release on; backfills every listing whose
+  // level is still unset (a manual Admin edit, were one ever made, is preserved).
+  if ((getSetting('visaCatalogueVersion', 1) || 1) < 11) {
+    for (const v of VISA_CATALOGUE) {
+      if (!v.universities || !v.level) continue;
+      const p = all('SELECT id, level FROM visa_products WHERE country_code = ? AND visa_type = ?', v.code, v.type)[0];
+      if (!p || p.level) continue;
+      run('UPDATE visa_products SET level = ? WHERE id = ?', v.level, p.id);
+    }
+    setSetting('visaCatalogueVersion', 11);
+  }
+  // One-time upgrade (version 12): adds Hungary as a new student-visa listing (it didn't exist before), same
+  // insert-if-new pattern as version 8/10.
+  if ((getSetting('visaCatalogueVersion', 1) || 1) < 12) {
+    VISA_CATALOGUE.forEach((v, i) => {
+      if (!v.universities) return;
+      const exists = all('SELECT id FROM visa_products WHERE country_code = ? AND visa_type = ?', v.code, v.type)[0];
+      if (exists) return;
+      run(`INSERT INTO visa_products(country, country_code, flag, visa_type, processing_days, validity, stay, fee, universities, external_costs, level, currency, requirements, notes, description, sort)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, v.country, v.code, FLAGS[v.code] || '', v.type, v.processing, v.validity, v.stay, v.fee,
+      json(v.universities), json(v.externalCosts), v.level || null, config.currency, json(v.requirements), json(v.notes), v.description, 900 + i);
+    });
+    setSetting('visaCatalogueVersion', 12);
+  }
+  // One-time upgrade (version 13): adds China as a new student-visa listing (it didn't exist before), same
+  // insert-if-new pattern as version 8/10/12.
+  if ((getSetting('visaCatalogueVersion', 1) || 1) < 13) {
+    VISA_CATALOGUE.forEach((v, i) => {
+      if (!v.universities) return;
+      const exists = all('SELECT id FROM visa_products WHERE country_code = ? AND visa_type = ?', v.code, v.type)[0];
+      if (exists) return;
+      run(`INSERT INTO visa_products(country, country_code, flag, visa_type, processing_days, validity, stay, fee, universities, external_costs, level, currency, requirements, notes, description, sort)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, v.country, v.code, FLAGS[v.code] || '', v.type, v.processing, v.validity, v.stay, v.fee,
+      json(v.universities), json(v.externalCosts), v.level || null, config.currency, json(v.requirements), json(v.notes), v.description, 900 + i);
+    });
+    setSetting('visaCatalogueVersion', 13);
+  }
+  // One-time upgrade (version 14): adds Georgia as a new student-visa listing (it didn't exist before), same
+  // insert-if-new pattern as version 8/10/12/13.
+  if ((getSetting('visaCatalogueVersion', 1) || 1) < 14) {
+    VISA_CATALOGUE.forEach((v, i) => {
+      if (!v.universities) return;
+      const exists = all('SELECT id FROM visa_products WHERE country_code = ? AND visa_type = ?', v.code, v.type)[0];
+      if (exists) return;
+      run(`INSERT INTO visa_products(country, country_code, flag, visa_type, processing_days, validity, stay, fee, universities, external_costs, level, currency, requirements, notes, description, sort)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, v.country, v.code, FLAGS[v.code] || '', v.type, v.processing, v.validity, v.stay, v.fee,
+      json(v.universities), json(v.externalCosts), v.level || null, config.currency, json(v.requirements), json(v.notes), v.description, 900 + i);
+    });
+    setSetting('visaCatalogueVersion', 14);
   }
   if (!getSetting('tourCatalogueVersion')) { seedTours(); setSetting('tourCatalogueVersion', 1); }
   if (!getSetting('packageCharge')) setSetting('packageCharge', { percent: 0, fixed: 0 });

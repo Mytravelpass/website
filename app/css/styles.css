@@ -1293,6 +1293,10 @@ legend { font-size: 19px; }
    VISA DOCUMENT CHECKLISTS
    ===================================================================== */
 .visa-desc { margin: 14px 0 0; color: var(--label-2); font-size: 16px; line-height: 1.6; }
+.subsection-head { margin: 28px 0 14px; }
+.subsection-head:first-child { margin-top: 0; }
+.subsection-head h3 { margin: 0 0 4px; font-size: 20px; color: var(--navy); }
+.subsection-head p { margin: 0; max-width: 620px; }
 .docs-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
 .docs-head h3 { margin: 0 0 4px; font-size: 22px; color: var(--navy); }
 .docs-head p { margin: 0; max-width: 560px; }

@@ -10,8 +10,17 @@ async function products() {
   return productsCache.list;
 }
 
-// Student visas are a sub-section of Visa: listings whose type names a student visa or study permit
-const isStudent = (p) => /student|study permit/i.test(p.visaType || '');
+// Student visas are a sub-section of Visa: listings that carry a university shortlist (every student listing
+// has one, and no visit/immigration listing does) - more reliable than matching words in visaType, which
+// misses a real listing whenever its own government calls the document something else ("Long Stay (D) Study
+// Visa", "Study Visa (D3)") that doesn't contain "student" or "study permit".
+const isStudent = (p) => !!(p.universities && p.universities.length);
+
+// Within Student Visas, listings are grouped into their own sub-section by study level. Only Undergraduate
+// exists today (every listing is a direct-entry bachelor's degree on Intermediate/FSc/FA/ICS, no foundation
+// year); a Postgraduate (or other) sub-section appears on its own once a listing carries that level.
+const LEVEL_LABEL = { undergraduate: 'Undergraduate Programs' };
+const LEVEL_DESC = { undergraduate: 'Direct entry to a bachelor’s degree on Intermediate/FSc/FA/ICS (12 years of schooling) - every university below accepts this qualification directly, with no foundation year.' };
 
 // A real university crest isn't ours to scrape and host (same rule this site applies to airline logos),
 // so each eligible university gets a neutral initials badge instead, coloured deterministically by name.
@@ -44,15 +53,25 @@ export async function list(view, _p, q) {
     <p class="inset-note">${esc(state.config?.appName || 'My Travel Pass')} provides visa facilitation services only. Visa decisions, government fees and processing times are determined solely by the embassy or issuing authority concerned.</p>`;
   let all;
   try { all = await products(); } catch (e) { $('#vlist', view).innerHTML = errorBox(e.message); return; }
+  const countryCards = (ps2) => Object.entries(ps2.reduce((g, p) => { (g[p.country] = g[p.country] || []).push(p); return g; }, {}))
+    .map(([country, ps]) => `
+      <div class="card visa-group">${countryPicture(ps[0].countryCode, country, { cls: 'visa-img' })}<div class="visa-body"><h3><span class="cc">${esc(ps[0].countryCode)}</span>${esc(country)}</h3>
+      ${ps.map((p) => `<a class="visa-row" href="#/visa/${p.id}"><div><strong>${esc(p.visaType)}</strong><small>${esc(p.processingDays || '')}${p.stay ? ' · ' + esc(p.stay) : ''}</small></div><div class="price">${money(p.fee, p.currency)}<span class="chev">›</span></div></a>`).join('')}</div></div>`).join('');
   const draw = (term = '') => {
     const s = term.toLowerCase();
     const items = all.filter((p) => isStudent(p) === (tab === 'student')).filter((p) => !s || p.country.toLowerCase().includes(s) || p.countryCode.toLowerCase() === s || p.visaType.toLowerCase().includes(s) || (s === 'dubai' && p.countryCode === 'AE'));
-    const groups = {};
-    items.forEach((p) => { (groups[p.country] = groups[p.country] || []).push(p); });
-    $('#vlist', view).innerHTML = Object.keys(groups).length ? Object.entries(groups).map(([country, ps]) => `
-      <div class="card visa-group">${countryPicture(ps[0].countryCode, country, { cls: 'visa-img' })}<div class="visa-body"><h3><span class="cc">${esc(ps[0].countryCode)}</span>${esc(country)}</h3>
-      ${ps.map((p) => `<a class="visa-row" href="#/visa/${p.id}"><div><strong>${esc(p.visaType)}</strong><small>${esc(p.processingDays || '')}${p.stay ? ' · ' + esc(p.stay) : ''}</small></div><div class="price">${money(p.fee, p.currency)}<span class="chev">›</span></div></a>`).join('')}</div></div>`).join('')
-      : empty('No Matching Visa', 'Visa applications for more destinations are being added. Check the entry requirements for your passport under Travel Requirements.', '<a class="btn btn-ghost" href="#/requirements">Travel Requirements</a>');
+    if (!items.length) { $('#vlist', view).innerHTML = empty('No Matching Visa', 'Visa applications for more destinations are being added. Check the entry requirements for your passport under Travel Requirements.', '<a class="btn btn-ghost" href="#/requirements">Travel Requirements</a>'); return; }
+    if (tab === 'student') {
+      // Student Visas is split into sub-sections by study level (only Undergraduate exists today; a
+      // Postgraduate sub-section appears automatically the day a listing with level: 'postgraduate' is added).
+      const byLevel = {};
+      items.forEach((p) => { const lv = p.level || 'undergraduate'; (byLevel[lv] = byLevel[lv] || []).push(p); });
+      $('#vlist', view).innerHTML = Object.entries(byLevel).map(([lv, ps]) => `
+        <div class="subsection-head"><h3>${esc(LEVEL_LABEL[lv] || 'Programs')}</h3><p class="muted small">${esc(LEVEL_DESC[lv] || '')}</p></div>
+        ${countryCards(ps)}`).join('');
+      return;
+    }
+    $('#vlist', view).innerHTML = countryCards(items);
   };
   const pre = q?.get('country') || '';
   if (pre) $('#vq', view).value = pre;

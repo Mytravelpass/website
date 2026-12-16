@@ -547,7 +547,7 @@ const academics = (extra = []) => D('academics', 'Academic Documents', [
 const english = (details) => D('english', 'English Language Evidence', details);
 const STUDENT_CATALOGUE = [
   {
-    country: 'United Kingdom', code: 'GB', category: 'student', type: 'Student Visa – File Preparation', processing: 'Usually 3 weeks', validity: 'Length of the course', stay: 'Course plus a short period after', fee: 300000,
+    country: 'United Kingdom', code: 'GB', category: 'student', level: 'undergraduate', type: 'Student Visa – File Preparation', processing: 'Usually 3 weeks', validity: 'Length of the course', stay: 'Course plus a short period after', fee: 300000,
     description: 'Preparation and review of a UK Student visa application for a course at a licensed sponsor: the online GOV.UK form, the financial evidence, and biometrics at a visa application centre in Pakistan.',
     // A curated shortlist of affordable, eligible institutions that accept HSSC/FA/FSc/Intermediate (12 years
     // schooling) directly, with no foundation year - see the Important Information note below. "fee" above is
@@ -613,7 +613,7 @@ const STUDENT_CATALOGUE = [
     ],
   },
   {
-    country: 'United States', code: 'US', category: 'student', type: 'F-1 Student Visa – File Preparation', processing: 'Interview wait times vary', validity: 'As issued', stay: 'Duration of status', fee: 300000,
+    country: 'United States', code: 'US', category: 'student', level: 'undergraduate', type: 'F-1 Student Visa – File Preparation', processing: 'Interview wait times vary', validity: 'As issued', stay: 'Duration of status', fee: 300000,
     description: 'Preparation and review of a US F-1 student visa application: the DS-160 form, the SEVIS and visa fee receipts, the financial file, and preparation for the interview at the US Embassy in Islamabad or the Consulate General in Karachi.',
     // A curated shortlist of affordable, eligible institutions (not every US university - see the
     // Important Information note below). "fee" above is our own one-time processing fee, flat regardless of
@@ -668,7 +668,7 @@ const STUDENT_CATALOGUE = [
     ],
   },
   {
-    country: 'Canada', code: 'CA', category: 'student', type: 'Study Permit – File Preparation', processing: 'Varies; see IRCC processing times', validity: 'Length of the programme plus 90 days', stay: 'Length of the programme', fee: 300000,
+    country: 'Canada', code: 'CA', category: 'student', level: 'undergraduate', type: 'Study Permit – File Preparation', processing: 'Varies; see IRCC processing times', validity: 'Length of the programme plus 90 days', stay: 'Length of the programme', fee: 300000,
     description: 'Preparation and review of a Canadian study permit application submitted online to IRCC, with biometrics at a visa application centre in Pakistan.',
     // A curated shortlist of affordable, eligible institutions (not every Canadian university - see the
     // Important Information note below). "fee" above is our own one-time processing fee, flat regardless of
@@ -731,7 +731,7 @@ const STUDENT_CATALOGUE = [
     ],
   },
   {
-    country: 'Australia', code: 'AU', category: 'student', type: 'Student Visa (Subclass 500) – File Preparation', processing: 'Varies; see Home Affairs processing times', validity: 'Length of the course', stay: 'Course plus a short period after', fee: 300000,
+    country: 'Australia', code: 'AU', category: 'student', level: 'undergraduate', type: 'Student Visa (Subclass 500) – File Preparation', processing: 'Varies; see Home Affairs processing times', validity: 'Length of the course', stay: 'Course plus a short period after', fee: 300000,
     description: 'Preparation and review of an Australian Student visa (subclass 500) application lodged online through ImmiAccount, with biometrics and health examinations in Pakistan.',
     // A curated shortlist of affordable, eligible institutions that accept HSSC/FA/FSc/Intermediate (12 years
     // schooling) directly, with no foundation year - see the Important Information note below. "fee" above is
@@ -786,7 +786,7 @@ const STUDENT_CATALOGUE = [
     ],
   },
   {
-    country: 'Germany', code: 'DE', category: 'student', type: 'Student Visa (National) – File Preparation', processing: 'Several weeks to a few months', validity: 'As issued', stay: 'Extended in Germany as a residence permit', fee: 300000,
+    country: 'Germany', code: 'DE', category: 'student', level: 'undergraduate', type: 'Student Visa (National) – File Preparation', processing: 'Several weeks to a few months', validity: 'As issued', stay: 'Extended in Germany as a residence permit', fee: 300000,
     description: 'Preparation and review of a German national (type D) visa application for university studies, submitted in person at the German Embassy in Islamabad or the Consulate General in Karachi.',
     requirements: [
       passport('at least twelve (12) months', ['Issued within the last ten (10) years, with at least two (2) blank pages.']),
@@ -824,7 +824,7 @@ const STUDENT_CATALOGUE = [
     ],
   },
   {
-    country: 'Ireland', code: 'IE', category: 'student', type: 'Long Stay (D) Study Visa – File Preparation', processing: 'Usually 4–8 weeks', validity: 'Length of the course', stay: 'Course plus a short period after', fee: 300000,
+    country: 'Ireland', code: 'IE', category: 'student', level: 'undergraduate', type: 'Long Stay (D) Study Visa – File Preparation', processing: 'Usually 4–8 weeks', validity: 'Length of the course', stay: 'Course plus a short period after', fee: 300000,
     description: 'Preparation and review of an Irish Long Stay (D) study visa application for a course at a recognised institution, with biometrics at a visa application centre in Pakistan and Irish Residence Permit (IRP) registration after arrival.',
     // A curated shortlist of affordable, eligible institutions that accept HSSC/FA/FSc/Intermediate (12 years
     // schooling) directly, with no foundation year - see the Important Information note below. "fee" above is
@@ -875,7 +875,7 @@ const STUDENT_CATALOGUE = [
     ],
   },
   {
-    country: 'Portugal', code: 'PT', category: 'student', type: 'National (D4) Student Visa – File Preparation', processing: 'Usually 4–8 weeks', validity: 'Up to 4 months, then a residence permit', stay: 'Length of the course', fee: 300000,
+    country: 'Portugal', code: 'PT', category: 'student', level: 'undergraduate', type: 'National (D4) Student Visa – File Preparation', processing: 'Usually 4–8 weeks', validity: 'Up to 4 months, then a residence permit', stay: 'Length of the course', fee: 300000,
     description: 'Preparation and review of a Portuguese National (D4) student visa application for a bachelor\'s programme under a Portuguese public university\'s International Student Statute, with biometrics at a visa application centre in Pakistan and a residence-permit application with AIMA after arrival.',
     // Portugal's International Student Statute (Decree-Law 36/2014, as amended) accepts any qualification that
     // gives its holder the right to apply to higher education in the country where it was issued - Pakistani
@@ -928,7 +928,7 @@ const STUDENT_CATALOGUE = [
     ],
   },
   {
-    country: 'Cyprus', code: 'CY', category: 'student', type: 'Student Entry Permit & Residence Permit – File Preparation', processing: 'Usually 6–10 weeks', validity: 'Length of the course, renewed yearly', stay: 'Course plus a short period after', fee: 300000,
+    country: 'Cyprus', code: 'CY', category: 'student', level: 'undergraduate', type: 'Student Entry Permit & Residence Permit – File Preparation', processing: 'Usually 6–10 weeks', validity: 'Length of the course, renewed yearly', stay: 'Course plus a short period after', fee: 300000,
     description: 'Preparation and review of a Cyprus student entry permit and the first temporary residence permit application, with biometrics at the Civil Registry and Migration Department after arrival.',
     // A curated shortlist of affordable, eligible institutions in the Republic of Cyprus (an EU member state) -
     // not Northern Cyprus, which is a different, unrecognised jurisdiction with its own separate travel and
@@ -980,15 +980,175 @@ const STUDENT_CATALOGUE = [
       'The university listed above is one affordable, eligible institution we have researched where Intermediate/HSSC/FA/FSc is accepted directly, with no foundation year - not every university in Cyprus. Tuition, the visa and permit fees, insurance and the flight are all estimates for budgeting only, not a quotation or fare from any institution, government body or airline - your actual cost may be higher once your chosen school finalises your offer and you book your flight. These are paid directly by you to the institution, the Cypriot government and the airline; we never collect or hold this money. Our one-time processing fee is for preparing and submitting your file only.',
     ],
   },
+  {
+    country: 'Hungary', code: 'HU', category: 'student', level: 'undergraduate', type: 'National (D) Student Visa & Residence Permit – File Preparation', processing: 'Minimum 20 working days, often longer', validity: 'Single-entry, valid 3 months', stay: 'Length of the course, renewed yearly as a residence permit', fee: 300000,
+    description: 'Preparation and review of a Hungarian National (D) student visa and residence-permit application for a bachelor\'s programme, including the HEC nomination paperwork for applicants applying for the Stipendium Hungaricum scholarship.',
+    // Hungary accepts 12 years of schooling (Intermediate/HSSC/FA/FSc) on its own for bachelor's admission, with
+    // no extra year of study first - confirmed both by the Hungarian government's own Stipendium Hungaricum
+    // scholarship rules for Pakistan (bachelor's degree "after 12 years education", islamabad.mfa.gov.hu) and by
+    // Pakistan's own HEC, whose published eligibility for the scholarship asks only for "HSSC/Intermediate or
+    // equivalent" (hec.gov.pk). "fee" above is our own one-time processing fee, flat regardless of institution or
+    // whether a scholarship is won. Tuition and the government/mandatory charges below are estimates only - paid
+    // by the applicant directly to the institution/Hungarian government/airline, never collected by us.
+    externalCosts: [
+      { label: 'National (D) Residence Permit Visa Fee', amount: 34200 },
+      { label: 'University Application & Entrance Exam Fee (University of Debrecen)', amount: 138200 },
+      { label: 'Flight to Hungary (estimate, one-way)', amount: 145000 },
+    ],
+    universities: [
+      { name: 'University of Debrecen', program: 'Bachelor of Science in Business Administration and Management', tuition: 1934800,
+        scholarships: [{ name: 'Stipendium Hungaricum Scholarship', benefit: 'A full Hungarian-government scholarship: a complete tuition fee waiver, a monthly stipend of HUF 43,700 (about EUR 120), free dormitory housing (or a HUF 40,000/month housing contribution where no dormitory place is available) and medical insurance, for the whole length of the degree.', eligibility: 'Pakistani applicants apply through Pakistan\'s Higher Education Commission (HEC), which nominates candidates each year, usually by a January deadline, for HSSC/Intermediate (12-year schooling) and above; it is competitive and merit-based, not automatic - check the current HEC call for the exact grades, documents and deadline before applying, and budget for the tuition shown here in case a scholarship is not won.' }] },
+    ],
+    requirements: [
+      passport('at least the length of the intended stay', ['Copies of every page bearing a visa or stamp.']),
+      admission('Letter of Acceptance', [
+        'Letter of acceptance from the Hungarian university (or, for Stipendium Hungaricum applicants, the Tempus Public Foundation\'s scholarship award letter) showing the course, its duration and the annual tuition fee.',
+      ]),
+      funds([
+        'Evidence of funds covering tuition (where not covered by a scholarship) and living costs for the first year.',
+        'Bank statements in your own name, or a sponsor\'s statements with a signed letter of support and proof of relationship.',
+      ]),
+      D('insurance', 'Health Insurance', [
+        'Health insurance valid in Hungary for the residence permit; included in University of Debrecen\'s published tuition fee for international students, or covered by the Stipendium Hungaricum scholarship for scholarship holders.',
+      ]),
+      academics(['Your Matric and Intermediate/HSSC/FA/FSc certificates and mark sheets, attested by IBCC.']),
+      english(['IELTS, TOEFL or another test report accepted by the institution, if the programme asks for one.']),
+      photo('Recent passport-sized photographs for the visa and residence-permit applications.'),
+      D('police', 'Police Clearance Certificate', [
+        'A certificate of good conduct, apostilled or legalised as the Embassy currently asks.',
+      ], false),
+      D('consent', 'Parental Consent (Applicants Under 18)', [
+        'Signed consent from both parents or legal guardians for the application, the travel and the living arrangements in Hungary.',
+      ], false),
+      D('translations', 'Translations of Documents Not in English or Hungarian', [
+        'Every document not in English or Hungarian must be accompanied by a full translation with the translator\'s confirmation, date, name, signature and contact details.',
+      ], false),
+    ],
+    notes: [
+      'Pakistani students applying for the Stipendium Hungaricum scholarship apply through HEC, not directly to Hungary; HEC\'s nomination deadline is normally in January for the intake that starts the following September, so this is a listing to prepare well in advance.',
+      'Government and university charges are paid separately and directly: the national visa/residence-permit fee, and the university\'s own application and entrance-exam fees.',
+      'The university listed above is one affordable, eligible institution we have researched where Intermediate/HSSC/FA/FSc is accepted directly, with no foundation year - not every university in Hungary, which each set their own international tuition fees, entrance tests and entry grades independently. Tuition, the visa fee, the university\'s fees and the flight are all estimates for budgeting only, not a quotation or fare from any institution, government body or airline - your actual cost may be higher once your chosen school finalises your offer and you book your flight. These are paid directly by you to the institution, the Hungarian government and the airline; we never collect or hold this money. Our one-time processing fee is for preparing and submitting your file only.',
+    ],
+  },
+  {
+    country: 'China', code: 'CN', category: 'student', level: 'undergraduate', type: 'Student Visa (X1) – File Preparation', processing: 'Usually 4 working days, longer for express/rush service', validity: 'As issued', stay: 'Length of the course, renewed yearly as a residence permit', fee: 300000,
+    description: 'Preparation and review of a Chinese X1 student visa application for a bachelor\'s programme, including the JW201/JW202 admission paperwork, and (where applicable) the Chinese Government Scholarship nomination.',
+    // China's own universities ask only for "a high school diploma or above" for bachelor's admission (Shandong
+    // University's official application instructions, istudy.sdu.edu.cn) - no extra year of study or foundation
+    // course is required first, unlike Germany, Norway, Iceland, Japan or Malaysia. Pakistan's own HEC confirms
+    // the same bar for the Chinese Government Scholarship: "intermediate/A-level/FA-FSC (12 years) of education"
+    // (hec.gov.pk). A university-run "preparatory programme" exists but is optional, for students who want extra
+    // language or subject preparation before enrolling - it is not a mandatory gate the way Germany's
+    // Studienkolleg is. "fee" above is our own one-time processing fee, flat regardless of institution or
+    // whether a scholarship is won. Tuition and the government/mandatory charges below are estimates only - paid
+    // by the applicant directly to the institution/Chinese government/airline, never collected by us.
+    externalCosts: [
+      { label: 'Visa Application Service Fee (CVASC) - the Chinese visa fee itself is currently waived for Pakistani passport holders', amount: 13200 },
+      { label: 'University Application Fee & First-Year Medical Insurance (Shandong University)', amount: 47400 },
+      { label: 'Flight to China (estimate, one-way)', amount: 140000 },
+    ],
+    universities: [
+      { name: 'Shandong University', program: 'Bachelor of Economics in International Trade', tuition: 1027000,
+        scholarships: [{ name: 'Chinese Government Scholarship (CGS/CSC)', benefit: 'A full Chinese-government scholarship: a complete tuition fee waiver, free on-campus accommodation (or an accommodation subsidy), a monthly living stipend and comprehensive medical insurance, for the whole length of the degree.', eligibility: 'Awarded either through Pakistan\'s Higher Education Commission (HEC) bilateral nomination or by direct nomination from the university itself; competitive and merit-based, not automatic - check the current China Scholarship Council (CSC) or HEC call for the exact grades, documents and deadline before applying, and budget for the tuition shown here in case a scholarship is not won.' }] },
+    ],
+    requirements: [
+      passport('at least 6 months beyond the intended stay, with blank visa pages', ['Copies of every page bearing a visa or stamp.']),
+      admission('Letter of Acceptance and JW201/JW202 Form', [
+        'Admission letter from the Chinese university, together with the "Visa Application for Study in China" form (JW201 for a government-sponsored place, JW202 for a self-funded place).',
+      ]),
+      funds([
+        'Evidence of funds covering tuition (where not covered by a scholarship) and living costs for the first year.',
+        'Bank statements in your own name, or a sponsor\'s statements with a signed letter of support and proof of relationship.',
+      ]),
+      D('insurance', 'Medical Insurance', [
+        'Comprehensive medical insurance for international students in China, for the whole period of study - the first year\'s premium is included in Shandong University\'s published fees for self-funded students, or covered by the Chinese Government Scholarship for scholarship holders.',
+      ]),
+      academics(['Your Matric and Intermediate/HSSC/FA/FSc certificates and mark sheets, attested by IBCC, showing you hold a high-school diploma or above.']),
+      english(['IELTS, TOEFL or another test report accepted by the institution, for an English-medium programme.']),
+      photo('Recent passport-sized photographs with a white background, for the visa and residence-permit applications.'),
+      D('medical', 'Foreigner Physical Examination Form', [
+        'A medical examination on the form supplied by the university, completed at a hospital designated or accepted by the Chinese authorities, usually after arrival for the residence permit.',
+      ], false),
+      D('police', 'Police Clearance Certificate', [
+        'A certificate of good conduct, where the university or embassy asks for one.',
+      ], false),
+      D('consent', 'Parental Consent (Applicants Under 18)', [
+        'Signed consent from both parents or legal guardians for the application, the travel and the living arrangements in China.',
+      ], false),
+      D('translations', 'Translations of Documents Not in English or Chinese', [
+        'Every document not in English or Chinese must be accompanied by a full translation with the translator\'s confirmation, date, name, signature and contact details.',
+      ], false),
+    ],
+    notes: [
+      'The Chinese visa fee itself is currently waived for ordinary Pakistani passport holders (an exemption the Chinese Embassy in Pakistan has listed as running to 31 December 2026); only the visa centre\'s own service fee is charged. This exemption can change, so it is confirmed again when your file is opened.',
+      'Pakistani students applying for the Chinese Government Scholarship apply either through HEC\'s bilateral nomination or directly through the chosen university; deadlines are normally between January and April for the intake that starts the following September, so this is a listing to prepare well in advance.',
+      'The X1 visa lets you travel to China; you must then register for the actual residence permit for study purposes with the local Public Security Bureau, usually within 30 days of arrival.',
+      'The university listed above is one affordable, eligible institution we have researched where a high-school diploma (Intermediate/HSSC/FA/FSc) is accepted directly for its English-medium bachelor\'s programmes, with no foundation year required - not every university in China, which each set their own international tuition fees, entry grades and available programmes independently. Tuition, the visa and university fees, insurance and the flight are all estimates for budgeting only, not a quotation or fare from any institution, government body or airline - your actual cost may be higher once your chosen school finalises your offer and you book your flight. These are paid directly by you to the institution, the Chinese government and the airline; we never collect or hold this money. Our one-time processing fee is for preparing and submitting your file only.',
+    ],
+  },
+  {
+    country: 'Georgia', code: 'GE', category: 'student', level: 'undergraduate', type: 'Study Visa (D3) & Residence Permit – File Preparation', processing: 'Visa usually 10 working days; residence permit decision within 30 days of applying in Georgia', validity: '90 days (D3 visa), then a 1-year residence permit, renewed yearly', stay: 'Length of the course', fee: 300000,
+    description: 'Preparation and review of a Georgian long-term immigration (D3) study visa application, and guidance on the study residence permit applied for with Georgia\'s Public Service Hall after arrival.',
+    // Tbilisi State University's own eligibility rules (tsu.ge) accept "foreign citizens...who completed
+    // general secondary education abroad" on its own for its first (and most common) applicant group - no
+    // prior higher-education study is asked for, unlike the second group, which is for applicants who already
+    // hold some university credit. Pakistani Intermediate/HSSC/FA/FSc is general secondary education, so it
+    // clears this bar with no foundation year, unlike Germany, Norway, Iceland, Japan or Malaysia. English-medium
+    // programmes separately ask for an English-language certificate or exam, which is a language requirement,
+    // not an extra year of study. "fee" above is our own one-time processing fee, flat regardless of
+    // institution. Tuition and the government/mandatory charges below are estimates only - paid by the
+    // applicant directly to the institution/Georgian government/airline, never collected by us.
+    externalCosts: [
+      { label: 'D3 Study Visa & Study Residence Permit Fees (mandatory total)', amount: 43670 },
+      { label: 'Health Insurance (estimate, 1 year, required by law for all international students)', amount: 55000 },
+      { label: 'Flight to Georgia (estimate, one-way)', amount: 115000 },
+    ],
+    universities: [
+      { name: 'Tbilisi State University', program: 'Bachelor of Computer Science (English Programme)', tuition: 1105600, scholarships: [] },
+    ],
+    requirements: [
+      passport('at least the length of the intended stay', ['Copies of every page bearing a visa or stamp.']),
+      admission('Letter of Acceptance', [
+        'Letter of acceptance (or Rector\'s order/invitation letter) from the Georgian university, showing the programme, its duration and the annual tuition fee.',
+      ]),
+      funds([
+        'Evidence of funds covering tuition and living costs for the first year.',
+        'Bank statements in your own name, or a sponsor\'s statements with a signed letter of support and proof of relationship.',
+      ]),
+      D('insurance', 'Health Insurance', [
+        'Health insurance from a Georgian insurance company, which the university requires of every international student before registration.',
+      ]),
+      academics(['Your Matric and Intermediate/HSSC/FA/FSc certificates and mark sheets, attested by IBCC, showing you completed general secondary education.']),
+      english(['IELTS, TOEFL, an English-level exam set by the university, or a letter confirming your previous education was in English, for an English-medium programme.']),
+      photo('A biometric/passport-sized photograph for the visa application.'),
+      D('accommodation', 'Proof of Accommodation in Georgia', [
+        'A booking, rental agreement or university dormitory confirmation for your address in Georgia.',
+      ]),
+      D('police', 'Police Clearance Certificate', [
+        'A certificate of good conduct, where the university or embassy asks for one.',
+      ], false),
+      D('consent', 'Parental Consent (Applicants Under 18)', [
+        'Signed consent from both parents or legal guardians for the application, the travel and the living arrangements in Georgia.',
+      ], false),
+      D('translations', 'Translations of Documents Not in English or Georgian', [
+        'Every document not in English or Georgian must be accompanied by a full translation with the translator\'s confirmation, date, name, signature and contact details.',
+      ], false),
+    ],
+    notes: [
+      'The D3 visa lets you travel to Georgia; you must then apply for the actual study residence permit at the Public Service Hall (House of Justice), usually within 45 days of arrival.',
+      'Government and university charges are paid separately and directly: the D3 visa and residence-permit fees, and the university\'s own tuition.',
+      'The university listed above is one affordable, eligible institution we have researched where general secondary education (Intermediate/HSSC/FA/FSc) is accepted directly for its English-medium bachelor\'s programmes, with no foundation year required - not every university in Georgia, which each set their own international tuition fees, entry requirements and available programmes independently. Tuition, the visa and permit fees, insurance and the flight are all estimates for budgeting only, not a quotation or fare from any institution, government body or airline - your actual cost may be higher once your chosen school finalises your offer and you book your flight. These are paid directly by you to the institution, the Georgian government and the airline; we never collect or hold this money. Our one-time processing fee is for preparing and submitting your file only.',
+    ],
+  },
 ];
 
 const VISA_CATALOGUE = [...HAND_CATALOGUE, ...GENERATED_CATALOGUE, ...STUDENT_CATALOGUE];
 
 // Flag emoji for every code in the catalogue: the hand-picked ones above, plus one computed from the
 // ISO code (regional indicator symbols) for every generated entry. 'EU' has no ISO flag, so it stays hardcoded.
-// DE and PT are Schengen countries covered by the generic Schengen visa product, so they're skipped by
+// DE, PT and HU are Schengen countries covered by the generic Schengen visa product, so they're skipped by
 // GENERATED_CATALOGUE below and need their flag added by hand here for the student-visa listings that use them.
-const HAND_FLAGS = { AE: '🇦🇪', SA: '🇸🇦', QA: '🇶🇦', AZ: '🇦🇿', TR: '🇹🇷', MY: '🇲🇾', TH: '🇹🇭', GB: '🇬🇧', EU: '🇪🇺', CA: '🇨🇦', US: '🇺🇸', DE: '🇩🇪', PT: '🇵🇹' };
+const HAND_FLAGS = { AE: '🇦🇪', SA: '🇸🇦', QA: '🇶🇦', AZ: '🇦🇿', TR: '🇹🇷', MY: '🇲🇾', TH: '🇹🇭', GB: '🇬🇧', EU: '🇪🇺', CA: '🇨🇦', US: '🇺🇸', DE: '🇩🇪', PT: '🇵🇹', HU: '🇭🇺' };
 const flagEmoji = (code) => [...code.toUpperCase()].map((c) => String.fromCodePoint(127397 + c.charCodeAt(0))).join('');
 const FLAGS = { ...HAND_FLAGS };
 GENERATED_CATALOGUE.forEach((v) => { FLAGS[v.code] = FLAGS[v.code] || flagEmoji(v.code); });
