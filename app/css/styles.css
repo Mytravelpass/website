@@ -3173,3 +3173,42 @@ html:has(.subnav a.active[data-sub="/bus"]) { --tone: #DFF2E1; --tone-page: #E8F
 .service[href="#/ferry"], .hl[href="#/ferry"] { --t: #DDE6F5; --ti: #24468C; }
 .service[href="#/rail"], .hl[href="#/rail"] { --t: #E3E8EE; --ti: #46576B; }
 .service[href="#/bus"], .hl[href="#/bus"] { --t: #DFF2E1; --ti: #2B7A3A; }
+
+/* ===== APPLE-STYLE HOME (Dec 2026): full-width panels, one idea each, picture-led; add new styles after this ===== */
+.hero.hero-home h1 { font-size: 80px !important; line-height: 1.04 !important; letter-spacing: -.03em !important; max-width: 12ch; }
+.hero.hero-home p { font-size: 21px !important; line-height: 1.4 !important; max-width: 520px !important; }
+@media (max-width: 1100px) { .hero.hero-home h1 { font-size: 56px !important; } }
+@media (max-width: 640px) { .hero.hero-home h1 { font-size: 40px !important; } .hero.hero-home p { font-size: 18px !important; } }
+
+.ap-band, .ap-more, .ap-why { --bt: #FFFFFF; background: var(--bt); text-align: center; padding: 104px 0; margin: 0; }
+.ap-in { width: 100%; max-width: 1088px; margin: 0 auto; padding: 0 24px; box-sizing: border-box; }
+.ap-band.ap-tour { --bt: #FFFFFF; }
+.ap-hotel { --bt: #FFFAEB; } .ap-visa { --bt: #F1FAF6; } .ap-ins { --bt: #F1F9FC; } .ap-trf { --bt: #FFFFFF; } .ap-imm { --bt: #FFFFFF; } .ap-tour { --bt: #FFFFFF; }
+.ap-copy h2, .ap-more h2, .ap-why h2 { margin: 0 auto; max-width: 22ch; font-size: 56px; line-height: 1.06; font-weight: 700; letter-spacing: -.03em; color: var(--navy); text-align: center; }
+.ap-copy p { margin: 18px auto 0; max-width: 520px; font-size: 21px; line-height: 1.4; color: var(--ink-2); }
+.ap-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; }
+.pill { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 26px; font-size: 17px; font-weight: 600; line-height: 1; text-decoration: none; border: 1px solid transparent; box-sizing: border-box; white-space: nowrap; }
+.pill-main { background: var(--accent); color: #FFFFFF; } .pill-main:hover { background: #BC3017; }
+.pill-alt { background: transparent; color: var(--navy); border-color: rgba(11, 37, 69, .35); } .pill-alt:hover { background: rgba(11, 37, 69, .06); }
+.ap-band .ap-img { display: block; margin: 56px 0 0; width: 100%; aspect-ratio: 21 / 9; overflow: hidden; background: #E8ECF1; }
+.ap-band .ap-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ap-band .pv-grid { margin-top: 56px; text-align: left; }
+.ap-more { padding: 72px 0; background: #FFFFFF; }
+.ap-more h2 { font-size: 32px; max-width: none; }
+.ap-more p { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 32px; margin: 24px auto 0; max-width: 720px; }
+.ap-more a { font-size: 19px; font-weight: 500; color: var(--navy); text-decoration: none; } .ap-more a:hover { color: var(--accent); }
+.ap-why { background: #F5F7FA; }
+.ap-why .why-grid { margin-top: 56px; gap: 48px 40px; text-align: left; }
+.ap-why .why-grid > div:not(#_):not(#_) { padding: 0; background: none !important; box-shadow: none !important; }
+.ap-why .why-grid h4 { font-size: 21px; margin-bottom: 10px; color: var(--navy); }
+.ap-why .why-grid p { font-size: 17px; line-height: 1.5; }
+@media (max-width: 1000px) { .ap-band, .ap-why { padding: 80px 0; } .ap-copy h2, .ap-why h2 { font-size: 44px; } }
+@media (max-width: 640px) {
+  .ap-band, .ap-why { padding: 56px 0; } .ap-more { padding: 48px 0; } .ap-in { padding: 0 16px; }
+  .ap-copy h2, .ap-why h2 { font-size: 32px; } .ap-copy p { font-size: 18px; } .ap-more h2 { font-size: 26px; } .ap-more a { font-size: 17px; }
+  .ap-band .ap-img { margin-top: 36px; aspect-ratio: 4 / 3; } .ap-band .pv-grid, .ap-why .why-grid { margin-top: 36px; }
+  .ap-cta { flex-direction: column; align-items: stretch; } .ap-why .why-grid { gap: 28px; }
+}
+.ap-pay { padding: 72px 0 88px; }
+.ap-pay .pay-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px; }
+.ap-note { margin: 18px 0 0; font-size: 15px; color: var(--ink-2); }

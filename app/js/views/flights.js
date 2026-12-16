@@ -21,6 +21,9 @@ function defaultSearch() {
 }
 
 // ---------------- Home / search ----------------
+// Full-width home panel: one headline, one line, buttons, one picture
+const band = (cls, key, h, sub, href, cta, alt, code, name) => `<section class="ap-band ${cls}" aria-labelledby="ap-${key}"><div class="ap-in"><div class="ap-copy"><h2 id="ap-${key}">${h.replace(". ", ".<br>")}</h2><p>${sub}</p><div class="ap-cta"><a class="pill pill-main" href="${href}">${cta}</a>${alt ? `<a class="pill pill-alt" href="${alt[1]}">${alt[0]}</a>` : ''}</div></div>${countryPicture(code, name, { cls: 'ap-img' })}</div></section>`;
+
 export async function home(view, _p, q) {
   const s = { ...defaultSearch(), ...(savedSearch() || {}) };
   const want = q?.get?.('trip');
@@ -46,7 +49,7 @@ export async function home(view, _p, q) {
     <div class="hero-inner">
       <span class="overline">Flight Reservation Service</span>
       <h1>Your whole trip, in one place</h1>
-      <p>Flights, hotels, your own tour, visas, travel insurance, excursions, transfers and eSIMs, with the full price shown before you book.</p>
+      <p>Flights, hotels, tours, visas and more, with the full price shown before you book.</p>
     </div>
   </section>
   <div class="page page-overlap">
@@ -87,85 +90,31 @@ export async function home(view, _p, q) {
       </button>`).join('')}</div>
     </section>` : ''}
 
-    <section class="section services" aria-label="Everything for your trip">
-      <div class="services-grid">
-        <a class="service" href="#/hotels"><span class="fi">${icon('hotel')}</span><strong>Hotels</strong><small>Every room and its cancellation terms</small></a>
-        <a class="service" href="#/packages"><span class="fi">${icon('sparkle')}</span><strong>Make Your Tour</strong><small>Flights, hotels and excursions, step by step</small></a>
-        <a class="service" href="#/visa"><span class="fi">${icon('passport')}</span><strong>Visa</strong><small>Document checklists and online applications</small></a>
-        <a class="service" href="#/insurance"><span class="fi">${icon('shield')}</span><strong>Travel Insurance</strong><small>Medical, repatriation and disruption cover</small></a>
-      </div>
-    </section>
-
-    <section class="section band band-visa" id="home-dest" aria-labelledby="dest-head" hidden>
-      <div class="section-head"><h2 id="dest-head">Popular Visas. <span class="h2-more">Documents, fees and timings.</span></h2><a class="link small" href="#/visa">See all</a></div>
-      <div class="pv-grid" id="pv-grid"></div>
-    </section>
-
-    <section class="section services" aria-labelledby="tickets-head">
-      <div class="section-head"><h2 id="tickets-head">More for Your Trip. <span class="h2-more">Add what you need.</span></h2></div>
-      <div class="services-grid">
-        <a class="service" href="#/visa?tab=immigration"><span class="fi">${icon('globe')}</span><strong>Immigration</strong><small>Live, work or settle abroad</small></a>
-        <a class="service" href="#/airport-transfers"><span class="fi">${icon('plane')}</span><strong>Airport Transfers</strong><small>Private car between airport and hotel</small></a>
-        <a class="service" href="#/car-rental"><span class="fi">${icon('car')}</span><strong>Car Rental</strong><small>With a driver or self-drive, per day</small></a>
-        <a class="service" href="#/excursions"><span class="fi">${icon('compass')}</span><strong>Excursions</strong><small>Day trips, guided walks and activities</small></a>
-        <a class="service" href="#/attractions"><span class="fi">${icon('star')}</span><strong>Attractions</strong><small>Landmarks, museums and theme parks</small></a>
-        <a class="service" href="#/events"><span class="fi">${icon('ticket')}</span><strong>Events</strong><small>Matches, concerts and festivals</small></a>
-        <a class="service" href="#/esim"><span class="fi">${icon('sim')}</span><strong>Travel eSIM</strong><small>Mobile data before you land</small></a>
-        <a class="service" href="#/cruises"><span class="fi">${icon('cruise')}</span><strong>Cruises</strong><small>Multi-night cruises, cabin of your choice</small></a>
-        <a class="service" href="#/ferry"><span class="fi">${icon('ship')}</span><strong>Ferry</strong><small>Island and coastal crossings</small></a>
-        <a class="service" href="#/rail"><span class="fi">${icon('train')}</span><strong>Rail</strong><small>Intercity and high-speed trains</small></a>
-        <a class="service" href="#/bus"><span class="fi">${icon('bus')}</span><strong>Bus Tickets</strong><small>Intercity and cross-border coaches</small></a>
-        <a class="service" href="#/news"><span class="fi">${icon('news')}</span><strong>Travel News</strong><small>Advisories, airlines and visa updates</small></a>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="hl-head">
-      <div class="section-head"><h2 id="hl-head">More Than Flights. <span class="h2-more">Highlights of our other services.</span></h2></div>
-      <div class="hl-grid">
-        <a class="hl" href="#/hotels"><span class="hl-ic">${icon('hotel')}</span><strong>Hotels</strong>
-          <p>Every room with its cancellation terms and the full price for your stay.</p>
-          <ul><li>Room types and meal plans side by side</li><li>Free-cancellation dates shown before you choose</li></ul>
-          <span class="hl-go">Search Hotels</span></a>
-        <a class="hl" href="#/packages"><span class="hl-ic">${icon('sparkle')}</span><strong>Make Your Tour</strong>
-          <p>Build your own trip step by step and see one full price before you book.</p>
-          <ul><li>Flights, hotels, excursions and a private guide</li><li>A day-by-day itinerary, with prices locked once paid</li></ul>
-          <span class="hl-go">Start a Tour</span></a>
-        <a class="hl" href="#/visa"><span class="hl-ic">${icon('passport')}</span><strong>Visa</strong>
-          <p>A clear document checklist for each country, with fees and processing times.</p>
-          <ul><li>Exactly what each document must show</li><li>Apply online and upload your documents</li></ul>
-          <span class="hl-go">See Visas</span></a>
-        <a class="hl" href="#/visa?tab=immigration"><span class="hl-ic">${icon('globe')}</span><strong>Immigration</strong>
-          <p>Routes to live, work or settle abroad, set out country by country.</p>
-          <ul><li>Skilled, investment, business, family and work routes</li><li>Investment levels, timelines and the path to citizenship</li></ul>
-          <span class="hl-go">See Programmes</span></a>
-        <a class="hl" href="#/insurance"><span class="hl-ic">${icon('shield')}</span><strong>Travel Insurance</strong>
-          <p>Cover for emergency medical costs, repatriation and travel disruption.</p>
-          <ul><li>Plans that meet Schengen visa requirements</li><li>A policy certificate to present to the embassy</li></ul>
-          <span class="hl-go">View Plans</span></a>
-        <a class="hl" href="#/getting-around"><span class="hl-ic">${icon('car')}</span><strong>Transfers</strong>
-          <p>A private car between the airport and your hotel, priced per vehicle.</p>
-          <ul><li>Meet-and-greet at arrivals</li><li>Car rental with a driver or self-drive, per day</li></ul>
-          <span class="hl-go">Find a Transfer</span></a>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="why-head">
-      <div class="section-head"><h2 id="why-head">Why My Travel Pass. <span class="h2-more">What you can count on.</span></h2></div>
-      <div class="why-grid">
-        <div><span class="fi">${icon('clock')}</span><h4>Prices Locked In</h4><p>Once paid, everything is booked at the prices shown straight away, so they cannot rise afterwards.</p></div>
-        <div><span class="fi">${icon('card')}</span><h4>Full Price Up Front</h4><p>Every total includes taxes and charges and is shown before you book. Nothing is added at payment.</p></div>
-        <div><span class="fi">${icon('globe')}</span><h4>One Place for the Whole Trip</h4><p>Flights, hotels, tours, visas, insurance, transfers, excursions, cruises, rail, buses and eSIMs, all arranged here.</p></div>
-        <div><span class="fi">${icon('passport')}</span><h4>Visas Prepared Properly</h4><p>A checklist for each country says exactly what every document must show, so your file is complete before it goes in.</p></div>
-        <div><span class="fi">${icon('sparkle')}</span><h4>Tours Made Your Way</h4><p>No fixed packages. You choose every flight, hotel and excursion, and get a day-by-day itinerary.</p></div>
-        <div><span class="fi">${icon('doc')}</span><h4>Every Rule Shown First</h4><p>Baggage, change, refund and cancellation terms appear with every fare and room before you choose.</p></div>
-      </div>
-    </section>
-
-    <section class="section pay-mc" aria-labelledby="pay-mc-title">
-      <div class="section-head"><h2 id="pay-mc-title">Ways to Pay. <span class="h2-more">Any card, or bank transfer.</span></h2>${state.config?.enquiryMode ? '<span class="pill-soon">Opening with online booking</span>' : ''}</div>
-      <div class="pay-ways"><span>Visa</span><span>Mastercard</span><span>Debit cards</span><span>Credit cards</span><span>Bank transfer</span></div>
-    </section>
-  </div>`;
+  </div>
+  ${band('ap-hotel', 'hotels', 'Hotels. Every room, every rule.', 'See each room with its cancellation terms and the full price for your stay.', '#/hotels', 'Search Hotels', null, 'MV', 'Maldives')}
+  ${band('ap-tour', 'tour', 'Make Your Tour. Your plan, one price.', 'Choose every flight, hotel and excursion. Get a day-by-day itinerary.', '#/packages', 'Start a Tour', null, 'JP', 'Japan')}
+  <section class="ap-band ap-visa" id="home-dest" aria-labelledby="dest-head" hidden>
+    <div class="ap-in"><div class="ap-copy"><h2 id="dest-head">Going somewhere?<br>Start with the visa.</h2><p>Documents, fees and timings for the countries people ask about most.</p>
+      <div class="ap-cta"><a class="pill pill-main" href="#/visa">See All Visas</a><a class="pill pill-alt" href="#/visa?tab=student">Student Visas</a></div></div>
+      <div class="pv-grid" id="pv-grid"></div></div>
+  </section>
+  ${band('ap-imm', 'imm', 'Immigration. Live, work or settle abroad.', 'Routes set out country by country, with investment levels and timelines.', '#/visa?tab=immigration', 'See Programmes', null, 'AU', 'Australia')}
+  ${band('ap-ins', 'ins', 'Travel Insurance. Cover that meets the rules.', 'Medical, repatriation and disruption cover, with a certificate for the embassy.', '#/insurance', 'View Plans', null, 'CH', 'Switzerland')}
+  ${band('ap-trf', 'trf', 'Transfers. A car waiting at arrivals.', 'Private airport transfers and car rental, priced per vehicle.', '#/getting-around', 'Find a Transfer', ['Car Rental', '#/car-rental'], 'AE', 'United Arab Emirates')}
+  <nav class="ap-more" aria-label="More to book"><div class="ap-in"><h2>More to book.</h2>
+    <p><a href="#/excursions">Excursions</a><a href="#/attractions">Attractions</a><a href="#/events">Events</a><a href="#/esim">eSIM</a><a href="#/cruises">Cruises</a><a href="#/ferry">Ferry</a><a href="#/rail">Rail</a><a href="#/bus">Buses</a><a href="#/news">Travel News</a></p></div></nav>
+  <section class="ap-why" aria-labelledby="why-head"><div class="ap-in"><h2 id="why-head">Why My Travel Pass.</h2>
+    <div class="why-grid">
+      <div><h4>Prices Locked In</h4><p>Once paid, everything is booked at the prices shown straight away, so they cannot rise afterwards.</p></div>
+      <div><h4>Full Price Up Front</h4><p>Every total includes taxes and charges and is shown before you book. Nothing is added at payment.</p></div>
+      <div><h4>One Place for the Whole Trip</h4><p>Flights, hotels, tours, visas, insurance, transfers and more, all arranged here.</p></div>
+      <div><h4>Visas Prepared Properly</h4><p>A checklist for each country says exactly what every document must show.</p></div>
+      <div><h4>Tours Made Your Way</h4><p>No fixed packages. You choose every flight, hotel and excursion.</p></div>
+      <div><h4>Every Rule Shown First</h4><p>Baggage, change, refund and cancellation terms appear before you choose.</p></div>
+    </div></div></section>
+    <section class="ap-more ap-pay" aria-labelledby="pay-mc-title"><div class="ap-in"><h2 id="pay-mc-title">Ways to pay.</h2>
+      <div class="pay-ways">${[ 'Visa', 'Mastercard', 'Debit cards', 'Credit cards', 'Bank transfer' ].map((m) => `<span>${m}</span>`).join('')}</div>
+      ${state.config?.enquiryMode ? '<p class="ap-note">Card payments open with online booking.</p>' : ''}</div></section>`;
 
   // Popular visas: one photo card per country, with the lowest fee for that country
   api('/api/visa/products').then(({ products }) => {
