@@ -1,7 +1,7 @@
 // In-browser stand-in for the Travel Pass server, used only by the online demo.
 // It answers the same API calls with sample data and keeps it in this browser.
 import { AIRPORTS, CARRIERS, VISAS, INTEGRATIONS, VISA_GENERAL_NOTES, COORDS } from './demo-data.js';
-import { pkVisaNeeded, pkConveyance, pkCompose, pkVaccines, pkLayoverOk, pkPayPlan, payByOf, HOTEL_CITIES, mockHotelsFor, insDays, insAge, insPremium, insQuote, SAMPLE_PLANS, pkAddDays, pkSplitNights, pkRooms, pkBuild, pkSort, pkInsuranceFits, PK_SCOPES, TOUR_TIERS, TOUR_THEMES, TOUR_DESTINATIONS, TICKET_GROUPS, TRANSPORT_CATEGORIES, TRANSPORT_PRODUCTS, ticketQuote, JOB_POSTINGS, PARTNER_CATEGORIES, NEWS } from './demo-services.js';
+import { pkVisaNeeded, pkConveyance, pkCompose, pkVaccines, pkLayoverOk, pkPayPlan, payByOf, HOTEL_CITIES, mockHotelsFor, insDays, insAge, insPremium, insQuote, SAMPLE_PLANS, pkAddDays, pkSplitNights, pkRooms, pkBuild, pkSort, pkInsuranceFits, PK_SCOPES, TOUR_TIERS, TOUR_THEMES, TOUR_DESTINATIONS, TICKET_GROUPS, TRANSPORT_CATEGORIES, TRANSPORT_PRODUCTS, ticketQuote, JOB_POSTINGS, PARTNER_CATEGORIES, IMMIGRATION_TYPES, IMMIGRATION_PROGRAMS, NEWS } from './demo-services.js';
 
 const KEY = 'tp_demo_db_v2';
 // Contact and company details shown in the footer. The public website build (npm run site) fills these from demo/site.json.
@@ -320,6 +320,7 @@ on('GET', '/api/bookings/:ref', (c) => {
 });
 
 on('GET', '/api/visa/products', () => ({ products: db.products.filter((p) => p.active).sort((a, b) => a.sort - b.sort) }));
+on('GET', '/api/visa/immigration', () => ({ types: IMMIGRATION_TYPES, programs: IMMIGRATION_PROGRAMS }));
 on('GET', '/api/visa/products/:id', (c) => ({ product: db.products.find((p) => p.id === Number(c.params.id) && p.active) || fail(404, 'The requested visa was not found.'), generalNotes: VISA_GENERAL_NOTES }));
 on('POST', '/api/visa/applications', (c) => {
   const u = me(c); const p = product(c.body.productId) || fail(404, 'This visa service is currently unavailable.');
