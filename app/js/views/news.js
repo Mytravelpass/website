@@ -156,8 +156,16 @@ async function drawQuakes(el) {
 // which needs no API key or sign-up at all. It returns an array of recent entries, newest first; several
 // fields (explanation, credit, copyright) come back as small HTML snippets rather than plain text.
 // Replace each tag with a space (not '') so adjacent inline elements, e.g. a link followed straight by
-// text, don't end up glued together with no space between them.
-const stripHtml = (s) => (s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+// text, don't end up glued together with no space between them - then remove the stray space that
+// introduces wherever a tag sat directly before punctuation (e.g. "Spain , one" -> "Spain, one",
+// "winter ." -> "winter.", "Hemisphere 's" -> "Hemisphere's").
+const stripHtml = (s) => (s || '')
+  .replace(/<[^>]*>/g, ' ')
+  .replace(/\s+([.,;:!?)'’])/g, '$1')
+  .replace(/(['’])\s+(s|t|re|ll|ve|d|m)\b/gi, '$1$2')
+  .replace(/(\()\s+/g, '$1')
+  .replace(/\s+/g, ' ')
+  .trim();
 async function loadApod(el) {
   el.innerHTML = loading('Loading today’s picture…');
   const ctrl = new AbortController();
