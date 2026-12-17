@@ -49,8 +49,10 @@ test('A vendor uploads an invoice, sees only their own, and the accountant revie
   assert.throws(() => call('GET', '/api/admin/vendor-invoices', { user: visaOnly }), /does not have access/);
   // review rules
   assert.throws(() => call('POST', '/api/admin/vendor-invoices/:id/status', { user: acct, params: { id }, body: { status: 'rejected' } }), /why/);
+  assert.throws(() => call('POST', '/api/admin/vendor-invoices/:id/status', { user: acct, params: { id }, body: { status: 'paid' } }), /Approve the invoice/);
   call('POST', '/api/admin/vendor-invoices/:id/status', { user: acct, params: { id }, body: { status: 'approved' } });
   call('POST', '/api/admin/vendor-invoices/:id/status', { user: acct, params: { id }, body: { status: 'paid' } });
+  assert.strictEqual(db.one("SELECT amount FROM account_payments WHERE kind = 'supplier_head' AND note = 'Invoice INV-1'").amount, 15000.5, 'paying an invoice records the payment');
   assert.throws(() => call('POST', '/api/admin/vendor-invoices/:id/status', { user: acct, params: { id }, body: { status: 'approved' } }), /already marked paid/);
   assert.strictEqual(call('GET', '/api/vendor/invoices', { user: v1 }).invoices[0].status, 'paid');
   // a vendor cannot open another vendor's file

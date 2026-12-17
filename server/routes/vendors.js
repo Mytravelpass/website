@@ -59,9 +59,14 @@ module.exports = (r) => {
     if (!STATUSES.includes(status) || status === 'submitted') fail(400, 'Choose approved, rejected or paid');
     const x = one('SELECT * FROM vendor_invoices WHERE id = ?', Number(ctx.params.id)) || fail(404, 'Not found');
     if (x.status === 'paid') fail(409, 'This invoice is already marked paid.');
+    if (status === 'paid' && x.status !== 'approved') fail(409, 'Approve the invoice before marking it paid.');
     const reviewNote = str(ctx.body.reviewNote, 'Note', { required: false, max: 300 });
     if (status === 'rejected' && !reviewNote) fail(400, 'Tell the vendor why the invoice was rejected');
     run(`UPDATE vendor_invoices SET status = ?, review_note = ?, reviewed_by = ?, reviewed_at = datetime('now') WHERE id = ?`, status, reviewNote || null, ctx.user.id, x.id);
+    if (status === 'paid') { // the payment goes into the vendor's account, so the balance owed to them comes down
+      const v = one('SELECT name FROM users WHERE id = ?', x.vendor_user_id);
+      if (x.currency === 'PKR') run(`INSERT INTO account_payments(kind, ref, amount, note, by_user) VALUES('supplier_head', ?, ?, ?, ?)`, `${v.name} (${vendorId(x.vendor_user_id)})`, x.amount, `Invoice ${x.invoice_no}`, ctx.user.id);
+    }
     return { ok: true };
   });
 };

@@ -189,7 +189,11 @@ module.exports = (r) => {
       total: Number(x.total_amount) || 0, cost: x.base_amount == null ? null : Number(x.base_amount) || 0,
     })));
     const payments = all('SELECT id, kind, ref, amount, note, paid_at FROM account_payments ORDER BY id DESC');
-    return { sales, payments, tax: taxSetting(), currency: 'PKR' };
+    // Approved and paid vendor invoices are payables too: they join the vendor's own account.
+    const { vendorId } = require('./vendors');
+    const bills = all(`SELECT i.id, i.invoice_no, i.amount, i.currency, i.status, i.created_at, i.vendor_user_id, u.name FROM vendor_invoices i JOIN users u ON u.id = i.vendor_user_id WHERE i.status IN ('approved','paid')`)
+      .map((x) => ({ ref: `${x.invoice_no}`, head: `${x.name} (${vendorId(x.vendor_user_id)})`, amount: x.amount, currency: x.currency, date: String(x.created_at).slice(0, 10), status: x.status }));
+    return { sales, payments, tax: taxSetting(), bills, currency: 'PKR' };
   });
   // Move a sale to another supplier's account (e.g. a ticket bought from a consolidator). An empty name goes back to the booking's own supplier.
   r.put('/api/admin/accounts/supplier', (ctx) => {

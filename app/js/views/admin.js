@@ -4,7 +4,7 @@ import { api, state, openFile, downloadFile } from '../api.js';
 import { routeText, $, $$, esc, money, date, time, dateTime, toast, busy, loading, empty, badge, payBadge, formData, prepareUpload, confirmSheet, sheet, STATUS, statusLabel, stars } from '../ui.js';
 import { go } from '../nav.js';
 import { statusPill } from './vendor.js';
-import { summary, monthsOf, csv } from '../accounts-calc.js';
+import { summary, monthsOf, csv, statementCsv } from '../accounts-calc.js';
 
 const isStaff = () => ['staff', 'admin'].includes(state.user?.role);
 const isAdmin = () => state.user?.role === 'admin';
@@ -331,10 +331,10 @@ async function accounts(view, q) {
           <button class="btn btn-ghost btn-sm">Save tax setting</button></form>` : ''}</div>
     </div>
     <div class="card mt"><h4>Owed to suppliers · ${pkr(s.owedTotal)}</h4>
-        <p class="muted small">Each paid ticket or hotel adds its cost to the supplier it was bought from. What you pay comes off that supplier's balance.</p>
-        <div class="table-wrap"><table class="table"><thead><tr><th>Supplier</th><th>Tickets</th><th>Cost</th><th>Paid</th><th>Balance</th><th></th></tr></thead><tbody>
+        <p class="muted small">Each paid ticket or hotel adds its cost to the supplier it was bought from. Each approved vendor invoice adds to that vendor. What you pay comes off the balance. Open a Statement to see every entry.</p>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Supplier</th><th>Items</th><th>Cost</th><th>Paid</th><th>Balance</th><th></th></tr></thead><tbody>
         ${s.ledger.map((h) => `<tr><td><strong>${esc(h.supplier)}</strong></td><td>${h.tickets}</td><td>${pkr(h.cost)}</td><td>${pkr(h.paid)}</td><td><strong>${h.balance < 0 ? `${pkr(-h.balance)} advance` : pkr(h.balance)}</strong></td>
-          <td><div class="row gap wrap"><button class="btn btn-ghost btn-sm" data-pay="${esc(h.supplier)}" data-amt="${Math.max(0, h.balance)}">Record payment</button><button class="btn btn-ghost btn-sm" data-det="${esc(h.supplier)}">Tickets</button></div></td></tr>`).join('')}
+          <td><div class="row gap wrap"><button class="btn btn-ghost btn-sm" data-pay="${esc(h.supplier)}" data-amt="${Math.max(0, h.balance)}">Pay</button><button class="btn btn-ghost btn-sm" data-det="${esc(h.supplier)}">Statement</button></div></td></tr>`).join('')}
         </tbody></table>${s.ledger.length ? '' : empty('Nothing owed', 'Paid tickets and hotels appear here under their supplier.')}</div></div>
     <div class="card mt"><h4>Payments you have recorded</h4>
       <div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>For</th><th>Reference</th><th>Amount</th><th></th></tr></thead><tbody>
@@ -363,15 +363,23 @@ async function accounts(view, q) {
   });
   $$('[data-pay]', view).forEach((b) => b.addEventListener('click', () => {
     const sh = sheet(`<h3>Payment to ${esc(b.dataset.pay)}</h3><form class="acct-pay"><label class="field"><small>Amount paid (PKR)</small><input type="number" name="amount" min="1" step="1" value="${b.dataset.amt || ''}" required autofocus></label>
-      <label class="field"><small>Note (optional)</small><input name="note" maxlength="200" placeholder="e.g. bank transfer 17 Dec"></label><button class="btn btn-primary block">Record payment</button></form>`);
+      <label class="field"><small>Date paid</small><input type="date" name="paidAt" value="${new Date().toISOString().slice(0, 10)}" required></label>
+      <label class="field"><small>Note (optional)</small><input name="note" maxlength="200" placeholder="e.g. bank transfer, cheque number"></label><button class="btn btn-primary block">Save payment</button></form>`);
     $('form', sh.el).addEventListener('submit', async (e) => {
       e.preventDefault(); const f = formData(e.target);
-      try { await api('/api/admin/accounts/payments', { method: 'POST', body: { kind: 'supplier_head', ref: b.dataset.pay, amount: Number(f.amount), note: f.note } }); sh.close(); toast('Payment recorded'); reload(); } catch (err) { toast(err.message); }
+      try { await api('/api/admin/accounts/payments', { method: 'POST', body: { kind: 'supplier_head', ref: b.dataset.pay, amount: Number(f.amount), note: f.note, paidAt: f.paidAt } }); sh.close(); toast('Payment saved'); reload(); } catch (err) { toast(err.message); }
     });
   }));
   $$('[data-det]', view).forEach((b) => b.addEventListener('click', () => {
     const h = s.ledger.find((x) => x.supplier === b.dataset.det);
-    sheet(`<h3>${esc(h.supplier)}: tickets and hotels</h3><div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Ref</th><th>Cost</th></tr></thead><tbody>${h.sales.map((x) => `<tr><td><small>${esc(date(x.date))}</small></td><td>${esc(x.ref)}</td><td>${pkr(x.cost)}</td></tr>`).join('')}</tbody></table></div>`);
+    const n = (v) => Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    const d = (v) => new Date(v + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const sh = sheet(`<div class="statement"><h3>${esc(h.supplier)}</h3><p class="muted small">Statement in PKR · ${h.balance < 0 ? `paid in advance <strong>${n(-h.balance)}</strong>` : `we owe <strong>${n(h.balance)}</strong>`}</p>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Entry</th><th>Cost</th><th>Paid</th><th>Balance</th></tr></thead><tbody>
+      ${h.entries.map((e) => `<tr><td>${e.date ? esc(d(e.date)) : ''}</td><td>${esc(e.what)}${e.ref ? ` ${esc(e.ref)}` : ''}${e.note ? `<br><small class="muted">${esc(e.note)}</small>` : ''}</td><td>${e.debit ? n(e.debit) : ''}</td><td>${e.credit ? n(e.credit) : ''}</td><td><strong>${n(e.balance)}</strong></td></tr>`).join('')}</tbody></table></div>
+      <div class="row gap wrap no-print"><button class="btn btn-ghost btn-sm" data-dl>Download CSV</button><button class="btn btn-ghost btn-sm" data-print>Print</button></div></div>`);
+    $('[data-dl]', sh.el).onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([statementCsv(h)], { type: 'text/csv' })); a.download = `statement-${h.supplier.replace(/[^\w]+/g, '-')}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+    $('[data-print]', sh.el).onclick = () => window.print();
   }));
   $$('[data-sup]', view).forEach((inp) => inp.addEventListener('change', async () => {
     try { await api('/api/admin/accounts/supplier', { method: 'PUT', body: { ref: inp.dataset.sup, supplier: inp.value } }); toast('Supplier updated'); reload(); } catch (err) { toast(err.message); }

@@ -31,7 +31,7 @@ export function taxDueDate(month) {
   return d.toISOString().slice(0, 10);
 }
 
-export function summary({ sales, payments, tax }, month) {
+export function summary({ sales, payments, tax, bills }, month) {
   const all = sales.filter(counted);
   const inMonth = all.filter((s) => monthOf(s.date) === month);
   let revenue = 0, cost = 0, taxDue = 0, noCost = 0;
@@ -47,15 +47,25 @@ export function summary({ sales, payments, tax }, month) {
   const taxPaid = payments.filter((p) => p.kind === 'tax' && p.ref === month).reduce((a, p) => a + p.amount, 0);
   const paidFor = (ref) => payments.filter((p) => p.kind === 'supplier' && p.ref === ref).reduce((a, p) => a + p.amount, 0);
   // Supplier accounts ("heads"): each paid ticket or hotel adds its cost to the supplier it was bought from (Mystifly, Jas Travel...),
-  // from any month. Payments recorded against one booking, or against the supplier as a whole, come off the balance.
+  // and each approved vendor invoice adds its amount to that vendor's account, from any month. Payments recorded against one booking,
+  // or against the account as a whole, come off the balance. Every account keeps a dated statement with a running balance.
   const heads = new Map();
-  const head = (name) => { if (!heads.has(name)) heads.set(name, { supplier: name, tickets: 0, cost: 0, paid: 0, sales: [] }); return heads.get(name); };
-  for (const s of all.filter((x) => x.cost != null && x.cost > 0)) {
-    const h = head(s.supplier || 'Unassigned'); h.tickets += 1; h.cost += s.cost; h.paid += paidFor(s.ref); h.sales.push(s);
+  const head = (name) => { if (!heads.has(name)) heads.set(name, { supplier: name, tickets: 0, cost: 0, paid: 0, sales: [], entries: [] }); return heads.get(name); };
+  for (const x of all.filter((v) => v.cost != null && v.cost > 0)) {
+    const h = head(x.supplier || 'Unassigned'); h.tickets += 1; h.cost += x.cost; h.sales.push(x);
+    h.entries.push({ date: x.date, ref: x.ref, what: x.type === 'Hotel' ? 'Hotel' : x.type === 'Tour' ? 'Tour' : 'Ticket', debit: x.cost, credit: 0 });
+    for (const p of payments.filter((q) => q.kind === 'supplier' && q.ref === x.ref)) { h.paid += p.amount; h.entries.push({ date: p.paid_at || x.date, ref: x.ref, what: 'Payment', note: p.note || '', debit: 0, credit: p.amount }); }
   }
-  for (const p of payments.filter((x) => x.kind === 'supplier_head')) head(p.ref).paid += p.amount;
-  const ledger = [...heads.values()].map((h) => ({ ...h, cost: r2(h.cost), paid: r2(h.paid), balance: r2(h.cost - h.paid), sales: h.sales.sort((a, b) => a.date.localeCompare(b.date)) }))
-    .sort((a, b) => b.balance - a.balance || a.supplier.localeCompare(b.supplier));
+  for (const b of (bills || []).filter((v) => v.currency === 'PKR')) {
+    const h = head(b.head); h.tickets += 1; h.cost += b.amount;
+    h.entries.push({ date: b.date, ref: b.ref, what: 'Invoice', debit: b.amount, credit: 0 });
+  }
+  for (const p of payments.filter((x) => x.kind === 'supplier_head')) { const h = head(p.ref); h.paid += p.amount; h.entries.push({ date: p.paid_at || '', ref: '', what: 'Payment', note: p.note || '', debit: 0, credit: p.amount }); }
+  const ledger = [...heads.values()].map((h) => {
+    let run = 0;
+    const entries = h.entries.sort((a, b) => String(a.date).localeCompare(String(b.date)) || (b.debit > 0) - (a.debit > 0)).map((e) => { run = r2(run + e.debit - e.credit); return { ...e, balance: run }; });
+    return { ...h, cost: r2(h.cost), paid: r2(h.paid), balance: r2(h.cost - h.paid), entries, sales: h.sales.sort((a, b) => a.date.localeCompare(b.date)) };
+  }).sort((a, b) => b.balance - a.balance || a.supplier.localeCompare(b.supplier));
   const owedTotal = ledger.reduce((a, h) => a + Math.max(0, h.balance), 0);
   return {
     month, count: inMonth.length, revenue: r2(revenue), cost: r2(cost), taxDue: r2(taxDue), taxPaid: r2(taxPaid),
@@ -76,4 +86,11 @@ export function csv(rows) {
   const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const head = ['Date', 'Reference', 'Type', 'Status', 'Customer paid', 'Supplier cost', 'Sales tax inside price'];
   return [head, ...rows.map((s) => [s.date, s.ref, s.type, s.status, s.total, s.cost ?? '', s.tax])].map((r) => r.map(q).join(',')).join('\r\n');
+}
+
+// One supplier's statement as CSV: every cost and payment in date order with a running balance.
+export function statementCsv(h) {
+  const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const head = ['Date', 'Reference', 'Entry', 'Note', 'Cost added', 'Paid', 'Balance'];
+  return [head, ...h.entries.map((e) => [e.date, e.ref, e.what, e.note || '', e.debit || '', e.credit || '', e.balance])].map((r) => r.map(q).join(',')).join('\r\n');
 }

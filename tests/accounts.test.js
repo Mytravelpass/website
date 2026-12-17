@@ -85,3 +85,16 @@ test('supplier accounts: every paid ticket adds its cost to its supplier, paymen
   assert.equal(s.ledger.find((h) => h.supplier === 'Jas Travel').balance, -500000);
   assert.equal(s.owedTotal, 1000000);
 });
+
+test('vendor invoices join the payables and every account has a statement with a running balance', async () => {
+  const { summary, statementCsv } = await import('../app/js/accounts-calc.js');
+  const sales = [{ type: 'Flight', ref: 'M1', status: 'ticketed', date: '2026-12-01', currency: 'PKR', total: 210000, cost: 200000, supplier: 'Mystifly' }];
+  const bills = [{ ref: 'KPH-1', head: 'Print House (V-0009)', amount: 48500, currency: 'PKR', date: '2026-12-05', status: 'approved' }, { ref: 'USD-1', head: 'Print House (V-0009)', amount: 100, currency: 'USD', date: '2026-12-06', status: 'approved' }];
+  const payments = [{ id: 1, kind: 'supplier_head', ref: 'Mystifly', amount: 50000, note: 'bank transfer', paid_at: '2026-12-10' }, { id: 2, kind: 'supplier', ref: 'M1', amount: 10000, paid_at: '2026-12-02' }];
+  const s = summary({ sales, payments, tax: { rate: 5, basis: 'margin' }, bills }, '2026-12');
+  assert.equal(s.owedTotal, 140000 + 48500, 'ticket cost less payments, plus the approved vendor invoice (USD invoice not counted)');
+  const m = s.ledger.find((h) => h.supplier === 'Mystifly');
+  assert.deepEqual(m.entries.map((e) => [e.what, e.balance]), [['Ticket', 200000], ['Payment', 190000], ['Payment', 140000]]);
+  assert.ok(statementCsv(m).split('\r\n')[1].includes('Ticket'));
+  assert.equal(s.ledger.find((h) => h.supplier.startsWith('Print House')).balance, 48500);
+});

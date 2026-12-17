@@ -3358,3 +3358,17 @@ body .doc-title > strong { font-size: 18px; }
 .vendor-form { display: grid; gap: 14px; margin-bottom: 40px; }
 .vendor-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
 @media (max-width: 640px) { .vendor-grid { grid-template-columns: 1fr; } }
+
+/* SUPPLIER STATEMENT: prints on its own, without the site around it. */
+@media print {
+  body.no-scroll > :not(.sheet-backdrop) { display: none !important; }
+  .sheet-backdrop { position: static !important; background: none !important; }
+  .sheet { box-shadow: none !important; max-height: none !important; overflow: visible !important; width: 100% !important; }
+  .sheet-close, .no-print { display: none !important; }
+}
+
+.statement .table th, .statement .table td { padding: 10px 8px; font-size: 14px; white-space: nowrap; vertical-align: top; }
+.statement .table td:nth-child(2) { white-space: normal; min-width: 90px; }
+.statement .table td:nth-child(n+3), .statement .table th:nth-child(n+3) { text-align: right; }
+.statement .table-wrap { margin-bottom: 16px; }
+@media (max-width: 480px) { .statement .table th, .statement .table td { padding: 8px 4px; font-size: 13px; } .statement .table td:nth-child(2) { min-width: 64px; } }
