@@ -2688,12 +2688,18 @@ h4 { line-height: 1.35; letter-spacing: -.005em; }
 
 /* reading text: one size, comfortable line height, lines no longer than about 75 characters */
 .help-q p, .card > p, .req-card p, .visa-desc, .immi-summary, .ifact dd, .checklist li, .doc-details li, .alert, .how-steps p, .features p { font-size: 16px; line-height: 1.6; }
-.help-q p, .inset-note, .footer-notice, .section-head + p, .pay-mc-lead, .card > p { max-width: 75ch; }
+.inset-note, .footer-notice, .section-head + p, .pay-mc-lead, .card > p { max-width: 75ch; }
 /* .req-card, .ifact and .immi-prog (country requirements, and each immigration programme's summary and
    fact list) are themselves wide, visible cards/rows running close to the full page width - capping the
    text inside them at 75ch left a large, awkward-looking empty strip on the right of every one of them,
-   repeated for every country and programme. These run the width of their own card or grid cell instead. */
-.req-card p, .visa-desc, .immi-summary, .ifact dd { max-width: none; }
+   repeated for every country and programme. These run the width of their own card or grid cell instead.
+   Help Centre answers (.help-q, an open accordion card) are the same case, repeated for every FAQ. */
+.help-q p { max-width: none; }
+/* .visa-desc needs the extra ".card > .visa-desc" selector: when it sits as a direct <p> child of a
+   .card (the visa country detail page, outside the two-column grid that only applies above 1101px),
+   ".card > p" above (one class + a type selector) outranks the plain ".visa-desc" class and silently
+   wins, leaving the paragraph capped at 75ch inside a much wider, visibly empty card on tablet widths. */
+.req-card p, .visa-desc, .card > .visa-desc, .immi-summary, .ifact dd { max-width: none; }
 .help-q p { color: var(--ink-2); }
 .card p.muted.small, p.muted.small, .muted.small { font-size: 15px; line-height: 1.55; }
 small, .small { line-height: 1.5; }
