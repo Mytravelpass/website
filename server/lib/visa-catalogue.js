@@ -1142,7 +1142,55 @@ const STUDENT_CATALOGUE = [
   },
 ];
 
-const VISA_CATALOGUE = [...HAND_CATALOGUE, ...GENERATED_CATALOGUE, ...STUDENT_CATALOGUE];
+// ---------- visiting Pakistan (for international travellers; every other listing is for travel out of Pakistan) ----------
+// Compiled December 2026 from the Embassy of Pakistan, Washington DC (mofa.gov.pk/washington-visa) and the Consulate General
+// of Pakistan, Guangzhou (mofa.gov.pk/guangzhou-consular-affairs). The free "Visa Prior to Arrival" ended on 1 January 2026.
+// The government fee depends on nationality and is not quoted here. Kept at the END so earlier ids never change.
+const INBOUND_CATALOGUE = [
+  {
+    country: 'Pakistan', code: 'PK', type: 'Tourist Visa (Online) for International Travellers', processing: '7–10 working days', validity: 'As issued', stay: 'Up to 3 months', fee: 15000,
+    description: 'For travellers of other nationalities visiting Pakistan. The visa is applied for online through the Pakistan Online Visa System; we prepare your file, your hotel booking or invitation letter, and guide the application to the Visa Grant Notice.',
+    requirements: [
+      D('passport', 'Passport (Bio-Data Page)', [
+        'A valid passport of your own country.',
+        'Clear colour scan of the bio-data (photo) page, with all four corners visible and no glare, shadow or cropping.',
+        'Choose the correct passport type in the application (Ordinary, not Diplomatic or Official); the wrong type is rejected automatically.',
+      ]),
+      D('photo', 'Photograph', [
+        'A recent passport-style colour photograph, as a digital copy.',
+        'The online system checks the photograph when it is uploaded and rejects one that does not meet its standard.',
+      ]),
+      D('stay', 'Hotel Booking or Invitation Letter', [
+        'Travelling on your own: a confirmed hotel booking in Pakistan for your stay.',
+        'Or, if you are hosted: a signed invitation letter from your host or sponsor in Pakistan, with their CNIC, address and telephone number. Some missions ask for the letter to be notarised.',
+        'Only one of the two is needed.',
+      ]),
+      D('group_invitation', 'Tour Operator Invitation Letter (Group Tours)', [
+        'Travellers coming as a tour group need an invitation letter from a tour operator designated by the Department of Tourist Services.',
+        'This letter is arranged as part of a group tour booked with us.',
+      ], false),
+      D('minor', 'Children Under 16', [
+        'The child\'s birth certificate.',
+        'A notarised parental consent form.',
+      ], false),
+      D('residence', 'Proof of Residence', [
+        'Some Pakistani missions process applications only for residents of their own area and ask for proof, such as a residence permit or a locally issued identity card.',
+      ], false),
+    ],
+    notes: [
+      'The application is made in your own account on the Pakistan Online Visa System, the only official portal. The decision is sent to you by email as a Visa Grant Notice.',
+      'The government visa fee depends on your nationality and the number of entries. It is shown by the official system and paid there by card; it is not refundable and is separate from our service fee.',
+      'The free Visa Prior to Arrival ended on 1 January 2026. Apply for the online visa before you travel.',
+      'Do not make firm travel plans until the Visa Grant Notice has been received.',
+      'If the mission asks for a further document, it must be uploaded within 7 days or the application is cancelled automatically. An interview may be requested.',
+      'A tourist visa can be extended beyond the first stay, subject to approval by the Pakistani authorities.',
+      'Some areas of Pakistan are restricted and need a separate permit. Tell us your route so this can be checked.',
+      'Visa decisions, government fees and processing times are determined solely by the Pakistani authorities. Requirements differ slightly between missions and may change without notice.',
+    ],
+  },
+];
+
+const VISA_CATALOGUE = [...HAND_CATALOGUE, ...GENERATED_CATALOGUE, ...STUDENT_CATALOGUE, ...INBOUND_CATALOGUE];
 
 // Flag emoji for every code in the catalogue: the hand-picked ones above, plus one computed from the
 // ISO code (regional indicator symbols) for every generated entry. 'EU' has no ISO flag, so it stays hardcoded.
@@ -1152,5 +1200,9 @@ const HAND_FLAGS = { AE: '🇦🇪', SA: '🇸🇦', QA: '🇶🇦', AZ: '🇦�
 const flagEmoji = (code) => [...code.toUpperCase()].map((c) => String.fromCodePoint(127397 + c.charCodeAt(0))).join('');
 const FLAGS = { ...HAND_FLAGS };
 GENERATED_CATALOGUE.forEach((v) => { FLAGS[v.code] = FLAGS[v.code] || flagEmoji(v.code); });
+INBOUND_CATALOGUE.forEach((v) => { FLAGS[v.code] = FLAGS[v.code] || flagEmoji(v.code); });
 
-module.exports = { VISA_CATALOGUE, GENERAL_NOTES, FLAGS };
+// The general notes are about leaving Pakistan, so a listing for travel INTO Pakistan does not show them.
+const generalNotesFor = (code) => (code === 'PK' ? [] : GENERAL_NOTES);
+
+module.exports = { VISA_CATALOGUE, GENERAL_NOTES, FLAGS, generalNotesFor };

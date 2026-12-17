@@ -70,6 +70,9 @@
 - Visa has three sub-sections in its title tabs: Visit Visas (`#/visa`), Student Visas (`#/visa?tab=student`, any listing whose type names a student visa or study
   permit: United Kingdom, United States, Canada, Australia, Germany, in `STUDENT_CATALOGUE` at the END of `server/lib/visa-catalogue.js` so earlier ids never change)
   and Immigration. Government fees and funds to show in the student listings were checked in December 2026 and change yearly; service fees are placeholders.
+- Visiting Pakistan (`INBOUND_CATALOGUE`, the very END of `server/lib/visa-catalogue.js`, code `PK`): the one visa listing for international travellers coming INTO Pakistan; every other listing is for
+  travel out of Pakistan. It hides the general notes (`generalNotesFor`), and its form asks for the nationality instead of defaulting to Pakistan. The government fee depends on nationality and is never quoted.
+  Documents were checked in December 2026 against Pakistani embassy pages; the group invitation letter assumes the DTS tour-operator licence is held at launch.
 - Icons: every icon alone in a tile, badge or round button must sit in the middle of it. `scripts/checks/icons.js` measures the drawn shape, not just the SVG box;
   when artwork is off centre inside its 24x24 box, shift it in `app/js/icons.js` with a `<g transform>` (as for `sparkle` and `cruise`). Run it with the other checks.
 - Colour (Dec 2026, the "COLOUR" layer after "STORE STYLE"): every section has its own colour, set as `--tone` (light tint), `--tone-ink` (icons, menu underline)

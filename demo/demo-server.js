@@ -321,7 +321,7 @@ on('GET', '/api/bookings/:ref', (c) => {
 
 on('GET', '/api/visa/products', () => ({ products: db.products.filter((p) => p.active).sort((a, b) => a.sort - b.sort) }));
 on('GET', '/api/visa/immigration', () => ({ types: IMMIGRATION_TYPES, programs: IMMIGRATION_PROGRAMS }));
-on('GET', '/api/visa/products/:id', (c) => ({ product: db.products.find((p) => p.id === Number(c.params.id) && p.active) || fail(404, 'The requested visa was not found.'), generalNotes: VISA_GENERAL_NOTES }));
+on('GET', '/api/visa/products/:id', (c) => { const product = db.products.find((p) => p.id === Number(c.params.id) && p.active) || fail(404, 'The requested visa was not found.'); return { product, generalNotes: product.countryCode === 'PK' ? [] : VISA_GENERAL_NOTES }; });
 on('POST', '/api/visa/applications', (c) => {
   const u = me(c); const p = product(c.body.productId) || fail(404, 'This visa service is currently unavailable.');
   const a = c.body.applicant || {}; const t = c.body.travel || {};
