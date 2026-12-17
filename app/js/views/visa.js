@@ -231,7 +231,7 @@ export async function apply(view, { id }, q) {
         <div class="grid-2">
           <label class="field"><small>Gender</small><select name="gender"><option value="M">Male</option><option value="F">Female</option></select></label>
           <label class="field"><small>Date of Birth</small><input type="date" name="birthDate" max="${todayISO()}" required></label>
-          <label class="field"><small>Nationality</small><select name="nationality">${countryOptions('PK')}</select></label>
+          <label class="field"><small>Nationality</small><select name="nationality" required>${p.countryCode === 'PK' ? '<option value="">Select your nationality</option>' + countryOptions('') : countryOptions('PK')}</select></label>
           <label class="field"><small>Occupation</small><input name="occupation"></label>
           <label class="field"><small>Passport Number</small><input name="passportNumber" autocapitalize="characters" required></label>
           <label class="field"><small>Passport Expiry Date</small><input type="date" name="passportExpiry" min="${todayISO()}" required></label>

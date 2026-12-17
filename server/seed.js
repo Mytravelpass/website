@@ -44,6 +44,12 @@ function seed() {
     });
     setSetting('visaCatalogueVersion', 2);
   }
+  // Listings added to the catalogue after a database was first filled (e.g. visiting Pakistan) are inserted once, at the end.
+  for (const v of VISA_CATALOGUE.filter((x) => x.code === 'PK')) {
+    if (one('SELECT id FROM visa_products WHERE country_code = ?', v.code)) continue;
+    run(`INSERT INTO visa_products(country, country_code, flag, visa_type, processing_days, validity, stay, fee, currency, requirements, notes, description, sort)
+         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`, v.country, v.code, FLAGS[v.code] || '', v.type, v.processing, v.validity, v.stay, v.fee, 'PKR', json(v.requirements), json(v.notes), v.description, VISA_CATALOGUE.indexOf(v));
+  }
   // One-time upgrade (version 2): replace the original short document lists with the detailed checklists.
   // Only listings still matching a sample visa are updated; fees and anything already detailed by staff are kept.
   if ((getSetting('visaCatalogueVersion', 1) || 1) < 2) {

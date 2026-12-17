@@ -6,7 +6,7 @@ const { makeRef, isEmail, isDate, str, todayISO } = require('../lib/util');
 const { saveUpload, sendUpload } = require('../lib/files');
 const { emit } = require('../lib/notify');
 const documents = require('../providers/documents');
-const { GENERAL_NOTES } = require('../lib/visa-catalogue');
+const { generalNotesFor } = require('../lib/visa-catalogue');
 const { IMMIGRATION_TYPES, IMMIGRATION_PROGRAMS } = require('../lib/immigration-catalogue');
 
 function productView(p) {
@@ -65,7 +65,7 @@ module.exports = (r) => {
   r.get('/api/visa/products/:id', (ctx) => {
     const p = one('SELECT * FROM visa_products WHERE id = ? AND active = 1', Number(ctx.params.id));
     if (!p) fail(404, 'The requested visa was not found.');
-    return { product: productView(p), generalNotes: GENERAL_NOTES };
+    return { product: productView(p), generalNotes: generalNotesFor(p.country_code) };
   });
 
   // Passport scan auto-fill: reads a photo of the passport's photo page and returns the MRZ fields
