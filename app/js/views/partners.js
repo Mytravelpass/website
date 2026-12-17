@@ -3,6 +3,17 @@ import { api, state } from '../api.js';
 import { $, $$, esc, toast, busy, loading, empty, errorBox, prepareUpload, crumbs } from '../ui.js';
 import { go } from '../nav.js';
 
+// Individual travel agent partner programme: shown on the home page and at the top of Partner With Us.
+// Cashback levels are written as a percentage of ticket sales; add a row to CASHBACK for each further level.
+const AGENT_DISCOUNT = '2.5%';
+const CASHBACK = [{ sales: 'Rs 3 million', percent: '1%' }];
+export const agentBand = (id = 'agent-head') => `<section class="ap-band ap-agent" aria-labelledby="${id}"><div class="ap-in"><div class="ap-copy">
+  <h2 id="${id}">Agent partners.<br>Save on every ticket.</h2>
+  <p>We work with individual travel agents, not agencies. Agents get a flat ${AGENT_DISCOUNT} off when they issue a ticket on any airline, and cashback as their sales grow.</p></div>
+  <dl class="agent-facts"><div><dt>${AGENT_DISCOUNT} off</dt><dd>every ticket, on any airline</dd></div>
+    ${CASHBACK.map((c) => `<div><dt>${c.percent} cashback</dt><dd>once your ticket sales reach ${c.sales}</dd></div>`).join('')}</dl>
+  <div class="ap-cta"><a class="pill pill-main" href="#/partners">Become an agent partner</a></div></div></section>`;
+
 function categoryCard(c) {
   return `<a class="card trip" href="#/partners/${esc(c.slug)}"><div class="trip-top partner-top"><span class="pc-ic">${icon(c.icon || 'globe')}</span><strong>${esc(c.title)}</strong></div>
     ${c.summary ? `<p class="muted small">${esc(c.summary)}</p>` : ''}
@@ -15,9 +26,10 @@ export async function list(view) {
     <div class="hero-inner">
       <span class="overline">Partner With Us</span>
       <h1>Partner With My Travel Pass</h1>
-      <p>We work with travel agents, visa and immigration consultants, drivers and transport operators, tour guides, hotels and affiliates anywhere in the world. Choose the category that fits you below.</p>
+      <p>We work with individual travel agents, visa and immigration consultants, drivers and transport operators, tour guides, hotels and affiliates anywhere in the world. Choose the category that fits you below.</p>
     </div>
   </section>
+  ${agentBand('agent-head-partners')}
   <div class="page">
     <div id="categories">${loading('Loading partner categories…')}</div>
   </div>`;
