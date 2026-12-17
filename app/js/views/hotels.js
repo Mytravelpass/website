@@ -1,7 +1,7 @@
 import { icon } from '../icons.js';
 import { hotelImage, hotelGallery } from '../art.js';
 import { api, state, openFile } from '../api.js';
-import { $, $$, esc, money, date, dateTime, todayISO, addDays, nightsBetween, toast, sheet, busy, loading, empty, errorBox, badge, payBadge, stars, confirmSheet, crumbs, progress, countdown, staticMap } from '../ui.js';
+import { $, $$, esc, money, date, dateTime, todayISO, addDays, nightsBetween, toast, sheet, busy, loading, empty, errorBox, badge, payBadge, stars, confirmSheet, crumbs, progress, countdown, staticMap, mountStaticMaps } from '../ui.js';
 import { go, needLogin } from '../nav.js';
 import { addRecent, getRecents, clearRecents } from '../recents.js';
 
@@ -267,6 +267,7 @@ export async function detail(view, { id }) {
       </div>`).join('')}</div>`).join('')}
     <p class="muted small">All rates are for the total stay and are inclusive of applicable taxes and charges. Local city or tourism taxes, where applicable, may be payable directly at the hotel.</p>
   </div>`;
+  mountStaticMaps(view);
 }
 
 // ---------------- Review + guest details ----------------

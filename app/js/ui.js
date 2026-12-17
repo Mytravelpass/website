@@ -173,28 +173,44 @@ export const badge = (s, kindOf) => { const [label, kind] = STATUS_BY_KIND[kindO
 export const stars = (n) => (n ? `<span class="stars" role="img" aria-label="${n}-star hotel">${'★'.repeat(n)}</span>` : '');
 
 // A location map built from plain OpenStreetMap tiles (free, no key) - no mapping library or extra script needed.
-// Shows a 3x3 tile grid at a fixed zoom with a pin placed at the exact point, and the required attribution.
+// Markup only: an empty placeholder sized by CSS. mountStaticMaps() fills it in at its real on-screen size,
+// laying out tiles at their native 256px (never stretched, so they stay sharp) with a pin at the exact point.
 export function staticMap(lat, lng, label = 'Location') {
   if (lat == null || lng == null) return '';
-  const zoom = 15;
-  const n = 2 ** zoom;
-  const latRad = (lat * Math.PI) / 180;
-  const xTile = ((lng + 180) / 360) * n;
-  const yTile = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
-  const cx = Math.floor(xTile), cy = Math.floor(yTile);
-  const fracX = xTile - cx, fracY = yTile - cy;
-  const tiles = [];
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = -1; dx <= 1; dx++) {
-      tiles.push(`<img src="https://tile.openstreetmap.org/${zoom}/${cx + dx}/${cy + dy}.png" width="256" height="256" alt="" loading="lazy">`);
-    }
-  }
-  const pinLeft = ((1 + fracX) / 3) * 100, pinTop = ((1 + fracY) / 3) * 100;
-  return `<div class="static-map" role="img" aria-label="Map showing the location of ${esc(label)}">
-    <div class="static-map-grid">${tiles.join('')}</div>
-    <div class="static-map-pin" style="left:${pinLeft}%;top:${pinTop}%">${icon('pin')}</div>
-  </div>
+  return `<div class="static-map" data-map-lat="${lat}" data-map-lng="${lng}" role="img" aria-label="Map showing the location of ${esc(label)}"></div>
   <p class="map-attrib small muted">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</p>`;
+}
+
+// Call once after inserting HTML from staticMap() into the page (e.g. after setting view.innerHTML).
+export function mountStaticMaps(root = document) {
+  $$('.static-map[data-map-lat]', root).forEach((el) => {
+    const zoom = 16, tileSize = 256, n = 2 ** zoom;
+    const lat = Number(el.dataset.mapLat), lng = Number(el.dataset.mapLng);
+    const latRad = (lat * Math.PI) / 180;
+    const xTile = ((lng + 180) / 360) * n;
+    const yTile = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
+    const render = () => {
+      const w = el.clientWidth, h = el.clientHeight;
+      if (!w || !h) return;
+      // World-pixel coordinate of the box's top-left corner, with the point centred in the box.
+      const originX = xTile * tileSize - w / 2, originY = yTile * tileSize - h / 2;
+      const txStart = Math.floor(originX / tileSize), txEnd = Math.floor((originX + w) / tileSize);
+      const tyStart = Math.floor(originY / tileSize), tyEnd = Math.floor((originY + h) / tileSize);
+      let html = '';
+      for (let ty = tyStart; ty <= tyEnd; ty++) {
+        if (ty < 0 || ty >= n) continue;
+        for (let tx = txStart; tx <= txEnd; tx++) {
+          const wrapped = ((tx % n) + n) % n; // tiles wrap around the date line
+          const left = Math.round(tx * tileSize - originX), top = Math.round(ty * tileSize - originY);
+          html += `<img src="https://tile.openstreetmap.org/${zoom}/${wrapped}/${ty}.png" width="${tileSize}" height="${tileSize}" style="left:${left}px;top:${top}px" alt="" loading="eager">`;
+        }
+      }
+      html += `<div class="static-map-pin" style="left:${w / 2}px;top:${h / 2}px">${icon('pin')}</div>`;
+      el.innerHTML = html;
+    };
+    render();
+    new ResizeObserver(render).observe(el);
+  });
 }
 export function nightsBetween(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 86400000); }
 export function addDays(iso, n) { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
