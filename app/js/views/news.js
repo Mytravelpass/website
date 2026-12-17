@@ -155,7 +155,9 @@ async function drawQuakes(el) {
 // NASA retired the old api.nasa.gov/planetary/apod endpoint (archived 1 Dec 2026) in favour of this one,
 // which needs no API key or sign-up at all. It returns an array of recent entries, newest first; several
 // fields (explanation, credit, copyright) come back as small HTML snippets rather than plain text.
-const stripHtml = (s) => (s || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+// Replace each tag with a space (not '') so adjacent inline elements, e.g. a link followed straight by
+// text, don't end up glued together with no space between them.
+const stripHtml = (s) => (s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 async function loadApod(el) {
   el.innerHTML = loading('Loading today’s picture…');
   const ctrl = new AbortController();
