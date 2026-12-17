@@ -34,7 +34,7 @@ export function page(view) {
     <div class="hero-inner">
       <span class="overline">Partners</span>
       <h1>API Partners</h1>
-      <p>The free, third-party data sources this site uses, and the credit each one's licence asks for. These are separate from our travel suppliers (airlines, hotels and insurers), whose own terms apply to what you book.</p>
+      <p>Our data sourcing partners supply the information shown alongside our own content, credited here as each one's licence requires. These are separate from our travel suppliers (airlines, hotels and insurers), whose own terms apply to what you book.</p>
     </div>
   </section>
   <div class="page">

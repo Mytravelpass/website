@@ -1296,7 +1296,7 @@ legend { font-size: 19px; }
 .subsection-head { margin: 28px 0 14px; }
 .subsection-head:first-child { margin-top: 0; }
 .subsection-head h3 { margin: 0 0 4px; font-size: 20px; color: var(--navy); }
-.subsection-head p { margin: 0; max-width: 620px; }
+.subsection-head p { margin: 0; }
 .docs-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
 .docs-head h3 { margin: 0 0 4px; font-size: 22px; color: var(--navy); }
 .docs-head p { margin: 0; max-width: 560px; }
@@ -2688,7 +2688,12 @@ h4 { line-height: 1.35; letter-spacing: -.005em; }
 
 /* reading text: one size, comfortable line height, lines no longer than about 75 characters */
 .help-q p, .card > p, .req-card p, .visa-desc, .immi-summary, .ifact dd, .checklist li, .doc-details li, .alert, .how-steps p, .features p { font-size: 16px; line-height: 1.6; }
-.help-q p, .req-card p, .visa-desc, .immi-summary, .ifact dd, .inset-note, .footer-notice, .section-head + p, .pay-mc-lead, .card > p { max-width: 75ch; }
+.help-q p, .inset-note, .footer-notice, .section-head + p, .pay-mc-lead, .card > p { max-width: 75ch; }
+/* .req-card, .ifact and .immi-prog (country requirements, and each immigration programme's summary and
+   fact list) are themselves wide, visible cards/rows running close to the full page width - capping the
+   text inside them at 75ch left a large, awkward-looking empty strip on the right of every one of them,
+   repeated for every country and programme. These run the width of their own card or grid cell instead. */
+.req-card p, .visa-desc, .immi-summary, .ifact dd { max-width: none; }
 .help-q p { color: var(--ink-2); }
 .card p.muted.small, p.muted.small, .muted.small { font-size: 15px; line-height: 1.55; }
 small, .small { line-height: 1.5; }
@@ -2961,9 +2966,9 @@ html, body, .page, main { background: #F5F5F7 !important; }
 /* Step lists are white cards like everything else */
 ol.steps { background: #FFFFFF; border: 0 !important; border-radius: 18px; }
 ol.steps + .alert { margin-top: 14px; }
-/* Footer notice starts on the column edge */
+/* Footer notice starts on the column edge and runs the full footer width, like the rest of the footer -
+   it previously reserved 36% of the width as right padding on desktop, which left that side looking empty */
 .footer-notice { max-width: none !important; }
-@media (min-width: 900px) { .footer-notice { padding-right: 36% !important; } }
 .nowrap { white-space: nowrap; }
 @media (max-width: 640px) { .h2-more { display: inline-block; } }
 
@@ -3443,3 +3448,16 @@ body .why-grid > * { max-width: none; }
 @media (min-width: 760px) {
   .footer-inner { grid-template-columns: minmax(0, 1fr) repeat(3, max-content) !important; justify-content: start; column-gap: 48px; }
 }
+
+/* FOOTER, APPLE STYLE (owner's request: copy apple.com's footer layout): small, quiet caption-style
+   column headings, compact single-size link lists with no underline until hovered, and the company
+   description and registration details folded into one small, muted block above the copyright line,
+   the same way apple.com keeps its whole footer in one restrained type size instead of a few different ones. */
+body .footer-col h5 { font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--ink-2); text-transform: none; border-bottom: 0 !important; padding-bottom: 0; margin: 0 0 10px; }
+body .footer-col a, body .footer-col span { display: block; font-size: 12px; line-height: 1.9; padding: 0; color: var(--ink-2); text-decoration: none; min-height: 0; }
+body .footer-col a:hover { color: var(--ink); text-decoration: underline; }
+@media (min-width: 760px) { body .footer-inner { row-gap: 0; column-gap: 64px; align-items: start; } }
+body .footer-brand p { font-size: 12px; line-height: 1.7; color: var(--ink-2); max-width: 44ch; margin: 10px 0 0; }
+body .footer-reg { font-size: 12px; line-height: 1.7; margin-top: 8px; }
+body .site-footer .brand .logo-img { height: 22px; margin: 0; }
+body .footer-base { font-size: 12px; color: var(--ink-2); }

@@ -126,7 +126,7 @@ export async function api(path, { method = 'GET', body } = {}) {
   for (const [f, a, b] of words) patch(js(f), a, b, false);
 
   const logoHost = (() => { try { const u = JSON.parse(fs.readFileSync(path.join(DEMO, 'site.json'), 'utf8')).airlineLogoUrl; return u ? new URL(u.replace('{code}', 'EK')).origin : ''; } catch { return ''; } })();
-  const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://images.unsplash.com https://tile.openstreetmap.org https://assets.science.nasa.gov" + (logoHost ? ` ${logoHost}` : '') + "; connect-src 'self' https://get.geojs.io https://api.worldbank.org https://earthquake.usgs.gov https://science.nasa.gov; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests";
+  const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://images.unsplash.com https://tile.openstreetmap.org https://assets.science.nasa.gov" + (logoHost ? ` ${logoHost}` : '') + "; connect-src 'self' https://get.geojs.io https://api.worldbank.org https://earthquake.usgs.gov https://science.nasa.gov https://restcountries.com https://date.nager.at https://en.wikipedia.org; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests";
   const hide = 'a[href^="#/trips"],a[href^="#/account"],a[href^="#/login"],a[href^="#/admin"],a[href^="#/vendor"],a[href*="tab=mine"],#demo-banner .link{display:none!important}' +
     (privacyIsPlaceholder ? 'a[href$="privacy.html"]{display:none!important}' : '') +
     '.topbar .req-btn{margin-left:auto}';

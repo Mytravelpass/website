@@ -1,5 +1,6 @@
 // Travel News (live feed, server-side cached), the Safe Travel Guide (static educational content),
-// Country Facts (population, GDP etc. from the World Bank's free, keyless Open Data API), and
+// Country Facts (a Wikipedia summary, capital/languages/currency from REST Countries, population/GDP/life
+// expectancy from the World Bank, and upcoming public holidays from Nager.Date - all free and keyless), and
 // Picture of the Day (NASA's Astronomy Picture of the Day, just for fun).
 import { icon } from '../icons.js';
 import { api } from '../api.js';
@@ -94,25 +95,102 @@ async function fetchWorldBank(iso2) {
   if (Object.values(out).some(Boolean)) wbCache.set(iso2, out); // don't cache a run where everything timed out
   return out;
 }
-async function loadFacts(resultEl, iso2) {
-  resultEl.innerHTML = loading('Loading World Bank data…');
-  const name = COUNTRIES.find((c) => c[0] === iso2)?.[1] || iso2;
+// ---- Country overview: capital, languages, currency and region, from the free, keyless REST Countries API ----
+const restCache = new Map();
+async function fetchRestCountry(iso2) {
+  if (restCache.has(iso2)) return restCache.get(iso2);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 6000);
   try {
-    const d = await fetchWorldBank(iso2);
-    if (!d.population && !d.gdp && !d.gdpPerCapita && !d.lifeExpectancy) {
-      resultEl.innerHTML = empty('No Data Available', `The World Bank does not publish these figures for ${name}.`, '', 'compass');
-      return;
-    }
-    resultEl.innerHTML = `<div class="card"><h3>${esc(name)}</h3>
+    const res = await fetch(`https://restcountries.com/v3.1/alpha/${iso2}?fields=capital,languages,currencies,region,subregion`, { signal: ctrl.signal });
+    const data = await res.json();
+    const d = Array.isArray(data) ? data[0] : data;
+    const out = d && !d.status ? d : null;
+    if (out) restCache.set(iso2, out);
+    return out;
+  } catch { return null; } finally { clearTimeout(timer); }
+}
+// Regional-indicator flag emoji built from the ISO 3166-1 alpha-2 code itself - no logo or image host involved.
+const flagEmoji = (iso2) => iso2.toUpperCase().replace(/./g, (c) => String.fromCodePoint(127397 + c.charCodeAt(0)));
+
+// ---- Upcoming public holidays, from Nager.Date's free, keyless public holiday API ----
+const holidayCache = new Map();
+async function fetchHolidays(iso2) {
+  if (holidayCache.has(iso2)) return holidayCache.get(iso2);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 6000);
+  try {
+    const res = await fetch(`https://date.nager.at/api/v3/NextPublicHolidays/${iso2}`, { signal: ctrl.signal });
+    const data = await res.json();
+    const out = Array.isArray(data) ? data.slice(0, 5) : [];
+    holidayCache.set(iso2, out);
+    return out;
+  } catch { return []; } finally { clearTimeout(timer); }
+}
+function holidayDate(s) {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+// ---- A short introduction, from Wikipedia's free, keyless page-summary API ----
+const wikiCache = new Map();
+async function fetchWikiSummary(name) {
+  if (wikiCache.has(name)) return wikiCache.get(name);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 6000);
+  try {
+    const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(name)}`, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
+    const data = await res.json();
+    const out = data && data.extract ? { extract: data.extract, url: data.content_urls?.desktop?.page } : null;
+    if (out) wikiCache.set(name, out);
+    return out;
+  } catch { return null; } finally { clearTimeout(timer); }
+}
+
+function currencyList(obj) { return obj ? Object.values(obj).map((c) => `${c.name}${c.symbol ? ` (${c.symbol})` : ''}`).join(', ') : ''; }
+function languageList(obj) { return obj ? Object.values(obj).join(', ') : ''; }
+
+async function loadFacts(resultEl, iso2) {
+  resultEl.innerHTML = loading('Loading country facts…');
+  const name = COUNTRIES.find((c) => c[0] === iso2)?.[1] || iso2;
+  const [wb, rc, holidays, wiki] = await Promise.all([
+    fetchWorldBank(iso2).catch(() => ({})),
+    fetchRestCountry(iso2),
+    fetchHolidays(iso2),
+    fetchWikiSummary(name),
+  ]);
+  const hasWb = wb.population || wb.gdp || wb.gdpPerCapita || wb.lifeExpectancy;
+  if (!hasWb && !rc && !holidays.length && !wiki) {
+    resultEl.innerHTML = empty('No Data Available', `We could not load any country facts for ${name} right now.`, '', 'compass');
+    return;
+  }
+  resultEl.innerHTML = `
+    <div class="card">
+      <h3>${flagEmoji(iso2)} ${esc(name)}</h3>
+      ${wiki ? `<p class="mt">${esc(wiki.extract)}${wiki.url ? ` <a href="${esc(wiki.url)}" target="_blank" rel="noopener">Read more on Wikipedia</a>.` : ''}</p>` : ''}
+      ${rc ? `<div class="facts mt">
+        ${rc.capital?.length ? `<div><small>Capital</small><strong>${esc(rc.capital.join(', '))}</strong></div>` : ''}
+        ${rc.region ? `<div><small>Region</small><strong>${esc(rc.subregion || rc.region)}</strong></div>` : ''}
+        ${languageList(rc.languages) ? `<div><small>Languages</small><strong>${esc(languageList(rc.languages))}</strong></div>` : ''}
+        ${currencyList(rc.currencies) ? `<div><small>Currency</small><strong>${esc(currencyList(rc.currencies))}</strong></div>` : ''}
+      </div>` : ''}
+      <p class="muted small mt">Source: REST Countries and the Wikimedia Foundation.</p>
+    </div>
+    ${hasWb ? `<div class="card mt">
+      <h3>Economy</h3>
       <div class="facts">
-        ${d.population ? `<div><small>Population (${esc(d.population.year)})</small><strong>${wbNumber(d.population.value)}</strong></div>` : ''}
-        ${d.gdp ? `<div><small>GDP (${esc(d.gdp.year)})</small><strong>${wbMoney(d.gdp.value)}</strong></div>` : ''}
-        ${d.gdpPerCapita ? `<div><small>GDP per Capita (${esc(d.gdpPerCapita.year)})</small><strong>${wbMoney(d.gdpPerCapita.value)}</strong></div>` : ''}
-        ${d.lifeExpectancy ? `<div><small>Life Expectancy at Birth (${esc(d.lifeExpectancy.year)})</small><strong>${d.lifeExpectancy.value.toFixed(1)} years</strong></div>` : ''}
+        ${wb.population ? `<div><small>Population (${esc(wb.population.year)})</small><strong>${wbNumber(wb.population.value)}</strong></div>` : ''}
+        ${wb.gdp ? `<div><small>GDP (${esc(wb.gdp.year)})</small><strong>${wbMoney(wb.gdp.value)}</strong></div>` : ''}
+        ${wb.gdpPerCapita ? `<div><small>GDP per Capita (${esc(wb.gdpPerCapita.year)})</small><strong>${wbMoney(wb.gdpPerCapita.value)}</strong></div>` : ''}
+        ${wb.lifeExpectancy ? `<div><small>Life Expectancy at Birth (${esc(wb.lifeExpectancy.year)})</small><strong>${wb.lifeExpectancy.value.toFixed(1)} years</strong></div>` : ''}
       </div>
       <p class="muted small mt">Source: World Bank Open Data. Figures are the most recent each indicator has published, which can lag a year or two behind the present.</p>
-    </div>`;
-  } catch { resultEl.innerHTML = errorBox('Could not load World Bank data right now. Please try again in a moment.'); }
+    </div>` : ''}
+    ${holidays.length ? `<div class="card mt">
+      <h3>Upcoming Public Holidays</h3>
+      <ul class="quake-list">${holidays.map((h) => `<li><strong>${esc(holidayDate(h.date))}</strong> — ${esc(h.localName)}${h.localName !== h.name ? ` (${esc(h.name)})` : ''}</li>`).join('')}</ul>
+      <p class="muted small mt">Source: Nager.Date public holiday API. Worth checking before you book, in case your trip lands on a local holiday.</p>
+    </div>` : ''}`;
 }
 function drawFacts(el) {
   el.innerHTML = `<div class="card"><label class="field"><small>Country</small><select id="wb-country">${countryOptions('PK')}</select></label></div>
