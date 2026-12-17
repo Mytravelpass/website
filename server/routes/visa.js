@@ -1,10 +1,11 @@
 'use strict';
 const { one, all, run, json, sjson, parse } = require('../db');
 const { fail } = require('../lib/http');
-const { requireUser } = require('../lib/auth');
+const { requireUser, rateLimit } = require('../lib/auth');
 const { makeRef, isEmail, isDate, str, todayISO } = require('../lib/util');
-const { saveUpload, sendUpload } = require('../lib/files');
+const { saveUpload, sendUpload, MAX_BYTES } = require('../lib/files');
 const { emit } = require('../lib/notify');
+const documents = require('../providers/documents');
 const { GENERAL_NOTES } = require('../lib/visa-catalogue');
 const { IMMIGRATION_TYPES, IMMIGRATION_PROGRAMS } = require('../lib/immigration-catalogue');
 
@@ -65,6 +66,33 @@ module.exports = (r) => {
     const p = one('SELECT * FROM visa_products WHERE id = ? AND active = 1', Number(ctx.params.id));
     if (!p) fail(404, 'The requested visa was not found.');
     return { product: productView(p), generalNotes: GENERAL_NOTES };
+  });
+
+  // Passport scan auto-fill: reads a photo of the passport's photo page and returns the MRZ fields
+  // for the customer to check on the application form (nothing is written to any application here,
+  // and the photo itself is never stored - see server/providers/documents). Off unless an OCR
+  // provider is set in Admin › Integrations › Documents.
+  r.post('/api/visa/scan-passport', async (ctx) => {
+    requireUser(ctx);
+    if (!documents.isEnabled()) fail(400, 'Passport scanning is not enabled.');
+    rateLimit(`passport-scan:${ctx.user.id}`, 8, 60000);
+    const { mime, data } = ctx.body || {};
+    if (!/^image\/(jpeg|png|webp)$/.test(mime)) fail(400, 'Please upload the passport photo as a JPG, PNG or WEBP image.');
+    if (typeof data !== 'string' || !data) fail(400, 'No file data was received.');
+    const approxBytes = Math.floor((data.replace(/^data:[^,]*,/, '').length * 3) / 4);
+    if (approxBytes > MAX_BYTES) fail(413, 'The photo exceeds the maximum permitted size of 8 MB.');
+    const passport = await documents.scanPassport(data.replace(/^data:[^,]*,/, ''));
+    if (!passport) fail(422, 'Could not read the passport. Please make sure the photo page is in focus, including the two lines of text at the bottom, and try again, or fill in the details manually.');
+    return {
+      passport: {
+        fullName: passport.fullName,
+        nationality: passport.nationality || '',
+        passportNumber: passport.passportNumber,
+        birthDate: passport.birthDate,
+        gender: passport.sex,
+        passportExpiry: passport.expiryDate,
+      },
+    };
   });
 
   r.post('/api/visa/applications', (ctx) => {

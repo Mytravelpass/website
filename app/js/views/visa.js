@@ -225,6 +225,7 @@ export async function apply(view, { id }, q) {
     ${progress('visa', 2)}
     ${chosenUni ? `<div class="card uni-chosen">${uniMark(chosenUni.name)}<div><small>Applying to</small><strong>${esc(chosenUni.name)}</strong><small>${esc(chosenUni.program)} · Tuition (est.) ${money(chosenUni.tuition, p.currency)}</small></div></div>` : ''}
     <form id="vform" novalidate>
+      ${state.config?.passportScan ? `<div class="card"><h4>Scan Your Passport</h4><p class="muted small">Upload a photo of your passport's photo page and we'll fill in the fields below for you to check.</p><label class="btn btn-ghost btn-sm upload">Scan to Auto-fill<input type="file" id="scan-passport" accept="image/*" hidden></label></div>` : ''}
       <fieldset class="card"><legend>Applicant Details (as per passport)</legend>
         <label class="field"><small>Full Name</small><input name="fullName" value="${esc(u.name)}" required></label>
         <div class="grid-2">
@@ -266,6 +267,26 @@ export async function apply(view, { id }, q) {
         go(`/visa-app/${application.ref}`, { replace: true });
       } catch (err) { toast(err.message, 'error'); }
     });
+  });
+  const scanInput = $('#scan-passport', view);
+  if (scanInput) scanInput.addEventListener('change', async () => {
+    const file = scanInput.files[0]; if (!file) return;
+    const label = scanInput.closest('label');
+    await busy(label, async () => {
+      try {
+        const up = await prepareUpload(file);
+        const { passport: pd } = await api('/api/visa/scan-passport', { method: 'POST', body: up });
+        const form = $('#vform', view);
+        if (pd.fullName) form.fullName.value = pd.fullName;
+        if (pd.gender) form.gender.value = pd.gender;
+        if (pd.birthDate) form.birthDate.value = pd.birthDate;
+        if (pd.nationality && [...form.nationality.options].some((o) => o.value === pd.nationality)) form.nationality.value = pd.nationality;
+        if (pd.passportNumber) form.passportNumber.value = pd.passportNumber;
+        if (pd.passportExpiry) form.passportExpiry.value = pd.passportExpiry;
+        toast('Passport read. Please check every field below before continuing.', 'success');
+      } catch (e) { toast(e.message, 'error'); }
+    });
+    scanInput.value = '';
   });
 }
 

@@ -124,6 +124,15 @@ const SCHEMA = [
     testable: true,
   },
   {
+    id: 'document_ocr', group: 'Documents', title: 'Passport scan (auto-fill)', icon: 'passport',
+    description: 'Lets a customer photograph their passport to auto-fill the visa application form instead of typing it in. The photo is sent to the provider below purely to read it and is never stored by us. Leave as Off to keep the form manual-entry only.',
+    fields: [
+      F('provider', 'Provider', { type: 'select', env: 'OCR_PROVIDER', def: 'none', options: [['none', 'Off'], ['google_vision', 'Google Cloud Vision']] }),
+      F('apiKey', 'API key', { type: 'secret', env: 'GOOGLE_VISION_API_KEY', help: 'Google Cloud Console › APIs & Services › Credentials, with the Cloud Vision API enabled on the project.' }),
+    ],
+    testable: true,
+  },
+  {
     id: 'webhooks', group: 'Developers', title: 'Webhooks', icon: 'sliders',
     description: 'Send every booking, payment and visa event to another system (CRM, accounting, Zapier, your own software). Requests are signed with X-Signature (HMAC-SHA256).',
     fields: [F('url', 'Webhook URL', { env: 'WEBHOOK_URL' }), F('secret', 'Signing secret', { type: 'secret', env: 'WEBHOOK_SECRET' })],

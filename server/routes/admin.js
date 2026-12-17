@@ -90,6 +90,8 @@ module.exports = (r) => {
         const res = await N.sendText(phone, `${config.appName}: your SMS/WhatsApp integration is working.`);
         if (res.skipped) fail(400, 'Choose Twilio, add the SID, token and sender number, and use a valid phone number');
         message = `Test message sent to ${phone}.`;
+      } else if (id === 'document_ocr') {
+        message = await require('../providers/documents').ping();
       } else if (id === 'webhooks') {
         const res = await N.postWebhook('test.ping', { message: 'Webhook test from the admin panel' });
         if (res.skipped) fail(400, 'Add a webhook URL first');

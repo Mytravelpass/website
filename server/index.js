@@ -66,6 +66,7 @@ router.get('/api/config', () => ({
   paymentMethods: P.enabled().map((m) => m.info()),
   airlineLogoUrl: require('./lib/integrations').get('flights').airlineLogoUrl || '', // licensed airline-logo service, if set
   fx: require('./lib/settings-fx')(), // approximate display rates for the currency selector (charged in PKR)
+  passportScan: require('./providers/documents').isEnabled(), // lets the visa form offer "scan passport to auto-fill"
 }));
 router.get('/api/health', () => ({ ok: true, time: new Date().toISOString() }));
 // The visitor's country, from their connection (never from anything the browser sends). null when unknown.
