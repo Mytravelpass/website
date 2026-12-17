@@ -176,7 +176,7 @@ if (PUBLIC) {
     ['help/', '/help', `Help Centre | ${NAME}`, 'Answers about booking, payment, price holds, visas, tours, cancellations and safety.'],
     ['travel-news/', '/news', `Travel News and Safe Travel Guide | ${NAME}`, 'The latest travel advisories, airline and visa news, and a guide to travelling abroad safely and respectfully.'],
     ['careers/', '/careers', `Careers | ${NAME}`, 'Open roles at My Travel Pass in customer support, visa processing, reservations, marketing and engineering.'],
-    ['partners/', '/partners', `Partner With Us | ${NAME}`, 'Partner with My Travel Pass: travel agents, visa and immigration consultants, drivers and transport operators, tour guides, hotels and affiliates worldwide.'],
+    ['partners/', '/partners', `Partner With Us | ${NAME}`, 'Partner with My Travel Pass: individual travel agents, visa and immigration consultants, drivers and transport operators, tour guides, hotels and affiliates worldwide.'],
   ];
   { const tc = require(path.join(ROOT, 'server/lib/transport-catalogue.js'));
     const seen = new Set(); // a section and its only category can share one address (eSIM)

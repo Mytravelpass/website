@@ -7,9 +7,9 @@
 
 const PARTNER_CATEGORIES = [
   ['travel-agents', 'Travel Agents', 'suitcase',
-    'Retail and online travel agents anywhere in the world, booking flights, hotels and tours through us.',
-    'We work with travel agents and agencies worldwide who want access to our flight, hotel, tour and visa content under their own trade terms, with their own booking and commission arrangement.',
-    ['Registered travel agency or a genuine track record of travel sales', 'Able to provide business registration documents on request', 'Clear communication in English', 'Existing customer base or sales channel']],
+    'Individual travel agents, booking flights, hotels and tours through us at agent rates.',
+    'We work with individual travel agents, not agencies. Agent partners get a flat 2.5% off when they issue a ticket on any airline, and cashback as their ticket sales grow (1% once sales reach Rs 3 million).',
+    ['A genuine track record of selling travel as an individual agent', 'Able to provide proof of identity on request', 'Clear communication in English', 'Existing customer base or sales channel']],
   ['visa-immigration-consultants', 'Visa & Immigration Consultants', 'passport',
     'Visa facilitation companies and immigration consultants who refer clients to us, or process applications with us.',
     'If you advise clients on visas and immigration, we want to work with you: referring applicants to our Visa section, or processing applications together under an agreed arrangement.',

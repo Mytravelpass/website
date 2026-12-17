@@ -4,6 +4,7 @@ import { videoTag, armVideos } from '../videos.js';
 import { api, state } from '../api.js';
 import { routeText, $, $$, esc, money, time, date, duration, dayDiff, todayISO, toast, sheet, busy, loading, empty, errorBox, formData, countryOptions, crumbs, progress, countdown } from '../ui.js';
 import { go, needLogin } from '../nav.js';
+import { agentBand } from './partners.js';
 import { addRecent, getRecents, clearRecents } from '../recents.js';
 import { region, abroad } from '../region.js';
 
@@ -94,6 +95,7 @@ export async function home(view, _p, q) {
   </div>
   ${band('ap-hotel', 'hotels', 'Hotels. Every room, every rule.', 'See each room with its cancellation terms and the full price for your stay.', '#/hotels', 'Search Hotels', null, 'US', 'United States', ['Hotels', 'Browse hotels and rooms'])}
   ${band('ap-tour', 'tour', 'Make Your Tour. Your plan, one price.', 'Choose every flight, hotel and excursion. Get a day-by-day itinerary.', '#/packages', 'Start a Tour', null, 'FR', 'France', ['Make Your Tour', 'Plan your own tour'])}
+  ${agentBand()}
   <section class="ap-band ap-visa" id="home-dest" aria-labelledby="dest-head" hidden>
     <div class="ap-in"><div class="ap-copy"><h2 id="dest-head">Going somewhere?<br>Start with the visa.</h2><p>Documents, fees and timings for the countries people ask about most.</p>
       <div class="ap-cta"><a class="pill pill-main" href="#/visa">See All Visas</a><a class="pill pill-alt" href="#/visa?tab=student">Student Visas</a></div></div>
