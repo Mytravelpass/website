@@ -175,14 +175,23 @@ function connectivity() {
   update();
 }
 
-async function start() {
-  connectivity();
+// Session (config + login) and region (for the default airport, currency and what's shown first) used to be
+// awaited before the very first screen was drawn, so every visit opened on a bare spinner for as long as those
+// two network round trips took - up to 3 seconds in the worst case, for a page that is otherwise just local data
+// (defaultSearch() etc. already fall back to sensible Pakistan-based defaults - region.js's `code` starts as 'PK'
+// and every state.config?.xxx read already tolerates it being unset). So the first render now fires immediately,
+// and this runs alongside it: refreshing the header/footer once session and region are in, and re-running render()
+// only if the visitor is still on the screen they landed on (so a slower connection never overwrites a page they
+// have already moved on from, or search-form fields they have already started filling in).
+async function loadSessionAndRegion(initialHash) {
   // Try a few times before giving up, so a brief network blip at launch doesn't strand the user
   for (let attempt = 1; ; attempt++) {
     try { await loadSession(); break; } catch (e) {
       if (attempt >= 3) {
-        $('#view').innerHTML = `<div class="page narrow">${errorBox(e.message)}<button class="btn btn-primary" id="retry-start">Retry</button></div>`;
-        $('#retry-start').onclick = () => location.reload();
+        if (location.hash === initialHash) {
+          $('#view').innerHTML = `<div class="page narrow">${errorBox(e.message)}<button class="btn btn-primary" id="retry-start">Retry</button></div>`;
+          $('#retry-start').onclick = () => location.reload();
+        } else toast('Could not reach the server. Please check your connection.', 'error');
         return;
       }
       await new Promise((r) => setTimeout(r, 1000 * attempt));
@@ -192,8 +201,24 @@ async function start() {
   await Promise.race([loadRegion(), new Promise((r) => setTimeout(r, 3000))]);
   renderChrome();
   renderFooter();
+  if (location.hash === initialHash) render();
+}
+
+async function start() {
+  connectivity();
+  // Safe before session/region resolve: both already use optional chaining and fall back to sane defaults.
+  renderChrome();
+  renderFooter();
   window.addEventListener('hashchange', render);
+  const initialHash = location.hash;
   render();
+  loadSessionAndRegion(initialHash);
+  // While the browser is otherwise idle, quietly warm the caches that Excursions/Transfers/Cruises/Rail/Buses/eSIM
+  // and Make Your Tour read from, so the first visit to any of them in this session opens without its own wait.
+  (window.requestIdleCallback || ((fn) => setTimeout(fn, 1500)))(() => {
+    transport.prefetch().catch(() => {});
+    tourBuilder.prefetch().catch(() => {});
+  });
   // Native app polish (only when packaged with Capacitor)
   const P = window.Capacitor?.Plugins;
   P?.SplashScreen?.hide?.();

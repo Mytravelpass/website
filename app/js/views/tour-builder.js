@@ -14,6 +14,9 @@ const STEPS = [['visa', 'Visa', 'passport'], ['flights', 'Flights', 'plane'], ['
 const MAX_LAYOVER_H = 8;
 let metaCache = null;
 const getMeta = async () => (metaCache ||= await api('/api/packages/meta'));
+// Warms the meta cache ahead of time (app.js calls this once, while the browser is idle, right after the home
+// page first renders) so the first visit to Make Your Tour in a session doesn't have to wait on this request.
+export const prefetch = getMeta;
 const plans = new Map(), flightLists = new Map(), hotelLists = new Map(), hotelRooms = new Map();
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const paxText = (a, c) => `${plural(a, 'adult')}${c ? `, ${c} ${c === 1 ? 'child' : 'children'}` : ''}`;

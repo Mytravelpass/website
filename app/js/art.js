@@ -150,22 +150,32 @@ export function countryPictureSrc(code) {
   const c = String(code || '').toUpperCase(), r = hash(c);
   return wrap((SCENE_BY_COUNTRY[c] || ((x) => genericCountry(c, x)))(r));
 }
-export function countryPicture(code, name, { cls = 'country-img' } = {}) {
+// `eager`: for a small, known-visible set of photos (the Popular Visas grid, filled in right after the home
+// page itself has rendered) - loaded as soon as they're added to the page instead of waiting on scroll
+// position, so the whole row of photos appears together rather than one by one as the visitor scrolls to them.
+export function countryPicture(code, name, { cls = 'country-img', eager = false } = {}) {
   const photo = countryPhotoUrl(code);
-  if (!photo) return `<figure class="${cls}"><img src="${esc(countryPictureSrc(code))}" alt="${esc(name || code)}" loading="lazy"></figure>`;
+  const loadAttr = eager ? '' : ' loading="lazy"';
+  if (!photo) return `<figure class="${cls}"><img src="${esc(countryPictureSrc(code))}" alt="${esc(name || code)}"${loadAttr}></figure>`;
   // a real photograph; if it cannot load, the illustration takes its place
-  return `<figure class="${cls} is-photo"><img src="${esc(photo)}" srcset="${esc(countryPhotoUrl(code, 640))} 640w, ${esc(photo)} 1280w" sizes="(max-width: 700px) 100vw, 720px" alt="${esc(name || code)}" loading="lazy" decoding="async" data-fallback="${esc(countryPictureSrc(code))}"></figure>`;
+  return `<figure class="${cls} is-photo"><img src="${esc(photo)}" srcset="${esc(countryPhotoUrl(code, 640))} 640w, ${esc(photo)} 1280w" sizes="(max-width: 700px) 100vw, 720px" alt="${esc(name || code)}"${loadAttr} decoding="async" data-fallback="${esc(countryPictureSrc(code))}"></figure>`;
 }
 
 // Home panel picture: a large modern-city photo for the service when one is set, otherwise the country picture.
-export function panelPicture(key, code, name) {
+// There are only a handful of these on the home page, and every one of them is part of its main visual identity
+// (not a long, scroll-past list), so unlike most photos on the site they load as soon as the page does rather
+// than waiting for the visitor to scroll near them - unloaded panels popping into view one at a time while
+// scrolling reads as a slow page even when the rest of it is instant. `priority`, used for the first panel only,
+// tells the browser to fetch that one ahead of other images still competing for bandwidth at page load.
+export function panelPicture(key, code, name, priority = false) {
   const P = PANEL_PHOTO[key];
+  const fp = priority ? ' fetchpriority="high"' : '';
   if (!P) {
     const big = countryPhotoUrl(code, 2800);
-    if (!big) return countryPicture(code, name, { cls: 'ap-img' });
-    return `<figure class="ap-img is-photo"><img src="${esc(countryPhotoUrl(code, 1920))}" srcset="${esc(countryPhotoUrl(code, 960))} 960w, ${esc(countryPhotoUrl(code, 1920))} 1920w, ${esc(big)} 2800w" sizes="100vw" alt="${esc(name || code)}" loading="lazy" decoding="async" data-fallback="${esc(countryPictureSrc(code))}"></figure>`;
+    if (!big) return countryPicture(code, name, { cls: 'ap-img', eager: true });
+    return `<figure class="ap-img is-photo"><img src="${esc(countryPhotoUrl(code, 1920))}" srcset="${esc(countryPhotoUrl(code, 960))} 960w, ${esc(countryPhotoUrl(code, 1920))} 1920w, ${esc(big)} 2800w" sizes="100vw" alt="${esc(name || code)}" decoding="async"${fp} data-fallback="${esc(countryPictureSrc(code))}"></figure>`;
   }
-  return `<figure class="ap-img is-photo"><img src="${esc(panelPhotoUrl(P.id, 1920))}" srcset="${esc(panelPhotoUrl(P.id, 960))} 960w, ${esc(panelPhotoUrl(P.id, 1920))} 1920w, ${esc(panelPhotoUrl(P.id, 2800))} 2800w" sizes="100vw" alt="${esc(P.alt)}" style="object-position:${P.pos}" loading="lazy" decoding="async" data-fallback="${esc(countryPictureSrc(code))}"></figure>`;
+  return `<figure class="ap-img is-photo"><img src="${esc(panelPhotoUrl(P.id, 1920))}" srcset="${esc(panelPhotoUrl(P.id, 960))} 960w, ${esc(panelPhotoUrl(P.id, 1920))} 1920w, ${esc(panelPhotoUrl(P.id, 2800))} 2800w" sizes="100vw" alt="${esc(P.alt)}" style="object-position:${P.pos}" decoding="async"${fp} data-fallback="${esc(countryPictureSrc(code))}"></figure>`;
 }
 
 // Excursions: a scene that matches what the excursion is (desert, water, mountains, culture, city)

@@ -24,7 +24,7 @@ function defaultSearch() {
 
 // ---------------- Home / search ----------------
 // Full-width home panel: one headline, one line, buttons, one picture
-const band = (cls, key, h, sub, href, cta, alt, code, name, cap) => `<section class="ap-band ${cls}" aria-labelledby="ap-${key}"><div class="ap-in"><div class="ap-copy"><h2 id="ap-${key}">${h.replace(". ", ".<br>")}</h2><p>${sub}</p><div class="ap-cta"><a class="pill pill-main" href="${href}">${cta}</a>${alt ? `<a class="pill pill-alt" href="${alt[1]}">${alt[0]}</a>` : ''}</div></div><a class="ap-pic" href="${href}" aria-label="${esc(cap[0])}: ${esc(cap[1])}">${panelPicture(key, code, name)}${videoTag(key)}<span class="ap-cap"><strong>${esc(cap[0])}</strong><small>${esc(cap[1])}</small></span></a></div></section>`;
+const band = (cls, key, h, sub, href, cta, alt, code, name, cap, priority = false) => `<section class="ap-band ${cls}" aria-labelledby="ap-${key}"><div class="ap-in"><div class="ap-copy"><h2 id="ap-${key}">${h.replace(". ", ".<br>")}</h2><p>${sub}</p><div class="ap-cta"><a class="pill pill-main" href="${href}">${cta}</a>${alt ? `<a class="pill pill-alt" href="${alt[1]}">${alt[0]}</a>` : ''}</div></div><a class="ap-pic" href="${href}" aria-label="${esc(cap[0])}: ${esc(cap[1])}">${panelPicture(key, code, name, priority)}${videoTag(key)}<span class="ap-cap"><strong>${esc(cap[0])}</strong><small>${esc(cap[1])}</small></span></a></div></section>`;
 
 export async function home(view, _p, q) {
   const s = { ...defaultSearch(), ...(savedSearch() || {}) };
@@ -93,7 +93,7 @@ export async function home(view, _p, q) {
     </section>` : ''}
 
   </div>
-  ${band('ap-hotel', 'hotels', 'Hotels. Every room, every rule.', 'See each room with its cancellation terms and the full price for your stay.', '#/hotels', 'Search Hotels', null, 'US', 'United States', ['Hotels', 'Browse hotels and rooms'])}
+  ${band('ap-hotel', 'hotels', 'Hotels. Every room, every rule.', 'See each room with its cancellation terms and the full price for your stay.', '#/hotels', 'Search Hotels', null, 'US', 'United States', ['Hotels', 'Browse hotels and rooms'], true)}
   ${band('ap-tour', 'tour', 'Make Your Tour. Your plan, one price.', 'Choose every flight, hotel and excursion. Get a day-by-day itinerary.', '#/packages', 'Start a Tour', null, 'FR', 'France', ['Make Your Tour', 'Plan your own tour'])}
   ${agentBand()}
   <section class="ap-band ap-visa" id="home-dest" aria-labelledby="dest-head" hidden>
@@ -128,7 +128,7 @@ export async function home(view, _p, q) {
     for (const p of products || []) { const c = by.get(p.country); if (!c) by.set(p.country, { ...p }); else if (p.fee < c.fee) c.fee = p.fee; }
     const picks = [...by.values()].slice(0, 8); const grid = $('#pv-grid', view);
     if (!grid || !picks.length) return;
-    grid.innerHTML = picks.map((p) => `<a class="pv-card" href="#/visa?country=${encodeURIComponent(p.country)}">${countryPicture(p.countryCode, p.country, { cls: 'pv-img' })}<span class="pv-body"><strong>${esc(p.country)}</strong><small>Visa from ${money(p.fee, p.currency)}</small></span></a>`).join('');
+    grid.innerHTML = picks.map((p) => `<a class="pv-card" href="#/visa?country=${encodeURIComponent(p.country)}">${countryPicture(p.countryCode, p.country, { cls: 'pv-img', eager: true })}<span class="pv-body"><strong>${esc(p.country)}</strong><small>Visa from ${money(p.fee, p.currency)}</small></span></a>`).join('');
     $('#home-dest', view).hidden = false;
   }).catch(() => {});
 

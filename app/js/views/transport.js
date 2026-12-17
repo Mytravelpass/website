@@ -13,6 +13,10 @@ async function categories() {
   if (!CATS) ({ categories: CATS, groups: GROUPS } = await api('/api/transport/categories'));
   return CATS;
 }
+// Warms the categories cache ahead of time (app.js calls this once, while the browser is idle, right after the
+// home page first renders) so the first visit to Excursions, Transfers, Cruises, Rail, Buses or eSIM in a session
+// doesn't have to wait on this request - it is already in hand by the time the visitor clicks through.
+export const prefetch = categories;
 // which section a category belongs to (used by My Bookings without a server call)
 // the heading above each list of results, in plain words
 const LIST_HEAD = { car_rental: 'Available Cars', cruise: 'Available Cruises', airport_transfer: 'Available Transfers', domestic_bus: 'Available Bus Tickets', international_bus: 'Available International Bus Tickets', rail: 'Available Rail Tickets', ferry: 'Available Ferry Tickets', esim: 'Available eSIMs' };
