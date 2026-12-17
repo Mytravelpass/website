@@ -152,22 +152,28 @@ async function drawQuakes(el) {
 // ---- Picture of the Day: NASA's free Astronomy Picture of the Day API, just for fun ----
 // Uses NASA's public DEMO_KEY (no sign-up needed), which is rate-limited to about 30 requests an hour -
 // plenty for a once-a-day picture.
+// NASA retired the old api.nasa.gov/planetary/apod endpoint (archived 1 Dec 2026) in favour of this one,
+// which needs no API key or sign-up at all. It returns an array of recent entries, newest first; several
+// fields (explanation, credit, copyright) come back as small HTML snippets rather than plain text.
+const stripHtml = (s) => (s || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 async function loadApod(el) {
   el.innerHTML = loading('Loading today’s picture…');
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 6000);
   try {
-    const res = await fetch('https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY', { signal: ctrl.signal });
-    const d = await res.json();
-    if (!res.ok || !d.title) { el.innerHTML = errorBox('Could not load today’s picture right now. Please try again in a moment.'); return; }
-    const media = d.media_type === 'video'
-      ? `<p class="small muted mt">Today’s pick is a video — <a href="${esc(d.url)}" target="_blank" rel="noopener">watch it on NASA’s site</a>.</p>`
-      : `<img src="${esc(d.url)}" alt="${esc(d.title)}" class="apod-img">`;
+    const res = await fetch('https://science.nasa.gov/wp-json/wp/v2/apod-basic', { signal: ctrl.signal });
+    const list = await res.json();
+    const d = Array.isArray(list) ? list[0] : null;
+    if (!res.ok || !d || !d.title) { el.innerHTML = errorBox('Could not load today’s picture right now. Please try again in a moment.'); return; }
+    const media = d.media_type === 'image' && d.hdurl
+      ? `<img src="${esc(d.hdurl)}" alt="${esc(stripHtml(d.alt) || d.title)}" class="apod-img">`
+      : `<p class="small muted mt">See today’s pick on <a href="${esc(d.url || d.permalink)}" target="_blank" rel="noopener">NASA’s site</a>.</p>`;
+    const credit = stripHtml(d.copyright) || stripHtml(d.credit);
     el.innerHTML = `<div class="card">
       <h3>${esc(d.title)}</h3>
       ${media}
-      <p class="mt">${esc(d.explanation)}</p>
-      <p class="muted small mt">Source: NASA Astronomy Picture of the Day${d.copyright ? ` · © ${esc(d.copyright.trim())}` : ''}, ${esc(d.date)}.</p>
+      <p class="mt">${esc(stripHtml(d.explanation))}</p>
+      <p class="muted small mt">Source: NASA Astronomy Picture of the Day${credit ? ` · © ${esc(credit)}` : ''}, ${esc(d.date)}.</p>
     </div>`;
   } catch { el.innerHTML = errorBox('Could not load today’s picture right now. Please try again in a moment.'); }
   finally { clearTimeout(timer); }
