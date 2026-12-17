@@ -170,6 +170,48 @@ module.exports = (r) => {
     };
   });
 
+  // ---- Accounts (administrators only; the calculations are done in app/js/accounts-calc.js) ----
+  const ACCOUNT_SALES = [
+    ['Flight', 'bookings', 'ref, status, created_at, base_amount, markup_amount, total_amount, currency'],
+    ['Hotel', 'hotel_bookings', 'ref, status, created_at, base_amount, markup_amount, total_amount, currency'],
+    ['Tour', 'package_bookings', 'ref, status, created_at, NULL AS base_amount, NULL AS markup_amount, total_amount, currency'],
+  ];
+  const TAX_DEFAULT = { rate: 5, basis: 'margin' };
+  const taxSetting = () => { const t = getSetting('salesTax', TAX_DEFAULT); return { rate: Number(t.rate) >= 0 ? Number(t.rate) : 5, basis: t.basis === 'full' ? 'full' : 'margin' }; };
+  r.get('/api/admin/accounts', (ctx) => {
+    requireStaff(ctx); requireAdmin(ctx);
+    require('../lib/audit').audit(ctx, 'admin.accounts_view', ctx.url.pathname);
+    const sales = ACCOUNT_SALES.flatMap(([type, table, cols]) => all(`SELECT ${cols} FROM ${table}`).map((x) => ({
+      type, ref: x.ref, status: x.status, date: String(x.created_at || '').slice(0, 10), currency: x.currency,
+      total: Number(x.total_amount) || 0, cost: x.base_amount == null ? null : Number(x.base_amount) || 0,
+    })));
+    const payments = all('SELECT id, kind, ref, amount, note, paid_at FROM account_payments ORDER BY id DESC');
+    return { sales, payments, tax: taxSetting(), currency: 'PKR' };
+  });
+  r.put('/api/admin/accounts/tax', (ctx) => {
+    requireStaff(ctx); requireAdmin(ctx);
+    const rate = Number(ctx.body.rate), basis = ctx.body.basis;
+    if (!(rate >= 0 && rate <= 25)) fail(400, 'Tax rate must be between 0 and 25%');
+    if (!['margin', 'full'].includes(basis)) fail(400, 'Choose whether tax applies to the service charge or the full price');
+    setSetting('salesTax', { rate, basis });
+    return { tax: taxSetting() };
+  });
+  r.post('/api/admin/accounts/payments', (ctx) => {
+    requireStaff(ctx); requireAdmin(ctx);
+    const kind = ctx.body.kind, amount = Number(ctx.body.amount), ref = str(ctx.body.ref, 'Reference', { max: 40 });
+    if (!['supplier', 'tax'].includes(kind)) fail(400, 'Payment type must be supplier or tax');
+    if (!(amount > 0) || amount > 1e9) fail(400, 'Enter an amount above zero');
+    if (kind === 'tax' && !/^\d{4}-\d{2}$/.test(ref)) fail(400, 'Tax payments are recorded by month (YYYY-MM)');
+    const paidAt = /^\d{4}-\d{2}-\d{2}$/.test(ctx.body.paidAt || '') ? ctx.body.paidAt : new Date().toISOString().slice(0, 10);
+    run('INSERT INTO account_payments(kind, ref, amount, note, paid_at, by_user) VALUES(?,?,?,?,?,?)', kind, ref, Math.round(amount * 100) / 100, str(ctx.body.note, 'Note', { required: false, max: 200 }) || null, paidAt, ctx.user.id);
+    return { payments: all('SELECT id, kind, ref, amount, note, paid_at FROM account_payments ORDER BY id DESC') };
+  });
+  r.delete('/api/admin/accounts/payments/:id', (ctx) => {
+    requireStaff(ctx); requireAdmin(ctx);
+    run('DELETE FROM account_payments WHERE id = ?', Number(ctx.params.id));
+    return { payments: all('SELECT id, kind, ref, amount, note, paid_at FROM account_payments ORDER BY id DESC') };
+  });
+
   // ---- Bookings ----
   r.get('/api/admin/bookings', (ctx) => {
     requireStaff(ctx);

@@ -1,0 +1,64 @@
+'use strict';
+// Admin > Accounts calculations (app/js/accounts-calc.js). Run: npm test
+const test = require('node:test');
+const assert = require('node:assert');
+const path = require('path');
+const load = () => import(require('url').pathToFileURL(path.join(__dirname, '../app/js/accounts-calc.js')).href);
+
+const sale = (o) => ({ type: 'Flight', ref: 'TPF-1', status: 'ticketed', date: '2026-12-10', currency: 'PKR', total: 115000, cost: 100000, ...o });
+
+test('tax is worked out from inside a price that already includes it', async () => {
+  const { taxOf } = await load();
+  // 100,000 cost, 115,000 price: on the service charge the charge is 15,000 / 1.05 and the tax 5% of that
+  assert.equal(taxOf(sale({}), { rate: 5, basis: 'margin' }), 714.29);
+  // on the whole price: 115,000 x 5 / 105
+  assert.equal(taxOf(sale({}), { rate: 5, basis: 'full' }), 5476.19);
+  assert.equal(taxOf(sale({}), { rate: 0, basis: 'full' }), 0);
+  // a sale with no recorded cost can only be taxed on the whole price
+  assert.equal(taxOf(sale({ cost: null }), { rate: 5, basis: 'margin' }), 5476.19);
+  // a loss-making sale has no service charge, so no tax on that basis
+  assert.equal(taxOf(sale({ total: 90000 }), { rate: 5, basis: 'margin' }), 0);
+});
+
+test('only paid, ticketed or confirmed PKR sales count', async () => {
+  const { counted } = await load();
+  assert.ok(counted(sale({})));
+  assert.ok(!counted(sale({ status: 'pending_payment' })));
+  assert.ok(!counted(sale({ status: 'cancelled' })));
+  assert.ok(!counted(sale({ currency: 'USD' })));
+  assert.ok(counted(sale({ type: 'Hotel', status: 'confirmed' })));
+});
+
+test('monthly summary: sales, cost, tax, profit and what is owed', async () => {
+  const { summary } = await load();
+  const tax = { rate: 5, basis: 'margin' };
+  const sales = [sale({ ref: 'A' }), sale({ ref: 'B', total: 230000, cost: 200000, date: '2026-12-20' }), sale({ ref: 'OLD', date: '2026-11-05' }),
+    sale({ ref: 'T1', type: 'Tour', status: 'paid', cost: null, total: 50000 }), sale({ ref: 'X', status: 'cancelled' })];
+  const payments = [{ kind: 'supplier', ref: 'A', amount: 100000 }, { kind: 'supplier', ref: 'B', amount: 50000 }, { kind: 'tax', ref: '2026-12', amount: 1000 }];
+  const s = summary({ sales, payments, tax }, '2026-12');
+  assert.equal(s.count, 3);
+  assert.equal(s.revenue, 395000);
+  assert.equal(s.cost, 300000);
+  assert.equal(s.noCost, 1);
+  assert.equal(s.taxDue, 4523.81); // 714.29 (A) + 1,428.57 (B) + 2,380.95 (the tour, taxed on its whole price)
+  assert.equal(s.taxPaid, 1000);
+  assert.equal(s.taxDueBy, '2027-01-15');
+  assert.equal(s.profit, 345000 - 300000 - (714.29 + 1428.57));
+  // owed: A is fully paid; B still owes 150,000; OLD (November) still owes its 100,000
+  assert.deepEqual(s.owed.map((o) => [o.ref, o.owed]), [['OLD', 100000], ['B', 150000]]);
+  assert.equal(s.owedTotal, 250000);
+  assert.equal(s.toPay, 250000 + s.taxLeft);
+});
+
+test('tax is due on the 15th of the next month, across a year end', async () => {
+  const { taxDueDate } = await load();
+  assert.equal(taxDueDate('2026-11'), '2026-12-15');
+  assert.equal(taxDueDate('2026-12'), '2027-01-15');
+});
+
+test('CSV quotes values and lists the tax inside each price', async () => {
+  const { csv } = await load();
+  const out = csv([{ date: '2026-12-10', ref: 'A"B', type: 'Flight', status: 'paid', total: 115000, cost: null, tax: 5476.19 }]);
+  assert.match(out, /^"Date","Reference"/);
+  assert.match(out, /"A""B"/);
+});

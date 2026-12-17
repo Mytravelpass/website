@@ -132,4 +132,8 @@
   `parse()` (both in `server/db.js`); never `json()` for passports, CNICs or contacts, and never search them with SQL `LIKE` (filter after `parse()`; `tests/security.test.js` checks the writes).
   Uploaded files go through `saveUpload`/`sendUpload` (encrypted). `ENCRYPTION_KEY` is required in production and must be backed up. Staff routes call `requireStaff`, which also writes the audit log.
   Staff and admin need two-step verification in production. Backups, retention and the weekly restore test run from `server/lib/maintenance.js`.
+- Accounts (Admin › Accounts, `app/js/views/admin.js`, administrators only, never staff): calculations for the owner, nothing is paid or filed from it. `GET /api/admin/accounts`
+  returns sales rows (flights, hotels, tours), the hand-recorded payments (`account_payments` table) and the tax setting (`salesTax`: rate and whether it applies to the service charge
+  or the whole price); all the arithmetic is in `app/js/accounts-calc.js` (tested in `tests/accounts.test.js`, tax is worked out from inside the price because the site shows one all-in price).
+  Rate and basis are placeholders until confirmed with the Sindh Revenue Board or an accountant. The public build removes the page and `accounts-calc.js` with the rest of Admin.
 - Legal pages: `app/js/views/legal.js` holds all 11 (routes `/legal`, `/legal/:slug`). Keep them true to how the business really works, with no contact details, and keep the retention figures in step with `RETENTION` in `server/lib/maintenance.js` (a test checks it).

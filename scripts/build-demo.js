@@ -70,6 +70,7 @@ function enquiryMode(page) {
     fs.writeFileSync(file, t.replace(from, to));
   };
   for (const f of ['admin.js', 'pay.js']) fs.rmSync(js(`views/${f}`), { force: true });
+  fs.rmSync(js('accounts-calc.js'), { force: true }); // administrators-only calculations; the page that uses them is removed above
   // The privacy policy is published once its template blanks are filled in (see START-HERE.md); while any
   // remain, the page is removed and its footer link hidden below, rather than shipping a page with blanks.
   const privacyIsPlaceholder = fs.readFileSync(path.join(OUT, 'privacy.html'), 'utf8').includes('[Company legal name]');

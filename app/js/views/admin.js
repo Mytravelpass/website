@@ -3,13 +3,14 @@ import { icon } from '../icons.js';
 import { api, state, openFile, downloadFile } from '../api.js';
 import { routeText, $, $$, esc, money, date, time, dateTime, toast, busy, loading, empty, badge, payBadge, formData, prepareUpload, confirmSheet, STATUS, statusLabel, stars } from '../ui.js';
 import { go } from '../nav.js';
+import { summary, monthsOf, csv } from '../accounts-calc.js';
 
 const isStaff = () => ['staff', 'admin'].includes(state.user?.role);
 const isAdmin = () => state.user?.role === 'admin';
 function guard() { if (!state.user) { const e = new Error('Sign in'); e.status = 401; throw e; } if (!isStaff()) throw new Error('Staff access only'); }
 
-const NAV = [['', 'Dashboard'], ['bookings', 'Flights'], ['hotels', 'Hotels'], ['packages', 'Tours'], ['visa', 'Visa files'], ['insurance', 'Insurance'], ['payments', 'Payments'], ['products', 'Visa services'], ['plans', 'Insurance plans'], ['package-setup', 'Package setup'], ['partners', 'Partnerships'], ['partner-categories', 'Partner categories'], ['integrations', 'Integrations'], ['settings', 'Pricing'], ['users', 'Users'], ['system', 'System']];
-const ADMIN_ONLY = ['users', 'integrations', 'system'];
+const NAV = [['', 'Dashboard'], ['bookings', 'Flights'], ['hotels', 'Hotels'], ['packages', 'Tours'], ['visa', 'Visa files'], ['insurance', 'Insurance'], ['payments', 'Payments'], ['accounts', 'Accounts'], ['products', 'Visa services'], ['plans', 'Insurance plans'], ['package-setup', 'Package setup'], ['partners', 'Partnerships'], ['partner-categories', 'Partner categories'], ['integrations', 'Integrations'], ['settings', 'Pricing'], ['users', 'Users'], ['system', 'System']];
+const ADMIN_ONLY = ['users', 'integrations', 'system', 'accounts'];
 function shell(active, inner) {
   return `<div class="page admin"><div class="admin-nav">${NAV.filter(([k]) => isAdmin() || !ADMIN_ONLY.includes(k)).map(([k, l]) => `<a href="#/admin${k ? '/' + k : ''}" class="${active === k ? 'active' : ''}">${l}</a>`).join('')}</div>${inner}</div>`;
 }
@@ -36,7 +37,7 @@ export async function dashboard(view) {
 
 export async function section(view, { section: sec }, q) {
   guard();
-  const fn = { bookings, hotels, packages: packageOrders, 'package-setup': packageSetup, visa, insurance, payments, products, plans, partners: partnerApplications, 'partner-categories': partnerCategories, settings, users, integrations, system }[sec];
+  const fn = { bookings, hotels, packages: packageOrders, 'package-setup': packageSetup, visa, insurance, payments, products, plans, partners: partnerApplications, 'partner-categories': partnerCategories, settings, users, integrations, system, accounts }[sec];
   if (!fn) return dashboard(view);
   return fn(view, q);
 }
@@ -287,6 +288,77 @@ async function settings(view) {
     const f = formData(e.target);
     await busy(e.submitter, async () => { try { await api('/api/admin/settings', { method: 'PUT', body: { markup: { percent: Number(f.percent), fixed: Number(f.fixed) }, hotelMarkup: { percent: Number(f.hpercent), fixed: Number(f.hfixed) } } }); toast('Saved', 'success'); } catch (err) { toast(err.message, 'error'); } });
   });
+}
+
+// ---------- Accounts (administrators only) ----------
+const pkr = (n) => money(n, 'PKR', { exact: true });
+async function accounts(view, q) {
+  if (!isAdmin()) throw new Error('Admin access only');
+  view.innerHTML = shell('accounts', loading());
+  const data = await api('/api/admin/accounts');
+  const months = monthsOf(data.sales);
+  const month = months.includes(q.get('month')) ? q.get('month') : months[0];
+  const s = summary(data, month);
+  const label = (m) => new Date(m + '-01T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const basisText = data.tax.basis === 'full' ? 'the whole price' : 'our service charge (price minus supplier cost)';
+  view.innerHTML = shell('accounts', `<h1 class="page-title">Accounts</h1>
+    <p class="muted small">Calculations only. Nothing here is paid or filed for you. Prices already include the tax. Only PKR sales that are paid, ticketed or confirmed are counted.</p>
+    <form class="filters" id="mf"><select class="input" name="month" aria-label="Month">${months.map((m) => `<option value="${m}" ${m === month ? 'selected' : ''}>${esc(label(m))}</option>`).join('')}</select>
+      <button class="btn btn-ghost" type="button" id="csv">Download ${esc(label(month))} as CSV</button></form>
+    <div class="stats">
+      <div class="stat"><strong>${pkr(s.toPay)}</strong><span>We have to pay (suppliers + tax)</span></div>
+      <div class="stat"><strong>${pkr(s.revenue)}</strong><span>Sales in ${esc(label(month))} · ${s.count} booking${s.count === 1 ? '' : 's'}</span></div>
+      <div class="stat"><strong>${pkr(s.profit)}</strong><span>Profit after supplier cost and sales tax</span></div>
+    </div>
+    ${s.noCost ? `<p class="notice small">${s.noCost} sale${s.noCost === 1 ? ' has' : 's have'} no supplier cost recorded (tours), so ${s.noCost === 1 ? 'it is' : 'they are'} left out of profit and taxed on the whole price.</p>` : ''}
+    ${s.otherCurrency ? `<p class="notice small">${s.otherCurrency} sale${s.otherCurrency === 1 ? '' : 's'} in other currencies ${s.otherCurrency === 1 ? 'is' : 'are'} not counted.</p>` : ''}
+    <div class="grid-2 admin-grid mt">
+      <div class="card"><h4>Sales tax for ${esc(label(month))}</h4>
+        <p class="small">Tax inside this month's prices: <strong>${pkr(s.taxDue)}</strong><br>Already paid: <strong>${pkr(s.taxPaid)}</strong><br>Still to pay: <strong>${pkr(s.taxLeft)}</strong> by <strong>${esc(date(s.taxDueBy))}</strong></p>
+        <form class="acct-pay" id="taxpay"><label class="field"><small>Amount paid (PKR)</small><input type="number" name="amount" min="1" step="1" value="${s.taxLeft || ''}" required></label>
+          <button class="btn btn-primary btn-sm">Record tax payment</button></form>
+        <hr><form id="taxset"><h4>Tax setting</h4>
+          <div class="grid-2"><label class="field"><small>Rate (%)</small><input type="number" name="rate" min="0" max="25" step="0.5" value="${data.tax.rate}"></label>
+          <label class="field"><small>Tax applies to</small><select class="input" name="basis"><option value="margin" ${data.tax.basis === 'margin' ? 'selected' : ''}>Our service charge</option><option value="full" ${data.tax.basis === 'full' ? 'selected' : ''}>The whole price</option></select></label></div>
+          <p class="muted small">Now applied to ${esc(basisText)}. Confirm the correct rate and basis with the Sindh Revenue Board or an accountant before relying on these numbers.</p>
+          <button class="btn btn-ghost btn-sm">Save tax setting</button></form></div>
+      <div class="card"><h4>Owed to suppliers · ${pkr(s.owedTotal)}</h4>
+        <p class="muted small">The cost of every paid booking, from any month, that you have not yet marked as paid to the supplier.</p>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Ref</th><th>Type</th><th>Date</th><th>Owed</th><th></th></tr></thead><tbody>
+        ${s.owed.map((o) => `<tr><td>${esc(o.ref)}</td><td>${esc(o.type)}</td><td><small>${esc(date(o.date))}</small></td><td>${pkr(o.owed)}</td><td><button class="btn btn-ghost btn-sm" data-paid="${esc(o.ref)}" data-amt="${o.owed}">Mark paid</button></td></tr>`).join('')}
+        </tbody></table>${s.owed.length ? '' : empty('Nothing owed', 'Every supplier cost has been marked as paid.')}</div></div>
+    </div>
+    <div class="card mt"><h4>Payments you have recorded</h4>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>For</th><th>Reference</th><th>Amount</th><th></th></tr></thead><tbody>
+      ${data.payments.map((p) => `<tr><td><small>${esc(date(p.paid_at))}</small></td><td>${p.kind === 'tax' ? 'Sales tax' : 'Supplier'}</td><td>${esc(p.ref)}</td><td>${pkr(p.amount)}</td><td><button class="btn btn-ghost btn-sm" data-undo="${p.id}">Remove</button></td></tr>`).join('')}
+      </tbody></table>${data.payments.length ? '' : empty('No payments recorded', 'Use Mark paid or Record tax payment after you pay by hand.')}</div></div>
+    <div class="card mt"><h4>Sales in ${esc(label(month))}</h4>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Ref</th><th>Type</th><th>Customer paid</th><th>Supplier cost</th><th>Tax inside</th></tr></thead><tbody>
+      ${s.rows.map((x) => `<tr><td><small>${esc(date(x.date))}</small></td><td>${esc(x.ref)}</td><td>${esc(x.type)}</td><td>${pkr(x.total)}</td><td>${x.cost == null ? '—' : pkr(x.cost)}</td><td>${pkr(x.tax)}</td></tr>`).join('')}
+      </tbody></table>${s.rows.length ? '' : empty('No sales this month', 'Paid and ticketed bookings appear here.')}</div></div>`);
+  $('#mf', view).addEventListener('change', (e) => go(`/admin/accounts?month=${e.target.value}`));
+  $('#csv', view).addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv(s.rows)], { type: 'text/csv' }));
+    a.download = `sales-${month}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  const reload = () => accounts(view, new URLSearchParams({ month }));
+  $('#taxpay', view).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = formData(e.target);
+    await busy(e.submitter, async () => { try { await api('/api/admin/accounts/payments', { method: 'POST', body: { kind: 'tax', ref: month, amount: Number(f.amount) } }); toast('Tax payment recorded'); reload(); } catch (err) { toast(err.message); } });
+  });
+  $('#taxset', view).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = formData(e.target);
+    await busy(e.submitter, async () => { try { await api('/api/admin/accounts/tax', { method: 'PUT', body: { rate: Number(f.rate), basis: f.basis } }); toast('Tax setting saved'); reload(); } catch (err) { toast(err.message); } });
+  });
+  $$('[data-paid]', view).forEach((b) => b.addEventListener('click', async () => {
+    await busy(b, async () => { try { await api('/api/admin/accounts/payments', { method: 'POST', body: { kind: 'supplier', ref: b.dataset.paid, amount: Number(b.dataset.amt) } }); toast('Marked as paid'); reload(); } catch (err) { toast(err.message); } });
+  }));
+  $$('[data-undo]', view).forEach((b) => b.addEventListener('click', async () => {
+    await busy(b, async () => { try { await api(`/api/admin/accounts/payments/${b.dataset.undo}`, { method: 'DELETE' }); toast('Payment removed'); reload(); } catch (err) { toast(err.message); } });
+  }));
 }
 
 // ---------- Users ----------
