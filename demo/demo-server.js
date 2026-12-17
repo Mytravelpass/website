@@ -418,6 +418,19 @@ const prodIn = (b, p) => Object.assign(p, { country: req(b.country, 'Country'), 
 on('POST', '/api/admin/visa-products', (c) => { staff(c); const p = prodIn(c.body, { id: id() }); db.products.push(p); return { product: p }; });
 on('PUT', '/api/admin/visa-products/:id', (c) => { staff(c); const p = product(c.params.id) || fail(404, 'Not found'); return { product: prodIn(c.body, p) }; });
 on('GET', '/api/admin/settings', (c) => { staff(c); return { markup: db.markup, hotelMarkup: db.hotelMarkup }; });
+// Accounts (administrators only): the same shape as the server's /api/admin/accounts
+const adminOnly = (c) => { const u = staff(c); if (u.role !== 'admin') fail(403, 'Access restricted to administrators.'); return u; };
+const acct = () => (db.acct = db.acct || { tax: { rate: 5, basis: 'margin' }, payments: [], seq: 1 });
+const acctPayments = () => [...acct().payments].reverse();
+on('GET', '/api/admin/accounts', (c) => { adminOnly(c);
+  const row = (type, x, cost) => ({ type, ref: x.ref, status: x.status, date: String(x.created_at || '').slice(0, 10), currency: x.currency || 'PKR', total: Number(x.total) || 0, cost });
+  const sales = [...db.bookings.map((b) => row('Flight', b, Number(b.base) || 0)), ...db.hotels.map((h) => row('Hotel', h, Number(h.base) || 0)), ...db.packages.map((k) => row('Tour', { ...k, total: k.total ?? pkDue(k) }, null))];
+  return { sales, payments: acctPayments(), tax: acct().tax, currency: 'PKR' }; });
+on('PUT', '/api/admin/accounts/tax', (c) => { adminOnly(c); const rate = Number(c.body.rate); if (!(rate >= 0 && rate <= 25)) fail(400, 'Tax rate must be between 0 and 25%'); if (!['margin', 'full'].includes(c.body.basis)) fail(400, 'Choose whether tax applies to the service charge or the full price'); acct().tax = { rate, basis: c.body.basis }; return { tax: acct().tax }; });
+on('POST', '/api/admin/accounts/payments', (c) => { adminOnly(c); const kind = c.body.kind, amount = Number(c.body.amount), ref = String(c.body.ref || '').trim();
+  if (!['supplier', 'tax'].includes(kind)) fail(400, 'Payment type must be supplier or tax'); if (!(amount > 0)) fail(400, 'Enter an amount above zero'); if (!ref) fail(400, 'Enter the booking reference');
+  const a = acct(); a.payments.push({ id: a.seq++, kind, ref, amount: round(amount), note: null, paid_at: now().slice(0, 10) }); return { payments: acctPayments() }; });
+on('DELETE', '/api/admin/accounts/payments/:id', (c) => { adminOnly(c); const a = acct(); a.payments = a.payments.filter((p) => p.id !== Number(c.params.id)); return { payments: acctPayments() }; });
 on('PUT', '/api/admin/settings', (c) => { staff(c); const m = c.body.markup || {}; if (!(m.percent >= 0 && m.percent <= 50) || !(m.fixed >= 0)) fail(400, 'Markup must be 0–50% and a non-negative fixed amount'); db.markup = { percent: m.percent, fixed: m.fixed }; const hm = c.body.hotelMarkup; if (hm) { if (!(hm.percent >= 0 && hm.percent <= 50) || !(hm.fixed >= 0)) fail(400, 'Hotel markup must be 0–50% and a non-negative fixed amount'); db.hotelMarkup = { percent: hm.percent, fixed: hm.fixed }; } return { markup: db.markup, hotelMarkup: db.hotelMarkup }; });
 on('GET', '/api/admin/users', (c) => { staff(c); const q = c.query.get('q'); return { users: db.users.filter((u) => match(q, u.name, u.email)).reverse().map(pub) }; });
 on('PATCH', '/api/admin/users/:id', (c) => { staff(c); const u = db.users.find((x) => x.id === Number(c.params.id)) || fail(404, 'Not found'); u.role = c.body.role; return { ok: true }; });

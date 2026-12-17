@@ -458,6 +458,19 @@ CREATE TABLE IF NOT EXISTS audit_log (
 );
 CREATE INDEX IF NOT EXISTS audit_log_at ON audit_log(at);
 CREATE INDEX IF NOT EXISTS audit_log_action ON audit_log(action, at);
+
+-- Accounts (Admin > Accounts, administrators only): payments we made by hand, so the screen can show what is still owed.
+CREATE TABLE IF NOT EXISTS account_payments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL,                             -- supplier (cost of one booking) | tax (Sindh sales tax for one month)
+  ref TEXT NOT NULL,                              -- booking reference for supplier, YYYY-MM for tax
+  amount REAL NOT NULL,
+  note TEXT,
+  paid_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d','now')),
+  by_user INTEGER REFERENCES users(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS account_payments_ref ON account_payments(kind, ref);
 `);
 
 function getSetting(key, def) {
