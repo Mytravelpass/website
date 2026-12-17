@@ -206,14 +206,19 @@ if (PUBLIC) {
     const label = (d) => pages.find((q) => q[0] === d)[2].split(' | ')[0];
     const v = visaByDir[dir];
     const facts = v ? `<h2>${escA(v.country)} visa at a glance</h2><ul><li>Visa type: ${escA(v.type)}</li><li>Processing time: ${escA(v.processing)}</li><li>Validity: ${escA(v.validity)}</li><li>Length of stay: ${escA(v.stay)}</li></ul>
-      <h2>Documents you will need</h2><ul>${(v.requirements || []).map((r) => `<li>${escA(r.label)}</li>`).join('')}</ul>` : '';
-    return `<main id="view" tabindex="-1"><div class="page seo-static"><h1 class="page-title">${escA(dir ? title.split(' | ')[0] : 'Your whole trip, in one place')}</h1><p>${escA(desc)}</p>${facts}
+      <p>${escA(v.description)}</p>
+      <h2>Documents you will need</h2>${(v.requirements || []).map((r) => `<h3>${escA(r.label)}${r.required ? '' : ' (if it applies to you)'}</h3><ul>${(r.details || []).map((d) => `<li>${escA(d)}</li>`).join('')}</ul>`).join('')}
+      ${(v.notes || []).length ? `<h2>Good to know</h2><ul>${v.notes.map((n) => `<li>${escA(n)}</li>`).join('')}</ul>` : ''}` : '';
+    // The visa index lists every country page, so crawlers can reach all of them from one place.
+    const countries = dir === 'visa/' ? `<h2>Visas by country</h2><ul>${Object.entries(visaByDir).map(([d, x]) => `<li><a href="/${d}">${escA(x.country)}: ${escA(x.type)}</a></li>`).join('')}</ul>` : '';
+    return `<main id="view" tabindex="-1"><div class="page seo-static"><h1 class="page-title">${escA(dir ? title.split(' | ')[0] : 'Your whole trip, in one place')}</h1><p>${escA(desc)}</p>${facts}${countries}
       <nav aria-label="Explore ${NAME}"><h2>Explore ${NAME}</h2><ul>${MAIN_LINKS.filter((d) => d !== dir).map((d) => `<li><a href="/${d}">${escA(label(d))}</a></li>`).join('')}</ul></nav></div></main>`;
   };
+  const visaService = (dir) => visaByDir[dir] ? `\n  <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Service', name: `${visaByDir[dir].country} ${visaByDir[dir].type}`, serviceType: 'Visa application assistance', description: visaByDir[dir].description, provider: { '@type': 'TravelAgency', name: NAME, url: domain + '/' }, url: domain + '/' + dir }).replace(/</g, '\\u003c')}</script>` : '';
   const crumbs = (dir, title) => dir ? `\n  <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: NAME, item: domain + '/' }, { '@type': 'ListItem', position: 2, name: title.split(' | ')[0], item: domain + '/' + dir }] }).replace(/</g, '\\u003c')}</script>` : '';
   for (const [dir, route, title, desc] of pages) {
     let t = base.replace(/<title>[^<]*<\/title>/, `<title>${escA(title)}</title>`).replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${escA(desc)}">`)
-      .replace('<meta charset="utf-8">', `<meta charset="utf-8">\n  ${head(dir, route, title, desc)}${crumbs(dir, title)}`)
+      .replace('<meta charset="utf-8">', `<meta charset="utf-8">\n  ${head(dir, route, title, desc)}${crumbs(dir, title)}${visaService(dir)}`)
       .replace(/<main id="view"[^>]*>[\s\S]*?<\/main>/, () => staticMain(dir, title, desc));
     if (dir) t = t.replace('<html lang="en">', `<html lang="en" data-route="${escA(route)}">`);
     fs.mkdirSync(path.join(OUT, dir), { recursive: true });
