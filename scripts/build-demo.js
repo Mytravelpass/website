@@ -184,9 +184,11 @@ if (PUBLIC) {
   const PHOTOS = Object.fromEntries([...fs.readFileSync(path.join(ROOT, 'app/js/landmarks.js'), 'utf8').matchAll(/\b([A-Z]{2}): '([0-9a-f-]+)'/g)].map((m) => [m[1], `https://images.unsplash.com/photo-${m[2]}?w=1200&h=630&q=75&fit=crop&auto=format`]));
   const shareImage = {};
   const seenCountry = new Set();
+  const visaByDir = {};
   VISA_CATALOGUE.forEach((v, i) => {
     if (seenCountry.has(v.country)) return; seenCountry.add(v.country);
     if (PHOTOS[v.code]) shareImage[`visa/${slug(v.country)}/`] = PHOTOS[v.code];
+    visaByDir[`visa/${slug(v.country)}/`] = v;
     pages.push([`visa/${slug(v.country)}/`, `/visa/${i + 1}`, `${v.country} Visa: Documents, Fees and Processing | ${NAME}`,
       `${v.country} ${v.type}: document checklist, processing time (${v.processing}) and fee. Apply online with ${NAME}.`]);
   });
@@ -195,11 +197,24 @@ if (PUBLIC) {
     description: pages[0][3], makesOffer: ['Flights', 'Hotels', 'Make Your Tour', 'Visa applications', 'Travel insurance', 'Excursions', 'Attraction and event tickets', 'Car rental', 'Airport transfers', 'Bus tickets', 'Rail tickets', 'Ferry tickets', 'Travel eSIM'].map((n) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: n } })) };
   const head = (dir, route, title, desc) => {
     const url = domain + '/' + dir;
-    return `<base href="/">\n  <link rel="canonical" href="${url}">\n  <meta property="og:type" content="website">\n  <meta property="og:site_name" content="${NAME}">\n  <meta property="og:title" content="${escA(title)}">\n  <meta property="og:description" content="${escA(desc)}">\n  <meta property="og:url" content="${url}">\n  <meta property="og:image" content="${shareImage[dir] || domain + '/img/icon-512.png'}">\n  <meta name="twitter:card" content="${shareImage[dir] ? 'summary_large_image' : 'summary'}">\n  <script type="application/ld+json">${JSON.stringify(dir ? { '@context': 'https://schema.org', '@type': 'WebPage', name: title, description: desc, url, isPartOf: { '@type': 'WebSite', name: NAME, url: domain + '/' } } : org).replace(/</g, '\\u003c')}</script>`;
+    return `<base href="/">\n  <link rel="canonical" href="${url}">\n  <meta property="og:type" content="website">\n  <meta property="og:site_name" content="${NAME}">\n  <meta property="og:title" content="${escA(title)}">\n  <meta property="og:description" content="${escA(desc)}">\n  <meta property="og:url" content="${url}">\n  <meta property="og:image" content="${shareImage[dir] || domain + '/img/share.png'}">\n  <meta property="og:image:width" content="1200">\n  <meta property="og:image:height" content="630">\n  <meta name="twitter:card" content="summary_large_image">\n  <script type="application/ld+json">${JSON.stringify(dir ? { '@context': 'https://schema.org', '@type': 'WebPage', name: title, description: desc, url, isPartOf: { '@type': 'WebSite', name: NAME, url: domain + '/' } } : org).replace(/</g, '\\u003c')}</script>`;
   };
+  // What a crawler that does not run scripts sees: a real heading, the page's own text and plain links to the main pages.
+  // The app replaces all of it as soon as it starts, so visitors only ever see the finished screen.
+  const MAIN_LINKS = ['flights/', 'hotels/', 'make-your-tour/', 'visa/', 'student-visas/', 'immigration/', 'travel-insurance/', 'travel-requirements/', 'help/', 'partners/'];
+  const staticMain = (dir, title, desc) => {
+    const label = (d) => pages.find((q) => q[0] === d)[2].split(' | ')[0];
+    const v = visaByDir[dir];
+    const facts = v ? `<h2>${escA(v.country)} visa at a glance</h2><ul><li>Visa type: ${escA(v.type)}</li><li>Processing time: ${escA(v.processing)}</li><li>Validity: ${escA(v.validity)}</li><li>Length of stay: ${escA(v.stay)}</li></ul>
+      <h2>Documents you will need</h2><ul>${(v.requirements || []).map((r) => `<li>${escA(r.label)}</li>`).join('')}</ul>` : '';
+    return `<main id="view" tabindex="-1"><div class="page seo-static"><h1 class="page-title">${escA(dir ? title.split(' | ')[0] : 'Your whole trip, in one place')}</h1><p>${escA(desc)}</p>${facts}
+      <nav aria-label="Explore ${NAME}"><h2>Explore ${NAME}</h2><ul>${MAIN_LINKS.filter((d) => d !== dir).map((d) => `<li><a href="/${d}">${escA(label(d))}</a></li>`).join('')}</ul></nav></div></main>`;
+  };
+  const crumbs = (dir, title) => dir ? `\n  <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: NAME, item: domain + '/' }, { '@type': 'ListItem', position: 2, name: title.split(' | ')[0], item: domain + '/' + dir }] }).replace(/</g, '\\u003c')}</script>` : '';
   for (const [dir, route, title, desc] of pages) {
     let t = base.replace(/<title>[^<]*<\/title>/, `<title>${escA(title)}</title>`).replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${escA(desc)}">`)
-      .replace('<meta charset="utf-8">', `<meta charset="utf-8">\n  ${head(dir, route, title, desc)}`);
+      .replace('<meta charset="utf-8">', `<meta charset="utf-8">\n  ${head(dir, route, title, desc)}${crumbs(dir, title)}`)
+      .replace(/<main id="view"[^>]*>[\s\S]*?<\/main>/, () => staticMain(dir, title, desc));
     if (dir) t = t.replace('<html lang="en">', `<html lang="en" data-route="${escA(route)}">`);
     fs.mkdirSync(path.join(OUT, dir), { recursive: true });
     fs.writeFileSync(path.join(OUT, dir, 'index.html'), t);
