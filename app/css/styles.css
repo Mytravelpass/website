@@ -3433,3 +3433,13 @@ body .why-grid > * { max-width: none; }
    `.card > p` is overridden here so the text isn't narrower than the picture above it. */
 .apod-card > p.mt { max-width: none; }
 .apod-img { width: 100%; height: auto; display: block; margin-top: 10px; background: var(--tone-soft, #F5F5F7); }
+
+/* FOOTER COLUMN ALIGNMENT: at wide desktop widths the three link columns (Information, Legal, Partners)
+   were equal 1fr grid tracks in a container running the full page width, so each short list of links sat
+   stranded in the left of a much wider cell, reading as uneven, growing gaps with a lot of dead space
+   after the last column. The three link columns now size to their own content and sit snugly together;
+   the brand column (1fr) absorbs the remaining width, so any leftover space collects in the one gap
+   between the brand text and the link columns instead of being spread unevenly across three. */
+@media (min-width: 760px) {
+  .footer-inner { grid-template-columns: minmax(0, 1fr) repeat(3, max-content) !important; justify-content: start; column-gap: 48px; }
+}
