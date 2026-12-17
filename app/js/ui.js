@@ -2,6 +2,7 @@ import { icon } from './icons.js';
 // Small UI helpers: escaping, formatting, toasts, sheets, loading states.
 import { state } from './api.js';
 import { regionCurrency } from './region.js';
+import { playSound } from './sound.js';
 
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const $ = (sel, root = document) => root.querySelector(sel);
@@ -57,6 +58,7 @@ export function toast(msg, kind = 'info') {
   document.body.appendChild(t);
   requestAnimationFrame(() => t.classList.add('show'));
   setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, kind === 'error' ? 5000 : 3000);
+  playSound(kind === 'success' ? 'success' : kind === 'error' ? 'error' : 'notification');
 }
 
 // Bottom sheet / modal. Returns { el, close }.

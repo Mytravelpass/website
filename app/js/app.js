@@ -2,6 +2,7 @@ import { loadSession, state } from './api.js';
 import { $, $$, esc, errorBox, toast, displayCurrency } from './ui.js';
 import { loadRegion } from './region.js';
 import { go } from './nav.js';
+import { playSound } from './sound.js';
 import * as flights from './views/flights.js';
 import * as visa from './views/visa.js';
 import * as hotels from './views/hotels.js';
@@ -151,6 +152,10 @@ function renderFooter() {
   $('#footer-owner').textContent = ag.name || name;
   $('#footer-notice').innerHTML = `<strong>Important Notice:</strong> ${esc(name)} is a private travel agency. It is not a government website and is not affiliated with any embassy, consulate or government department. Visa decisions are made solely by the issuing authorities.`;
 }
+
+// A soft tap on the main call-to-action buttons (search, proceed to pay, submit…), not on quiet/ghost buttons,
+// tabs or filters, so it only ever marks a deliberate "go" action.
+document.addEventListener('click', (e) => { if (e.target.closest('.btn-primary, .pill-main')) playSound('click'); });
 
 // Safety net: an unexpected error shows a message instead of freezing the screen
 window.addEventListener('error', (e) => { console.error(e.error || e.message); toast('An unexpected error has occurred. Please try again.', 'error'); });
