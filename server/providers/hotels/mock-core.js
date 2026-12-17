@@ -18,6 +18,17 @@ function mhLongDate(iso) {
   return new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
+// Places a sample hotel at its stated distance from the city's landmark, on a bearing drawn from its seed,
+// so the demo pin agrees with the "x km from <landmark>" text instead of a separate random point.
+function mhOffset(lat0, lng0, meters, bearingRad) {
+  const R = 6371000;
+  const d = meters / R;
+  const lat1r = (lat0 * Math.PI) / 180, lng1r = (lng0 * Math.PI) / 180;
+  const lat2r = Math.asin(Math.sin(lat1r) * Math.cos(d) + Math.cos(lat1r) * Math.sin(d) * Math.cos(bearingRad));
+  const lng2r = lng1r + Math.atan2(Math.sin(bearingRad) * Math.sin(d) * Math.cos(lat1r), Math.cos(d) - Math.sin(lat1r) * Math.sin(lat2r));
+  return { latitude: Math.round((lat2r * 180 / Math.PI) * 1e5) / 1e5, longitude: Math.round((lng2r * 180 / Math.PI) * 1e5) / 1e5 };
+}
+
 const MH_FIRST = ['Crescent', 'Pearl', 'Horizon', 'Meridian', 'Oasis', 'Heritage', 'Cedar', 'Saffron', 'Amber', 'Sapphire', 'Lotus', 'Falcon', 'Majestic', 'Golden Gate', 'Silver Palm', 'Al Noor'];
 const MH_SECOND = ['Hotel', 'Suites', 'Grand Hotel', 'Residence', 'Tower Hotel', 'Plaza Hotel', 'Inn', 'Hotel & Spa', 'Hotel Apartments', 'Boutique Hotel'];
 const MH_STARS = [5, 4, 3, 4, 5, 3, 4, 3, 2, 4, 5, 3, 4, 3];
@@ -78,10 +89,12 @@ function mockHotelsFor(city, q, todayIso) {
       return { name: rname, rates };
     });
     const allRates = rooms.flatMap((r) => r.rates);
+    const pos = city.lat != null && city.lng != null ? mhOffset(city.lat, city.lng, dist, mhHash(seed + 'brg') * 2 * Math.PI) : null;
     out.push({
       provider: 'mock', code: seed, name, stars,
       city: city.city, countryCode: city.countryCode, country: city.country,
       area, address: `${area}, ${city.city}, ${city.country}`, distance: distText, distanceMeters: dist,
+      latitude: pos ? pos.latitude : null, longitude: pos ? pos.longitude : null,
       amenities: MH_AMENITIES[stars],
       rooms,
       minPrice: Math.min(...allRates.map((r) => r.price.total)),
@@ -91,4 +104,4 @@ function mockHotelsFor(city, q, todayIso) {
   return out;
 }
 
-module.exports = { mhHash, mhAddDays, mhLongDate, MH_FIRST, MH_SECOND, MH_STARS, MH_ROOMS, MH_AMENITIES, MH_STAR_FACTOR, mockHotelsFor };
+module.exports = { mhHash, mhAddDays, mhLongDate, mhOffset, MH_FIRST, MH_SECOND, MH_STARS, MH_ROOMS, MH_AMENITIES, MH_STAR_FACTOR, mockHotelsFor };

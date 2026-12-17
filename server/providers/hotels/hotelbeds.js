@@ -113,6 +113,8 @@ function parseAvailability(data, q) {
       area: titleCase(h.zoneName || ''), address: [titleCase(h.zoneName), c.city || titleCase(h.destinationName)].filter(Boolean).join(', '),
       distance: km == null ? '' : km < 1 ? `${Math.round(km * 100) * 10} m from ${c.landmark}` : `${km.toFixed(1)} km from ${c.landmark}`,
       distanceMeters: km == null ? null : Math.round(km * 1000),
+      latitude: h.latitude != null ? Number(h.latitude) : null,
+      longitude: h.longitude != null ? Number(h.longitude) : null,
       amenities: [],
       rooms,
       minPrice: Math.min(...all.map((r) => r.price.total)),

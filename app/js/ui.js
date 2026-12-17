@@ -171,6 +171,31 @@ export const payBadge = (s) => { const [label, kind] = PAY_STATUS[s] || [s, 'mut
 export const statusLabel = (s, kind) => (STATUS_BY_KIND[kind]?.[s] || STATUS[s] || [s, 'muted'])[0];
 export const badge = (s, kindOf) => { const [label, kind] = STATUS_BY_KIND[kindOf]?.[s] || STATUS[s] || [s, 'muted']; return `<span class="badge badge-${kind}">${esc(label)}</span>`; };
 export const stars = (n) => (n ? `<span class="stars" role="img" aria-label="${n}-star hotel">${'★'.repeat(n)}</span>` : '');
+
+// A location map built from plain OpenStreetMap tiles (free, no key) - no mapping library or extra script needed.
+// Shows a 3x3 tile grid at a fixed zoom with a pin placed at the exact point, and the required attribution.
+export function staticMap(lat, lng, label = 'Location') {
+  if (lat == null || lng == null) return '';
+  const zoom = 15;
+  const n = 2 ** zoom;
+  const latRad = (lat * Math.PI) / 180;
+  const xTile = ((lng + 180) / 360) * n;
+  const yTile = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
+  const cx = Math.floor(xTile), cy = Math.floor(yTile);
+  const fracX = xTile - cx, fracY = yTile - cy;
+  const tiles = [];
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      tiles.push(`<img src="https://tile.openstreetmap.org/${zoom}/${cx + dx}/${cy + dy}.png" width="256" height="256" alt="" loading="lazy">`);
+    }
+  }
+  const pinLeft = ((1 + fracX) / 3) * 100, pinTop = ((1 + fracY) / 3) * 100;
+  return `<div class="static-map" role="img" aria-label="Map showing the location of ${esc(label)}">
+    <div class="static-map-grid">${tiles.join('')}</div>
+    <div class="static-map-pin" style="left:${pinLeft}%;top:${pinTop}%">${icon('pin')}</div>
+  </div>
+  <p class="map-attrib small muted">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</p>`;
+}
 export function nightsBetween(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 86400000); }
 export function addDays(iso, n) { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 

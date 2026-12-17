@@ -3414,3 +3414,12 @@ body .footer-brand p { margin-top: 16px; }
 /* HOME, BOTTOM SECTIONS: the heading is centred, so the six promises under it are centred too (they were left-aligned under a centred heading). */
 body .why-grid, body .why-grid * { text-align: center; }
 body .why-grid > * { max-width: none; }
+
+/* LOCATION MAP: a plain OpenStreetMap tile grid with a pin, used on the hotel details page. No mapping library or key. */
+.static-map { position: relative; width: 100%; aspect-ratio: 1 / 1; max-height: 360px; overflow: hidden; background: var(--tone-soft, #F5F5F7); }
+.static-map-grid { position: absolute; top: 50%; left: 50%; width: 300%; height: 300%; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); }
+.static-map-grid img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.static-map-pin { position: absolute; width: 28px; height: 28px; transform: translate(-50%, -100%); color: #E5472A; filter: drop-shadow(0 2px 2px rgba(10, 35, 66, .35)); }
+.static-map-pin .ic { width: 100%; height: 100%; fill: currentColor; }
+.map-attrib { margin: 6px 0 0; }
+.map-attrib a { color: inherit; }

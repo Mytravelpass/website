@@ -22,7 +22,7 @@ function servicesSource() {
   let out = '// Generated from the server code by scripts/demo-gen.js. Do not edit by hand.\n';
   out += `export const HOTEL_CITIES = ${JSON.stringify(CITIES)};\n`;
   ['MH_FIRST', 'MH_SECOND', 'MH_STARS', 'MH_ROOMS', 'MH_AMENITIES', 'MH_STAR_FACTOR'].forEach((n) => { out += `const ${n} = ${JSON.stringify(mock[n])};\n`; });
-  ['mhHash', 'mhAddDays', 'mhLongDate', 'mockHotelsFor'].forEach((n) => { out += fn(n, mock[n].toString(), n === 'mockHotelsFor'); });
+  ['mhHash', 'mhAddDays', 'mhLongDate', 'mhOffset', 'mockHotelsFor'].forEach((n) => { out += fn(n, mock[n].toString(), n === 'mockHotelsFor'); });
   ['insDays', 'insAge', 'insPremium', 'insQuote'].forEach((n) => { out += fn(n, ins[n].toString()); });
   out += plansSrc.replace('const SAMPLE_PLANS', 'export const SAMPLE_PLANS');
   out += `export const PK_RULES = ${JSON.stringify(core.PK_RULES)};\nexport const PK_LABEL = ${JSON.stringify(core.PK_LABEL)};\nexport const PK_SCOPES = ${JSON.stringify(core.PK_SCOPES)};\nconst PAY_WINDOW_MIN = ${core.PAY_WINDOW_MIN};\nconst PK_MAX_LAYOVER_MIN = ${core.PK_MAX_LAYOVER_MIN};\n`;

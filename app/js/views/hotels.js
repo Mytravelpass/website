@@ -1,7 +1,7 @@
 import { icon } from '../icons.js';
 import { hotelImage, hotelGallery } from '../art.js';
 import { api, state, openFile } from '../api.js';
-import { $, $$, esc, money, date, dateTime, todayISO, addDays, nightsBetween, toast, sheet, busy, loading, empty, errorBox, badge, payBadge, stars, confirmSheet, crumbs, progress, countdown } from '../ui.js';
+import { $, $$, esc, money, date, dateTime, todayISO, addDays, nightsBetween, toast, sheet, busy, loading, empty, errorBox, badge, payBadge, stars, confirmSheet, crumbs, progress, countdown, staticMap } from '../ui.js';
 import { go, needLogin } from '../nav.js';
 import { addRecent, getRecents, clearRecents } from '../recents.js';
 
@@ -257,6 +257,7 @@ export async function detail(view, { id }) {
     </div>
     ${h.distance ? `<p class="hc-loc mt">${icon('pin', 'sm')}<span>${esc(h.distance)}</span></p>` : ''}
     ${h.amenities?.length ? `<div class="hc-tags mt">${h.amenities.map((a) => `<span class="tag">${esc(a)}</span>`).join('')}</div>` : ''}</div>
+    ${h.latitude != null ? `<div class="card mt">${staticMap(h.latitude, h.longitude, h.name)}</div>` : ''}
     <h3 class="mt">Available Rooms</h3>
     ${h.rooms.map((r) => `<div class="card room-card"><h4>${esc(r.name)}</h4>
       ${r.rates.map((rt) => `<div class="rate-row">

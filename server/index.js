@@ -114,7 +114,7 @@ const isHttps = config.appUrl.startsWith('https');
 function securityHeaders(res) {
   const logoHost = (() => { try { const u = require('./lib/integrations').get('flights').airlineLogoUrl; return u ? new URL(u.replace('{code}', 'EK')).origin : ''; } catch { return ''; } })();
   const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-    "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://images.unsplash.com" + (logoHost ? ` ${logoHost}` : '') +
+    "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://images.unsplash.com https://tile.openstreetmap.org" + (logoHost ? ` ${logoHost}` : '') +
     "; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'self'; upgrade-insecure-requests";
   res.setHeader('Content-Security-Policy', csp);
   res.setHeader('X-Content-Type-Options', 'nosniff');
