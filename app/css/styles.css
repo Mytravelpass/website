@@ -3343,10 +3343,3 @@ body .doc-title > strong { font-size: 18px; }
 /* HOME PANEL PICTURES (Dec 2026): wide, calm crop so skylines stay whole; the focus point is set per picture (object-position). */
 @media (min-width: 1001px) { .ap-band .ap-img { aspect-ratio: 21 / 9; max-height: 760px; } }
 @media (max-width: 1000px) and (min-width: 641px) { .ap-band .ap-img { aspect-ratio: 16 / 9; } }
-
-/* ===== PASS SANS (Dec 2026): My Travel Pass's own display typeface, drawn for the brand.
-   Used for page titles and section headings (h1, h2); smaller headings and body text stay Inter. Body text stays Inter for small-size readability. ===== */
-@font-face { font-family: "Pass Sans"; src: url("../fonts/PassSans-Regular.woff") format("woff"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Pass Sans"; src: url("../fonts/PassSans-Bold.woff") format("woff"); font-weight: 600 800; font-style: normal; font-display: swap; }
-:root { --font-display: "Pass Sans", "Inter", system-ui, sans-serif; }
-h1, h2, .page-title, .results-head h2, .section-head h2, .hero h1, .hero-home h1 { font-family: var(--font-display); font-weight: 700; letter-spacing: 0; overflow-wrap: anywhere; }

@@ -99,9 +99,6 @@
 - Header: on desktop (1101px and wider) the logo, the twelve section links and the currency picker share one slim 52px bar, as on apple.com (the menu row is pulled
   up over the logo row with a negative margin and lets clicks through outside its links). Tablets keep two rows; phones use the bottom tab bar. Section pages keep a
   left-aligned title; only the home page title is centred.
-- Typeface (Dec 2026): headings (h1, h2, page titles) use **Pass Sans**, the brand's own display font, drawn for My Travel Pass (`app/fonts/PassSans-Regular.woff`
-  and `-Bold.woff`, `@font-face` in the final "PASS SANS" layer of `styles.css`, `--font-display`). Body text, small headings, buttons and forms stay Inter. Pass Sans is
-  wider than Inter and rougher at small sizes, so do not use it below about 22px. Glyph source: Regular and Bold, Latin letters, digits and common punctuation only.
 - Design: the last layers of `app/css/styles.css` ("COLOUR FINISH" and "EDGES") set the look: logo navy #0A2342 and coral #E5472A, The final layer, "READABILITY AND ALIGNMENT", sets the type and the grid: Inter everywhere (Google Fonts), 16px reading text,
   supporting text `--ink-2` #44546C, lines capped at about 75 characters; the logo, menu, title band, cards and footer share one left and
   right edge at every width (16px on phones, 24px on tablets, the 1040px column on desktops); in search forms every field is one box with
