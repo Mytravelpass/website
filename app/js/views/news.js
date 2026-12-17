@@ -1,7 +1,8 @@
-// Travel News (live feed, server-side cached) and the Safe Travel Guide (static educational content).
+// Travel News (live feed, server-side cached), the Safe Travel Guide (static educational content),
+// and Country Facts (population, GDP etc. from the World Bank's free, keyless Open Data API).
 import { icon } from '../icons.js';
 import { api } from '../api.js';
-import { $, $$, esc, dateTime, loading, empty, errorBox } from '../ui.js';
+import { $, $$, esc, dateTime, loading, empty, errorBox, COUNTRIES, countryOptions } from '../ui.js';
 
 const KEY = 'tp_newstab';
 function savedTab() { try { return sessionStorage.getItem(KEY) || 'news'; } catch { return 'news'; } }
@@ -60,19 +61,75 @@ async function drawNews(el) {
   } catch (e) { el.innerHTML = errorBox(e.message); }
 }
 
+// ---- Country Facts: population, GDP etc. from the World Bank's free, keyless Open Data API ----
+const WB_INDICATORS = [['population', 'SP.POP.TOTL'], ['gdp', 'NY.GDP.MKTP.CD'], ['gdpPerCapita', 'NY.GDP.PCAP.CD'], ['lifeExpectancy', 'SP.DYN.LE00.IN']];
+const wbCache = new Map();
+function wbMoney(n) {
+  if (n >= 1e9) return `$${(n / 1e9).toFixed(1)} billion`;
+  if (n >= 1e6) return `$${(n / 1e6).toFixed(1)} million`;
+  return `$${Math.round(n).toLocaleString()}`;
+}
+function wbNumber(n) {
+  if (n >= 1e9) return `${(n / 1e9).toFixed(2)} billion`;
+  if (n >= 1e6) return `${(n / 1e6).toFixed(1)} million`;
+  return Math.round(n).toLocaleString();
+}
+async function fetchWorldBank(iso2) {
+  if (wbCache.has(iso2)) return wbCache.get(iso2);
+  const entries = await Promise.all(WB_INDICATORS.map(async ([key, code]) => {
+    try {
+      const res = await fetch(`https://api.worldbank.org/v2/country/${iso2}/indicator/${code}?format=json&per_page=1&mrnev=1`);
+      const data = await res.json();
+      const row = data?.[1]?.[0];
+      return [key, row && row.value != null ? { value: row.value, year: row.date } : null];
+    } catch { return [key, null]; }
+  }));
+  const out = Object.fromEntries(entries);
+  wbCache.set(iso2, out);
+  return out;
+}
+async function loadFacts(resultEl, iso2) {
+  resultEl.innerHTML = loading('Loading World Bank data…');
+  const name = COUNTRIES.find((c) => c[0] === iso2)?.[1] || iso2;
+  try {
+    const d = await fetchWorldBank(iso2);
+    if (!d.population && !d.gdp && !d.gdpPerCapita && !d.lifeExpectancy) {
+      resultEl.innerHTML = empty('No Data Available', `The World Bank does not publish these figures for ${name}.`, '', 'compass');
+      return;
+    }
+    resultEl.innerHTML = `<div class="card"><h3>${esc(name)}</h3>
+      <div class="facts">
+        ${d.population ? `<div><small>Population (${esc(d.population.year)})</small><strong>${wbNumber(d.population.value)}</strong></div>` : ''}
+        ${d.gdp ? `<div><small>GDP (${esc(d.gdp.year)})</small><strong>${wbMoney(d.gdp.value)}</strong></div>` : ''}
+        ${d.gdpPerCapita ? `<div><small>GDP per Capita (${esc(d.gdpPerCapita.year)})</small><strong>${wbMoney(d.gdpPerCapita.value)}</strong></div>` : ''}
+        ${d.lifeExpectancy ? `<div><small>Life Expectancy at Birth (${esc(d.lifeExpectancy.year)})</small><strong>${d.lifeExpectancy.value.toFixed(1)} years</strong></div>` : ''}
+      </div>
+      <p class="muted small mt">Source: World Bank Open Data. Figures are the most recent each indicator has published, which can lag a year or two behind the present.</p>
+    </div>`;
+  } catch { resultEl.innerHTML = errorBox('Could not load World Bank data right now. Please try again in a moment.'); }
+}
+function drawFacts(el) {
+  el.innerHTML = `<div class="card"><label class="field"><small>Country</small><select id="wb-country">${countryOptions('PK')}</select></label></div>
+    <div id="wb-result" class="mt"></div>`;
+  const sel = $('#wb-country', el);
+  const result = $('#wb-result', el);
+  sel.onchange = () => loadFacts(result, sel.value);
+  loadFacts(result, sel.value);
+}
+
 function drawGuide(el) {
   el.innerHTML = GUIDE.map(([ic, title, items]) => `<section class="help-topic"><h2><span class="fi">${icon(ic)}</span>${esc(title)}</h2>
     ${items.map(([q, a]) => `<details class="card help-q"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>`).join('');
 }
 
 export async function page(view, _p, query) {
-  const tab = ['news', 'guide'].includes(query?.get('tab')) ? query.get('tab') : savedTab();
+  const tab = ['news', 'guide', 'facts'].includes(query?.get('tab')) ? query.get('tab') : savedTab();
   view.innerHTML = `
   <section class="hero hero-sm hero-travel">
     <div class="hero-inner">
       <span class="overline">Travel News</span>
       <h1>Travel News &amp; Safe Travel Guide</h1>
-      <p>The latest travel-related headlines, and a short guide to travelling respectfully and safely abroad.</p>
+      <p>The latest travel-related headlines, a short guide to travelling respectfully and safely abroad, and key country facts.</p>
     </div>
   </section>
   <div class="page help-page">
@@ -80,6 +137,7 @@ export async function page(view, _p, query) {
       <div class="chips" role="tablist" aria-label="Section">
         <button type="button" role="tab" data-tab="news" class="chip ${tab === 'news' ? 'active' : ''}" aria-selected="${tab === 'news'}">${icon('news', 'sm')} Latest News</button>
         <button type="button" role="tab" data-tab="guide" class="chip ${tab === 'guide' ? 'active' : ''}" aria-selected="${tab === 'guide'}">${icon('guide', 'sm')} Safe Travel Guide</button>
+        <button type="button" role="tab" data-tab="facts" class="chip ${tab === 'facts' ? 'active' : ''}" aria-selected="${tab === 'facts'}">${icon('compass', 'sm')} Country Facts</button>
       </div>
     </div>
     <div id="news-body"></div>
@@ -88,7 +146,7 @@ export async function page(view, _p, query) {
   const show = (t) => {
     saveTab(t);
     $$('[data-tab]', view).forEach((b) => { b.classList.toggle('active', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); });
-    if (t === 'guide') drawGuide(body); else drawNews(body);
+    if (t === 'guide') drawGuide(body); else if (t === 'facts') drawFacts(body); else drawNews(body);
   };
   $$('[data-tab]', view).forEach((b) => { b.onclick = () => show(b.dataset.tab); });
   show(tab);
