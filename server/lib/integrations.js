@@ -133,6 +133,14 @@ const SCHEMA = [
     testable: true,
   },
   {
+    id: 'timatic', group: 'Documents', title: 'Timatic AutoCheck (passport/visa/health check)', icon: 'passport',
+    description: 'IATA\'s Timatic AutoCheck checks whether a traveller\'s documents (passport, visa, health) are sufficient for a whole journey, for use on the Visa/Immigration pages. Off by default: the free tier listed on IATA\'s developer portal (api.developer.iata.org) needs its own sign-in to confirm the request/response format and the actual request limit before this can go live, which has not been done yet - paste the key below once that\'s confirmed. IATA\'s main Timatic AutoCheck page is sales-gated ("Request a demo"), so verify the free listing still gives working access before relying on it.',
+    fields: [
+      F('provider', 'Status', { type: 'select', env: 'TIMATIC_PROVIDER', def: 'none', options: [['none', 'Off'], ['timatic_autocheck', 'Timatic AutoCheck']] }),
+      F('apiKey', 'API key', { type: 'secret', env: 'TIMATIC_API_KEY', help: 'From your api.developer.iata.org account, Timatic AutoCheck REST API subscription.' }),
+    ],
+  },
+  {
     id: 'webhooks', group: 'Developers', title: 'Webhooks', icon: 'sliders',
     description: 'Send every booking, payment and visa event to another system (CRM, accounting, Zapier, your own software). Requests are signed with X-Signature (HMAC-SHA256).',
     fields: [F('url', 'Webhook URL', { env: 'WEBHOOK_URL' }), F('secret', 'Signing secret', { type: 'secret', env: 'WEBHOOK_SECRET' })],
