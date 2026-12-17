@@ -69,7 +69,7 @@ function enquiryMode(page) {
     if (!hit) { if (required) throw new Error(`enquiry mode: cannot find ${String(from).slice(0, 70)} in ${path.relative(OUT, file)}`); return; }
     fs.writeFileSync(file, t.replace(from, to));
   };
-  for (const f of ['admin.js', 'pay.js', 'vendor.js']) fs.rmSync(js(`views/${f}`), { force: true });
+  for (const f of ['admin.js', 'pay.js', 'vendor.js', 'alerts.js']) fs.rmSync(js(`views/${f}`), { force: true });
   fs.rmSync(js('accounts-calc.js'), { force: true }); // administrators-only calculations; the page that uses them is removed above
   // The privacy policy is published once its template blanks are filled in (see START-HERE.md); while any
   // remain, the page is removed and its footer link hidden below, rather than shipping a page with blanks.
@@ -89,6 +89,8 @@ function enquiryMode(page) {
   }
   patch(js('app.js'), /^import \* as admin from '\.\/views\/admin\.js';\n/m, '');
   patch(js('app.js'), /^import \* as vendor from '\.\/views\/vendor\.js';\n/m, '');
+  patch(js('app.js'), /^import \* as alerts from '\.\/views\/alerts\.js';\n/m, '');
+  patch(js('app.js'), /\n\s*alerts\.sync\(state\.user\);/, '');
   patch(js('app.js'), /^import \* as pay from '\.\/views\/pay\.js';\n/m, '');
   patch(js('app.js'), 'function match(path) {', `// Public website: every search, result and booking page works as it will with live supplier APIs
 // (sample data). Only the final step (creating a booking or paying) is held until online booking opens.
@@ -135,7 +137,7 @@ export async function api(path, { method = 'GET', body } = {}) {
   page = page.replace(/<title>[^<]*<\/title>/, '<title>My Travel Pass | Flights, Hotels, Make Your Tour, Visa &amp; Insurance</title>');
   // admin.js and pay.js are deleted above; drop their modulepreload tags too, or every visitor's browser
   // requests two files that no longer exist and logs a 404 on first load.
-  for (const f of ['admin.js', 'pay.js', 'vendor.js']) {
+  for (const f of ['admin.js', 'pay.js', 'vendor.js', 'alerts.js']) {
     const tag = `  <link rel="modulepreload" href="js/views/${f}">\n`;
     if (!page.includes(tag)) throw new Error(`enquiry mode: cannot find modulepreload tag for ${f} in index.html`);
     page = page.replace(tag, '');

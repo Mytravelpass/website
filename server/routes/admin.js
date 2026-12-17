@@ -228,6 +228,24 @@ module.exports = (r) => {
     return { payments: all('SELECT id, kind, ref, amount, note, paid_at FROM account_payments ORDER BY id DESC') };
   });
 
+  // ---- Order alerts: work waiting for this person's departments (the portal polls this and rings for anything new) ----
+  r.get('/api/admin/alerts', (ctx) => {
+    requireStaff(ctx);
+    const can = (area) => canUse(ctx.user, area);
+    const items = [];
+    const add = (area, kind, ref, label, link, at) => { if (can(area)) items.push({ key: `${kind}:${ref}`, area, ref, label, link, at: String(at || '') }); };
+    for (const x of all(`SELECT ref, created_at FROM bookings WHERE status = 'paid' ORDER BY id DESC LIMIT 50`)) add('bookings', 'flight', x.ref, `Flight ${x.ref} is paid: issue the ticket`, `/admin/bookings/${x.ref}`, x.created_at);
+    for (const x of all(`SELECT ref, status, created_at FROM hotel_bookings WHERE status IN ('quote_requested','paid') ORDER BY id DESC LIMIT 50`)) add('hotels', 'hotel', x.ref, x.status === 'paid' ? `Hotel ${x.ref} is paid: confirm it` : `Hotel request ${x.ref}: send the quotation`, `/admin/hotels/${x.ref}`, x.created_at);
+    for (const x of all(`SELECT ref, created_at FROM package_bookings WHERE status = 'paid' ORDER BY id DESC LIMIT 50`)) add('tours', 'tour', x.ref, `Tour ${x.ref} is paid: book the services`, `/admin/packages/${x.ref}`, x.created_at);
+    for (const x of all(`SELECT ref, created_at FROM insurance_policies WHERE status = 'paid' ORDER BY id DESC LIMIT 50`)) add('insurance', 'policy', x.ref, `Insurance ${x.ref} is paid: issue the policy`, `/admin/insurance/${x.ref}`, x.created_at);
+    for (const x of all(`SELECT ref, created_at FROM payments WHERE status = 'review' ORDER BY id DESC LIMIT 50`)) add('payments', 'payment', x.ref, `Payment ${x.ref} needs checking`, '/admin/payments?status=review', x.created_at);
+    for (const x of all(`SELECT * FROM visa_applications WHERE status = 'submitted' ORDER BY id DESC LIMIT 100`)) add(visaArea(x), 'visa', x.ref, `New visa file ${x.ref} is paid: start work`, `/admin/visa/${x.ref}`, x.created_at);
+    for (const x of all(`SELECT i.id, i.invoice_no, i.created_at, u.name FROM vendor_invoices i JOIN users u ON u.id = i.vendor_user_id WHERE i.status = 'submitted' ORDER BY i.id DESC LIMIT 50`)) add('accounts', 'invoice', String(x.id), `Vendor invoice ${x.invoice_no} from ${x.name}: review`, '/admin/vendor-invoices?status=submitted', x.created_at);
+    for (const x of all(`SELECT ref, created_at, category_title FROM partner_applications WHERE status = 'new' ORDER BY id DESC LIMIT 50`)) add('content', 'partner', x.ref, `New partner application ${x.ref} (${x.category_title}): review`, `/admin/partners/${x.ref}`, x.created_at);
+    items.sort((a, b) => b.at.localeCompare(a.at));
+    return { items };
+  });
+
   // ---- Bookings ----
   r.get('/api/admin/bookings', (ctx) => {
     requirePerm(ctx, 'bookings');
