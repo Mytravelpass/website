@@ -93,9 +93,9 @@ export function countryPhotoUrl(code, width = 1280) {
 // city skyline (Unsplash License, free commercial use). `pos` is the crop focus (object-position) so the subject stays in frame.
 export const PANEL_PHOTO = {
   hotels: { id: '1672791195968-0ca4035dbb03', pos: '50% 42%', alt: 'Hotel with a pool and sun loungers' },
-  imm:    { id: '1590083948603-b270aff24cc1', pos: '50% 40%', alt: 'Tower Bridge in London lit up at night, reflected in the Thames' },
-  ins:    { id: '1740333943505-12f7c34d9346', pos: '50% 45%', alt: 'Snow-capped Matterhorn mountain in the Swiss Alps' },
+  imm:    { id: '1581553673739-c4906b5d0de8', pos: '50% 48%', alt: 'An open passport covered in immigration and visa stamps' },
+  ins:    { id: '1632059453001-a34c82782d00', pos: '38% 45%', alt: 'An orange life ring tied to a post beside a calm grey sea' },
   tour:   { id: '1502228362178-086346ac6862', pos: '50% 60%', alt: 'City skyline at sunset, reflected in the water' },
-  trf:    { id: '1512453979798-5ea266f8880c', pos: '50% 50%', alt: 'City towers and highways at sunset' },
+  trf:    { id: '1619221496652-7ee3d7406203', pos: '50% 60%', alt: 'A black premium Mercedes-Benz sedan on an upscale evening street, ready for a transfer' },
 };
 export function panelPhotoUrl(id, width) { return `https://images.unsplash.com/photo-${id}?w=${width}&q=78&auto=format&fit=crop`; }
