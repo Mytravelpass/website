@@ -1,7 +1,7 @@
 'use strict';
 const { one, all, run, json, parse, getSetting, setSetting } = require('../db');
 const { fail } = require('../lib/http');
-const { requireStaff, requireAdmin, publicUser } = require('../lib/auth');
+const { requireStaff, requireAdmin, publicUser, requirePerm, canUse, AREAS, AREA_LABELS, areaList } = require('../lib/auth');
 const { str } = require('../lib/util');
 const { saveUpload } = require('../lib/files');
 const { notify, emit } = require('../lib/notify');
@@ -163,7 +163,7 @@ module.exports = (r) => {
         toConfirm: n(`SELECT COUNT(*) n FROM package_bookings WHERE status IN ('paid','in_progress','visa_processing')`),
       },
       paymentsToReview: n(`SELECT COUNT(*) n FROM payments WHERE status = 'review'`),
-      revenue30d: all(`SELECT currency, ROUND(SUM(amount), 2) AS amount FROM payments WHERE status = 'paid' AND created_at >= datetime('now','-30 days') GROUP BY currency`),
+      revenue30d: !(canUse(ctx.user, 'payments') || canUse(ctx.user, 'accounts')) ? [] : all(`SELECT currency, ROUND(SUM(amount), 2) AS amount FROM payments WHERE status = 'paid' AND created_at >= datetime('now','-30 days') GROUP BY currency`),
       customers: n(`SELECT COUNT(*) n FROM users WHERE role = 'customer'`),
       provider: F.getProvider().label,
       hotelProvider: H.info().label,
@@ -172,21 +172,33 @@ module.exports = (r) => {
 
   // ---- Accounts (administrators only; the calculations are done in app/js/accounts-calc.js) ----
   const ACCOUNT_SALES = [
-    ['Flight', 'bookings', 'ref, status, created_at, base_amount, markup_amount, total_amount, currency'],
-    ['Hotel', 'hotel_bookings', 'ref, status, created_at, base_amount, markup_amount, total_amount, currency'],
-    ['Tour', 'package_bookings', 'ref, status, created_at, NULL AS base_amount, NULL AS markup_amount, total_amount, currency'],
+    ['Flight', 'bookings', 'ref, status, created_at, base_amount, markup_amount, total_amount, currency, provider'],
+    ['Hotel', 'hotel_bookings', 'ref, status, created_at, base_amount, markup_amount, total_amount, currency, provider'],
+    ['Tour', 'package_bookings', 'ref, status, created_at, NULL AS base_amount, NULL AS markup_amount, total_amount, currency, NULL AS provider'],
   ];
+  const PROVIDER_NAMES = { mystifly: 'Mystifly', travelport: 'Travelport', duffel: 'Duffel', hotelbeds: 'Hotelbeds', manual: 'Direct hotel quotation', mock: 'Sample supplier' };
   const TAX_DEFAULT = { rate: 5, basis: 'margin' };
   const taxSetting = () => { const t = getSetting('salesTax', TAX_DEFAULT); return { rate: Number(t.rate) >= 0 ? Number(t.rate) : 5, basis: t.basis === 'full' ? 'full' : 'margin' }; };
   r.get('/api/admin/accounts', (ctx) => {
-    requireStaff(ctx); requireAdmin(ctx);
+    requirePerm(ctx, 'accounts');
     require('../lib/audit').audit(ctx, 'admin.accounts_view', ctx.url.pathname);
+    const override = new Map(all('SELECT ref, supplier FROM sale_suppliers').map((x) => [x.ref, x.supplier]));
     const sales = ACCOUNT_SALES.flatMap(([type, table, cols]) => all(`SELECT ${cols} FROM ${table}`).map((x) => ({
+      supplier: override.get(x.ref) || PROVIDER_NAMES[x.provider] || (x.provider ? String(x.provider) : 'Unassigned'),
       type, ref: x.ref, status: x.status, date: String(x.created_at || '').slice(0, 10), currency: x.currency,
       total: Number(x.total_amount) || 0, cost: x.base_amount == null ? null : Number(x.base_amount) || 0,
     })));
     const payments = all('SELECT id, kind, ref, amount, note, paid_at FROM account_payments ORDER BY id DESC');
     return { sales, payments, tax: taxSetting(), currency: 'PKR' };
+  });
+  // Move a sale to another supplier's account (e.g. a ticket bought from a consolidator). An empty name goes back to the booking's own supplier.
+  r.put('/api/admin/accounts/supplier', (ctx) => {
+    requirePerm(ctx, 'accounts');
+    const ref = str(ctx.body.ref, 'Reference', { max: 40 });
+    const name = str(ctx.body.supplier, 'Supplier', { required: false, max: 60 });
+    if (!name) run('DELETE FROM sale_suppliers WHERE ref = ?', ref);
+    else run('INSERT INTO sale_suppliers(ref, supplier) VALUES(?,?) ON CONFLICT(ref) DO UPDATE SET supplier = excluded.supplier', ref, name);
+    return { ok: true };
   });
   r.put('/api/admin/accounts/tax', (ctx) => {
     requireStaff(ctx); requireAdmin(ctx);
@@ -197,9 +209,9 @@ module.exports = (r) => {
     return { tax: taxSetting() };
   });
   r.post('/api/admin/accounts/payments', (ctx) => {
-    requireStaff(ctx); requireAdmin(ctx);
-    const kind = ctx.body.kind, amount = Number(ctx.body.amount), ref = str(ctx.body.ref, 'Reference', { max: 40 });
-    if (!['supplier', 'tax'].includes(kind)) fail(400, 'Payment type must be supplier or tax');
+    requirePerm(ctx, 'accounts');
+    const kind = ctx.body.kind, amount = Number(ctx.body.amount), ref = str(ctx.body.ref, kind === 'supplier_head' ? 'Supplier' : 'Reference', { max: 60 });
+    if (!['supplier', 'supplier_head', 'tax'].includes(kind)) fail(400, 'Payment type must be supplier, supplier_head or tax');
     if (!(amount > 0) || amount > 1e9) fail(400, 'Enter an amount above zero');
     if (kind === 'tax' && !/^\d{4}-\d{2}$/.test(ref)) fail(400, 'Tax payments are recorded by month (YYYY-MM)');
     const paidAt = /^\d{4}-\d{2}-\d{2}$/.test(ctx.body.paidAt || '') ? ctx.body.paidAt : new Date().toISOString().slice(0, 10);
@@ -207,14 +219,14 @@ module.exports = (r) => {
     return { payments: all('SELECT id, kind, ref, amount, note, paid_at FROM account_payments ORDER BY id DESC') };
   });
   r.delete('/api/admin/accounts/payments/:id', (ctx) => {
-    requireStaff(ctx); requireAdmin(ctx);
+    requirePerm(ctx, 'accounts');
     run('DELETE FROM account_payments WHERE id = ?', Number(ctx.params.id));
     return { payments: all('SELECT id, kind, ref, amount, note, paid_at FROM account_payments ORDER BY id DESC') };
   });
 
   // ---- Bookings ----
   r.get('/api/admin/bookings', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'bookings');
     const status = ctx.query.get('status');
     const q = ctx.query.get('q');
     const rows = all(`SELECT b.* FROM bookings b JOIN users u ON u.id = b.user_id
@@ -226,14 +238,14 @@ module.exports = (r) => {
   const getBooking = (ref) => one('SELECT * FROM bookings WHERE ref = ?', ref) || fail(404, 'No booking was found with this reference.');
 
   r.get('/api/admin/bookings/:ref', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'bookings');
     const b = getBooking(ctx.params.ref);
     const payments = all('SELECT * FROM payments WHERE item_type = ? AND item_id = ? ORDER BY id DESC', 'booking', b.id).map(paymentAdminView);
     return { booking: adminBooking(b), payments };
   });
 
   r.patch('/api/admin/bookings/:ref', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'bookings');
     const b = getBooking(ctx.params.ref);
     const body = ctx.body;
     const status = body.status ?? b.status;
@@ -251,7 +263,7 @@ module.exports = (r) => {
   });
 
   r.post('/api/admin/bookings/:ref/ticket', async (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'bookings');
     const b = getBooking(ctx.params.ref);
     if (b.status !== 'paid') fail(400, 'Only paid bookings can be ticketed');
     if (!F.isEnabled(b.provider)) fail(400, `This booking came from ${b.provider}, which is switched off in Integrations. Switch it back on or ticket manually.`);
@@ -263,7 +275,7 @@ module.exports = (r) => {
   });
 
   r.post('/api/admin/bookings/:ref/cancel', async (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'bookings');
     const b = getBooking(ctx.params.ref);
     if (['cancelled'].includes(b.status)) fail(400, 'Already cancelled');
     if (ctx.body.inProvider !== false && F.isEnabled(b.provider)) {
@@ -276,13 +288,18 @@ module.exports = (r) => {
   });
 
   // ---- Visa applications ----
+  // Visa files are split between the visit-visa and student-visa teams by the listing they were made from (student listings carry universities).
+  const visaArea = (a) => { const p = one('SELECT universities FROM visa_products WHERE id = ?', a.product_id); return parse(p?.universities, []).length ? 'visa_student' : 'visa_visit'; };
+  const visaGuard = (ctx, a) => { if (!canUse(ctx.user, visaArea(a))) fail(403, 'Your account does not have access to this visa file.'); };
   r.get('/api/admin/visa', (ctx) => {
     requireStaff(ctx);
+    if (!canUse(ctx.user, 'visa_visit') && !canUse(ctx.user, 'visa_student')) fail(403, 'Your account does not have access to this area.');
     const status = ctx.query.get('status');
     const q = ctx.query.get('q');
     // The applicant's details are stored sealed, so the text search runs here after opening them, not in SQL.
     const rows = all(`SELECT a.*, u.email AS u_email FROM visa_applications a JOIN users u ON u.id = a.user_id
       WHERE (? IS NULL OR a.status = ?) ORDER BY a.id DESC LIMIT 3000`, status || null, status || null)
+      .filter((a) => canUse(ctx.user, visaArea(a)))
       .filter((a) => !q || [a.ref, a.u_email, JSON.stringify(parse(a.applicant, {}))].some((x) => String(x || '').toLowerCase().includes(q.toLowerCase()))).slice(0, 300);
     return { applications: rows.map((a) => ({ ...appView(a), customer: one('SELECT id, name, email, phone FROM users WHERE id = ?', a.user_id) })) };
   });
@@ -292,6 +309,7 @@ module.exports = (r) => {
   r.get('/api/admin/visa/:ref', (ctx) => {
     requireStaff(ctx);
     const a = getApp(ctx.params.ref);
+    visaGuard(ctx, a);
     const v = appView(a, { withDetail: true });
     v.payments = all('SELECT * FROM payments WHERE item_type = ? AND item_id = ? ORDER BY id DESC', 'visa', a.id).map(paymentAdminView);
     v.customer = one('SELECT id, name, email, phone FROM users WHERE id = ?', a.user_id);
@@ -315,6 +333,7 @@ module.exports = (r) => {
   r.post('/api/admin/visa/:ref/messages', (ctx) => {
     requireStaff(ctx);
     const a = getApp(ctx.params.ref);
+    visaGuard(ctx, a);
     const body = str(ctx.body.body, 'Message', { max: 2000 });
     run('INSERT INTO messages(item_type, item_id, author_id, author_role, body) VALUES(?,?,?,?,?)', 'visa', a.id, ctx.user.id, 'staff', body);
     notify(one('SELECT * FROM users WHERE id = ?', a.user_id), 'New Correspondence: Visa Application', body);
@@ -326,6 +345,7 @@ module.exports = (r) => {
   r.post('/api/admin/visa/:ref/documents', (ctx) => {
     requireStaff(ctx);
     const a = getApp(ctx.params.ref);
+    visaGuard(ctx, a);
     const f = saveUpload(ctx.body);
     const docType = str(ctx.body.docType || 'issued_visa', 'Document type', { max: 40 });
     const { lastInsertRowid } = run(`INSERT INTO visa_documents(application_id, doc_type, filename, stored_name, mime, size, uploaded_by) VALUES(?,?,?,?,?,?,'staff')`,
@@ -338,20 +358,20 @@ module.exports = (r) => {
 
   // ---- Payments ----
   r.get('/api/admin/payments', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'payments');
     const status = ctx.query.get('status');
     return { payments: all('SELECT * FROM payments WHERE (? IS NULL OR status = ?) ORDER BY id DESC LIMIT 300', status || null, status || null).map(paymentAdminView) };
   });
 
   r.post('/api/admin/payments/:ref/approve', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'payments');
     const p = one('SELECT * FROM payments WHERE ref = ?', ctx.params.ref) || fail(404, 'No payment was found with this reference.');
     if (!['review', 'pending'].includes(p.status)) fail(400, 'Payment is not awaiting review');
     return { payment: paymentAdminView(Pay.markPaid(p.ref)) };
   });
 
   r.post('/api/admin/payments/:ref/reject', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'payments');
     const p = one('SELECT * FROM payments WHERE ref = ?', ctx.params.ref) || fail(404, 'No payment was found with this reference.');
     if (p.status === 'paid') fail(400, 'Paid payments must be refunded through the gateway');
     return { payment: paymentAdminView(Pay.markFailed(p.ref)) };
@@ -359,7 +379,7 @@ module.exports = (r) => {
 
   // Uploaded bank slip
   r.get('/api/admin/payments/:ref/slip', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'payments');
     const p = one('SELECT * FROM payments WHERE ref = ?', ctx.params.ref) || fail(404, 'No payment was found with this reference.');
     const slip = parse(p.details, {}).slip;
     if (!slip) fail(404, 'No slip uploaded');
@@ -392,7 +412,7 @@ module.exports = (r) => {
       Number(b.sort) || 0,
     ];
   }
-  r.get('/api/admin/visa-products', (ctx) => { requireStaff(ctx); return { products: all('SELECT * FROM visa_products ORDER BY sort, country').map(productView) }; });
+  r.get('/api/admin/visa-products', (ctx) => { requireStaff(ctx); requireAdmin(ctx); return { products: all('SELECT * FROM visa_products ORDER BY sort, country').map(productView) }; });
   r.post('/api/admin/visa-products', (ctx) => {
     requireAdmin(ctx);
     const { lastInsertRowid } = run(`INSERT INTO visa_products(country, country_code, flag, visa_type, processing_days, validity, stay, fee, currency, requirements, notes, description, active, sort)
@@ -414,7 +434,7 @@ module.exports = (r) => {
   });
 
   // ---- Settings & users ----
-  r.get('/api/admin/settings', (ctx) => { requireStaff(ctx); return { markup: getSetting('markup', { percent: 0, fixed: 0 }), hotelMarkup: getSetting('hotelMarkup', { percent: 0, fixed: 0 }) }; });
+  r.get('/api/admin/settings', (ctx) => { requireStaff(ctx); requireAdmin(ctx); return { markup: getSetting('markup', { percent: 0, fixed: 0 }), hotelMarkup: getSetting('hotelMarkup', { percent: 0, fixed: 0 }) }; });
   r.put('/api/admin/settings', (ctx) => {
     requireAdmin(ctx);
     const read = (m = {}, label) => {
@@ -437,9 +457,19 @@ module.exports = (r) => {
   r.patch('/api/admin/users/:id', (ctx) => {
     requireAdmin(ctx);
     const role = ctx.body.role;
-    if (!['customer', 'staff', 'admin'].includes(role)) fail(400, 'Invalid role');
+    if (!['customer', 'staff', 'admin', 'vendor'].includes(role)) fail(400, 'Invalid role');
     if (Number(ctx.params.id) === ctx.user.id) fail(400, 'You cannot change your own role');
     run('UPDATE users SET role = ? WHERE id = ?', role, Number(ctx.params.id));
     return { ok: true };
   });
+  r.put('/api/admin/users/:id/areas', (ctx) => {
+    requireStaff(ctx); requireAdmin(ctx);
+    const list = Array.isArray(ctx.body.areas) ? [...new Set(ctx.body.areas)] : fail(400, 'Choose the areas this person may use');
+    if (list.some((a) => !AREAS.includes(a))) fail(400, 'Unknown area');
+    const u = one('SELECT id, role FROM users WHERE id = ?', Number(ctx.params.id)) || fail(404, 'No such user');
+    if (u.role !== 'staff') fail(400, 'Areas are set only for staff accounts');
+    run('UPDATE users SET perms = ? WHERE id = ?', JSON.stringify(list), u.id);
+    return { areas: list };
+  });
+  r.get('/api/admin/areas', (ctx) => { requireStaff(ctx); requireAdmin(ctx); return { areas: AREAS.map((id) => ({ id, label: AREA_LABELS[id] })) }; });
 };

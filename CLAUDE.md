@@ -136,4 +136,10 @@
   returns sales rows (flights, hotels, tours), the hand-recorded payments (`account_payments` table) and the tax setting (`salesTax`: rate and whether it applies to the service charge
   or the whole price); all the arithmetic is in `app/js/accounts-calc.js` (tested in `tests/accounts.test.js`, tax is worked out from inside the price because the site shows one all-in price).
   Rate and basis are placeholders until confirmed with the Sindh Revenue Board or an accountant. The public build removes the page and `accounts-calc.js` with the rest of Admin.
+- Departments and vendors (Dec 2026): staff see only the areas an administrator ticks for them in Admin › Users (`AREAS` / `canUse` / `requirePerm` in `server/lib/auth.js`; no area means no access; administrators keep everything).
+  Areas: Flights, Hotels, Tours, Visit visas, Student visas (a visa file belongs to whichever its listing is: `visa_products.universities` non-empty = student), Immigration (reserved, no cases yet), Insurance, Payments, Accounts, Partnerships and careers.
+  Setup pages (visa products, insurance plans, package setup, partner categories, settings, integrations, users, system) are administrators only. Everything happens on the website: no customer chat, agents use fixed actions.
+  Vendor portal (`app/js/views/vendor.js`, `server/routes/vendors.js`, role `vendor`, ID `V-0001` from the account id): a vendor sees only their own invoices and uploads scans (encrypted by `saveUpload`);
+  accountants (Accounts area) approve, reject with a reason, or mark paid in Admin › Vendor invoices. Supplier accounts: each paid ticket or hotel adds its cost to its supplier (`bookings.provider`, or a name set in `sale_suppliers`,
+  e.g. a consolidator such as Jas Travel); payments to a supplier are `account_payments` kind `supplier_head`. `vendor.js` is removed from the public build with Admin.
 - Legal pages: `app/js/views/legal.js` holds all 11 (routes `/legal`, `/legal/:slug`). Keep them true to how the business really works, with no contact details, and keep the retention figures in step with `RETENTION` in `server/lib/maintenance.js` (a test checks it).

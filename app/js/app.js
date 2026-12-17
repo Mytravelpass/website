@@ -19,6 +19,7 @@ import * as trips from './views/trips.js';
 import * as account from './views/account.js';
 import * as pay from './views/pay.js';
 import * as admin from './views/admin.js';
+import * as vendor from './views/vendor.js';
 
 // Hash routes: #/path/:param?query
 const routes = [
@@ -65,6 +66,7 @@ const routes = [
   ['/account', account.page, 'account'],
   ['/login', account.login, 'account'],
   ['/pay/:type/:ref', pay.checkout, 'trips'],
+  ['/vendor', vendor.page, 'account'],
   ['/admin', admin.dashboard, 'account'],
   ['/admin/:section', admin.section, 'account'],
   ['/admin/:section/:ref', admin.item, 'account'],

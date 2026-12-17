@@ -3348,3 +3348,13 @@ body .doc-title > strong { font-size: 18px; }
 .acct-pay { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .acct-pay .field { flex: 1 1 160px; min-width: 0; }
 .acct-pay .btn { white-space: nowrap; }
+
+/* ADMIN > USERS: a staff member's areas open under their name as a short tick list. */
+.areas summary { cursor: pointer; font-size: 14px; color: var(--ink-2); }
+.areas form { display: grid; gap: 8px; padding: 12px 0 4px; }
+.areas .check { font-size: 14px; }
+
+/* VENDOR PORTAL: the upload form and its three short fields sit on one row, then stack on phones. */
+.vendor-form { display: grid; gap: 14px; margin-bottom: 40px; }
+.vendor-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
+@media (max-width: 640px) { .vendor-grid { grid-template-columns: 1fr; } }

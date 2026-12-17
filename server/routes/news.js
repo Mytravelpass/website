@@ -6,7 +6,7 @@ module.exports = (r) => {
 
   // Staff only: pull the feeds again right now instead of waiting for the hourly refresh
   r.post('/api/news/refresh', async (ctx) => {
-    require('../lib/auth').requireStaff(ctx);
+    require('../lib/auth').requirePerm(ctx, 'content');
     await refresh();
     return getNews();
   });

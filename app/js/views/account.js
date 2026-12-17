@@ -45,6 +45,7 @@ export async function login(view, _p, q) {
 export async function page(view) {
   if (!state.user) return go('/login?next=/account', { replace: true });
   const u = state.user;
+  if (u.role === 'vendor') return go('/vendor', { replace: true });
   const sup = state.config?.support || {};
   const staff = ['staff', 'admin'].includes(u.role);
   view.innerHTML = `<div class="page narrow">

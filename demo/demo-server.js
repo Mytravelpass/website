@@ -52,7 +52,7 @@ const ref = (p, n = 6) => `${p}-${Array.from({ length: n }, () => ALPHA[Math.flo
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
 const round = (n) => Math.round(n * 100) / 100;
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const pub = (u) => u && { id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role, created_at: u.created_at };
+const pub = (u) => u && { id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role, created_at: u.created_at, permissions: u.role === 'staff' ? (u.perms || []) : undefined };
 
 // ---------- demo flights ----------
 function rng(seed) {
@@ -419,19 +419,34 @@ on('POST', '/api/admin/visa-products', (c) => { staff(c); const p = prodIn(c.bod
 on('PUT', '/api/admin/visa-products/:id', (c) => { staff(c); const p = product(c.params.id) || fail(404, 'Not found'); return { product: prodIn(c.body, p) }; });
 on('GET', '/api/admin/settings', (c) => { staff(c); return { markup: db.markup, hotelMarkup: db.hotelMarkup }; });
 // Accounts (administrators only): the same shape as the server's /api/admin/accounts
+const AREA_LABELS = { bookings: 'Flights', hotels: 'Hotels', tours: 'Tours', visa_visit: 'Visit visas', visa_student: 'Student visas', immigration: 'Immigration', insurance: 'Insurance', payments: 'Payments', accounts: 'Accounts', content: 'Partnerships and careers' };
+const permOf = (c, area) => { const u = staff(c); if (u.role !== 'admin' && !(u.perms || []).includes(area)) fail(403, 'Your account does not have access to this area.'); return u; };
+const vendorId = (id) => 'V-' + String(id).padStart(4, '0');
+const vInv = () => (db.vendorInvoices ||= []);
+const vView = (i, withVendor) => { const u = db.users.find((x) => x.id === i.vendor_user_id); return { id: i.id, invoiceNo: i.invoiceNo, amount: i.amount, currency: i.currency, note: i.note, status: i.status, reviewNote: i.reviewNote, filename: i.file.filename, createdAt: i.createdAt, reviewedAt: i.reviewedAt, ...(withVendor ? { vendorId: vendorId(i.vendor_user_id), vendorName: u?.name, vendorEmail: u?.email } : {}) }; };
+const vendor = (c) => { const u = me(c); if (u.role !== 'vendor') fail(403, 'This page is for vendor accounts.'); return u; };
 const adminOnly = (c) => { const u = staff(c); if (u.role !== 'admin') fail(403, 'Access restricted to administrators.'); return u; };
 const acct = () => (db.acct = db.acct || { tax: { rate: 5, basis: 'margin' }, payments: [], seq: 1 });
 const acctPayments = () => [...acct().payments].reverse();
-on('GET', '/api/admin/accounts', (c) => { adminOnly(c);
-  const row = (type, x, cost) => ({ type, ref: x.ref, status: x.status, date: String(x.created_at || '').slice(0, 10), currency: x.currency || 'PKR', total: Number(x.total) || 0, cost });
+on('GET', '/api/admin/accounts', (c) => { permOf(c, 'accounts');
+  const SUP = { mystifly: 'Mystifly', travelport: 'Travelport', duffel: 'Duffel', hotelbeds: 'Hotelbeds', manual: 'Direct hotel quotation', mock: 'Sample supplier' };
+  const row = (type, x, cost) => ({ supplier: acct().suppliers?.[x.ref] || SUP[x.provider] || (x.provider ? String(x.provider) : 'Unassigned'), type, ref: x.ref, status: x.status, date: String(x.created_at || '').slice(0, 10), currency: x.currency || 'PKR', total: Number(x.total) || 0, cost });
   const sales = [...db.bookings.map((b) => row('Flight', b, Number(b.base) || 0)), ...db.hotels.map((h) => row('Hotel', h, Number(h.base) || 0)), ...db.packages.map((k) => row('Tour', { ...k, total: k.total ?? pkDue(k) }, null))];
   return { sales, payments: acctPayments(), tax: acct().tax, currency: 'PKR' }; });
+on('PUT', '/api/admin/accounts/supplier', (c) => { permOf(c, 'accounts'); const a = acct(); a.suppliers = a.suppliers || {}; const ref = req(c.body.ref, 'Reference'); const n = String(c.body.supplier || '').trim().slice(0, 60); if (n) a.suppliers[ref] = n; else delete a.suppliers[ref]; return { ok: true }; });
 on('PUT', '/api/admin/accounts/tax', (c) => { adminOnly(c); const rate = Number(c.body.rate); if (!(rate >= 0 && rate <= 25)) fail(400, 'Tax rate must be between 0 and 25%'); if (!['margin', 'full'].includes(c.body.basis)) fail(400, 'Choose whether tax applies to the service charge or the full price'); acct().tax = { rate, basis: c.body.basis }; return { tax: acct().tax }; });
-on('POST', '/api/admin/accounts/payments', (c) => { adminOnly(c); const kind = c.body.kind, amount = Number(c.body.amount), ref = String(c.body.ref || '').trim();
-  if (!['supplier', 'tax'].includes(kind)) fail(400, 'Payment type must be supplier or tax'); if (!(amount > 0)) fail(400, 'Enter an amount above zero'); if (!ref) fail(400, 'Enter the booking reference');
+on('POST', '/api/admin/accounts/payments', (c) => { permOf(c, 'accounts'); const kind = c.body.kind, amount = Number(c.body.amount), ref = String(c.body.ref || '').trim();
+  if (!['supplier', 'supplier_head', 'tax'].includes(kind)) fail(400, 'Payment type must be supplier, supplier_head or tax'); if (!(amount > 0)) fail(400, 'Enter an amount above zero'); if (!ref) fail(400, 'Enter the booking reference');
   const a = acct(); a.payments.push({ id: a.seq++, kind, ref, amount: round(amount), note: null, paid_at: now().slice(0, 10) }); return { payments: acctPayments() }; });
-on('DELETE', '/api/admin/accounts/payments/:id', (c) => { adminOnly(c); const a = acct(); a.payments = a.payments.filter((p) => p.id !== Number(c.params.id)); return { payments: acctPayments() }; });
+on('DELETE', '/api/admin/accounts/payments/:id', (c) => { permOf(c, 'accounts'); const a = acct(); a.payments = a.payments.filter((p) => p.id !== Number(c.params.id)); return { payments: acctPayments() }; });
 on('PUT', '/api/admin/settings', (c) => { staff(c); const m = c.body.markup || {}; if (!(m.percent >= 0 && m.percent <= 50) || !(m.fixed >= 0)) fail(400, 'Markup must be 0–50% and a non-negative fixed amount'); db.markup = { percent: m.percent, fixed: m.fixed }; const hm = c.body.hotelMarkup; if (hm) { if (!(hm.percent >= 0 && hm.percent <= 50) || !(hm.fixed >= 0)) fail(400, 'Hotel markup must be 0–50% and a non-negative fixed amount'); db.hotelMarkup = { percent: hm.percent, fixed: hm.fixed }; } return { markup: db.markup, hotelMarkup: db.hotelMarkup }; });
+on('GET', '/api/admin/areas', (c) => { adminOnly(c); return { areas: Object.entries(AREA_LABELS).map(([id, label]) => ({ id, label })) }; });
+on('PUT', '/api/admin/users/:id/areas', (c) => { adminOnly(c); const u = db.users.find((x) => x.id === Number(c.params.id)) || fail(404, 'No such user'); if (u.role !== 'staff') fail(400, 'Areas are set only for staff accounts'); const l = [...new Set(c.body.areas || [])]; if (l.some((a) => !AREA_LABELS[a])) fail(400, 'Unknown area'); u.perms = l; return { areas: l }; });
+on('GET', '/api/vendor/me', (c) => { const u = vendor(c); return { vendorId: vendorId(u.id), name: u.name }; });
+on('GET', '/api/vendor/invoices', (c) => { const u = vendor(c); return { vendorId: vendorId(u.id), invoices: vInv().filter((i) => i.vendor_user_id === u.id).reverse().map((i) => vView(i)) }; });
+on('POST', '/api/vendor/invoices', (c) => { const u = vendor(c); const no = req(c.body.invoiceNo, 'Invoice number'); const amount = Number(c.body.amount); if (!(amount > 0)) fail(400, 'Enter the invoice amount'); if (vInv().some((i) => i.vendor_user_id === u.id && i.invoiceNo === no)) fail(409, 'You have already uploaded an invoice with this number.'); const f = storeFile(c.body.file || {}); const i = { id: id(), vendor_user_id: u.id, invoiceNo: no, amount, currency: c.body.currency || 'PKR', note: c.body.note || '', status: 'submitted', file: f, createdAt: now() }; vInv().push(i); return { id: i.id }; });
+on('GET', '/api/admin/vendor-invoices', (c) => { permOf(c, 'accounts'); const st = c.query.get('status'); return { invoices: vInv().filter((i) => !st || i.status === st).reverse().map((i) => vView(i, true)) }; });
+on('POST', '/api/admin/vendor-invoices/:id/status', (c) => { permOf(c, 'accounts'); const i = vInv().find((x) => x.id === Number(c.params.id)) || fail(404, 'Not found'); if (!['approved', 'rejected', 'paid'].includes(c.body.status)) fail(400, 'Choose approved, rejected or paid'); if (i.status === 'paid') fail(409, 'This invoice is already marked paid.'); if (c.body.status === 'rejected' && !c.body.reviewNote) fail(400, 'Tell the vendor why the invoice was rejected'); i.status = c.body.status; i.reviewNote = c.body.reviewNote || ''; i.reviewedAt = now(); return { ok: true }; });
 on('GET', '/api/admin/users', (c) => { staff(c); const q = c.query.get('q'); return { users: db.users.filter((u) => match(q, u.name, u.email)).reverse().map(pub) }; });
 on('PATCH', '/api/admin/users/:id', (c) => { staff(c); const u = db.users.find((x) => x.id === Number(c.params.id)) || fail(404, 'Not found'); u.role = c.body.role; return { ok: true }; });
 
@@ -991,6 +1006,8 @@ export function handle(method, url, body, token) {
 
 // For opening uploaded files in the demo
 export function demoFile(url) {
+  const vi = url.match(/\/api\/(?:vendor|admin\/vendor-invoices)\/(?:invoices\/)?(\d+)\/file$/);
+  if (vi) { const i = vInv().find((x) => x.id === Number(vi[1])); return i && files.get(i.file.stored) ? { ...files.get(i.file.stored), filename: i.file.filename } : { missing: true }; }
   const at = url.match(/\/api\/attachments\/(\d+)$/);
   if (at) { const a = db.attachments.find((x) => x.id === Number(at[1])); return a && files.get(a.stored_name) ? { ...files.get(a.stored_name), filename: a.filename } : { missing: true }; }
   const m = url.match(/\/api\/(?:visa\/documents\/(\d+)|admin\/payments\/([^/]+)\/slip)$/);

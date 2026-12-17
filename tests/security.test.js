@@ -65,11 +65,20 @@ test('Two-step codes follow RFC 6238 and cannot be replayed', () => {
   assert.strictEqual(totp.verify(secret, code, now, step), null, 'the same code is refused twice');
 });
 
-test('Staff permissions limit areas; admins and unrestricted staff keep everything', () => {
-  assert.ok(A.canUse({ role: 'admin' }, 'payments'));
-  assert.ok(A.canUse({ role: 'staff', perms: null }, 'payments'));
-  assert.ok(A.canUse({ role: 'staff', perms: '["visa"]' }, 'visa'));
-  assert.ok(!A.canUse({ role: 'staff', perms: '["visa"]' }, 'payments'));
+test('Staff may use only the areas an administrator gave them; administrators keep everything', () => {
+  assert.ok(A.canUse({ role: 'admin' }, 'accounts'));
+  assert.ok(!A.canUse({ role: 'staff', perms: null }, 'payments'), 'staff with no areas see nothing');
+  assert.ok(!A.canUse({ role: 'staff', perms: '[]' }, 'payments'));
+  assert.ok(!A.canUse({ role: 'staff', perms: 'not json' }, 'payments'));
+  assert.ok(A.canUse({ role: 'staff', perms: '["visa_visit"]' }, 'visa_visit'));
+  assert.ok(!A.canUse({ role: 'staff', perms: '["visa_visit"]' }, 'visa_student'));
+  assert.ok(!A.canUse({ role: 'staff', perms: '["visa_visit"]' }, 'payments'));
+  // an accountant: accounts and payments only
+  const acc = { role: 'staff', perms: '["accounts","payments"]' };
+  assert.ok(A.canUse(acc, 'accounts') && A.canUse(acc, 'payments'));
+  assert.ok(!A.canUse(acc, 'bookings') && !A.canUse(acc, 'visa_visit') && !A.canUse(acc, 'tours'));
+  assert.ok(!A.canUse({ role: 'customer', perms: '["accounts"]' }, 'accounts'), 'customers never');
+  assert.ok(!A.canUse({ role: 'staff', perms: '["made_up"]' }, 'made_up'), 'unknown areas are ignored');
 });
 
 test('Backups are encrypted, restore-tested, and old visa documents are deleted on schedule', () => {

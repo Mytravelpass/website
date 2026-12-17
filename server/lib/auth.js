@@ -71,9 +71,15 @@ const requireStaff = (ctx) => {
   if (ctx.req && ctx.req.method !== 'GET' && !ctx._audited) { ctx._audited = true; require('./audit').audit(ctx, 'admin.' + ctx.req.method.toLowerCase(), ctx.url.pathname); }
   else if (ctx.req && ctx.req.method === 'GET' && /document|slip|resume|download|backup/.test(ctx.url.pathname) && !ctx._audited) { ctx._audited = true; require('./audit').audit(ctx, 'admin.view_file', ctx.url.pathname); }
 };
-// Staff areas. An admin may use all of them. A staff account with a list in `perms` may use only those areas; an empty list means all (the original behaviour).
-const AREAS = ['bookings', 'visa', 'hotels', 'insurance', 'tours', 'transport', 'payments', 'content', 'customers'];
-const canUse = (u, area) => u.role === 'admin' || !u.perms || (() => { try { const l = JSON.parse(u.perms); return !Array.isArray(l) || !l.length || l.includes(area); } catch { return true; } })();
+// Staff areas (departments). An administrator may use all of them. A staff account may use ONLY the areas listed in its `perms`;
+// a staff account with no areas can sign in but sees nothing. Set by an administrator in Admin > Users.
+const AREA_LABELS = {
+  bookings: 'Flights', hotels: 'Hotels', tours: 'Tours', visa_visit: 'Visit visas', visa_student: 'Student visas', immigration: 'Immigration',
+  insurance: 'Insurance', payments: 'Payments', accounts: 'Accounts', content: 'Partnerships and careers',
+};
+const AREAS = Object.keys(AREA_LABELS);
+const areaList = (u) => { try { const l = JSON.parse(u.perms); return Array.isArray(l) ? l.filter((a) => AREAS.includes(a)) : []; } catch { return []; } };
+const canUse = (u, area) => u.role === 'admin' || (u.role === 'staff' && areaList(u).includes(area));
 const requirePerm = (ctx, area) => { requireStaff(ctx); if (!canUse(ctx.user, area)) fail(403, 'Your account does not have access to this area.'); };
 const requireAdmin = (ctx) => { requireUser(ctx); if (ctx.user.role !== 'admin') fail(403, 'Access restricted to administrators.'); };
 
@@ -89,4 +95,4 @@ function rateLimit(key, max, windowMs) {
 }
 setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (now > v.reset) hits.delete(k); }, 60000).unref();
 
-module.exports = { AREAS, canUse, requirePerm, hashPassword, verifyPassword, createToken, readToken, publicUser, requireUser, requireStaff, requireAdmin, rateLimit };
+module.exports = { AREAS, AREA_LABELS, areaList, canUse, requirePerm, hashPassword, verifyPassword, createToken, readToken, publicUser, requireUser, requireStaff, requireAdmin, rateLimit };

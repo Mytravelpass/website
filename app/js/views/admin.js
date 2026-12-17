@@ -1,18 +1,23 @@
 import { icon } from '../icons.js';
 // Staff/admin panel: bookings, visa files, payment verification, visa services, markup, users.
 import { api, state, openFile, downloadFile } from '../api.js';
-import { routeText, $, $$, esc, money, date, time, dateTime, toast, busy, loading, empty, badge, payBadge, formData, prepareUpload, confirmSheet, STATUS, statusLabel, stars } from '../ui.js';
+import { routeText, $, $$, esc, money, date, time, dateTime, toast, busy, loading, empty, badge, payBadge, formData, prepareUpload, confirmSheet, sheet, STATUS, statusLabel, stars } from '../ui.js';
 import { go } from '../nav.js';
+import { statusPill } from './vendor.js';
 import { summary, monthsOf, csv } from '../accounts-calc.js';
 
 const isStaff = () => ['staff', 'admin'].includes(state.user?.role);
 const isAdmin = () => state.user?.role === 'admin';
 function guard() { if (!state.user) { const e = new Error('Sign in'); e.status = 401; throw e; } if (!isStaff()) throw new Error('Staff access only'); }
 
-const NAV = [['', 'Dashboard'], ['bookings', 'Flights'], ['hotels', 'Hotels'], ['packages', 'Tours'], ['visa', 'Visa files'], ['insurance', 'Insurance'], ['payments', 'Payments'], ['accounts', 'Accounts'], ['products', 'Visa services'], ['plans', 'Insurance plans'], ['package-setup', 'Package setup'], ['partners', 'Partnerships'], ['partner-categories', 'Partner categories'], ['integrations', 'Integrations'], ['settings', 'Pricing'], ['users', 'Users'], ['system', 'System']];
-const ADMIN_ONLY = ['users', 'integrations', 'system', 'accounts'];
+const NAV = [['', 'Dashboard'], ['bookings', 'Flights'], ['hotels', 'Hotels'], ['packages', 'Tours'], ['visa', 'Visa files'], ['insurance', 'Insurance'], ['payments', 'Payments'], ['accounts', 'Accounts'], ['vendor-invoices', 'Vendor invoices'], ['products', 'Visa services'], ['plans', 'Insurance plans'], ['package-setup', 'Package setup'], ['partners', 'Partnerships'], ['partner-categories', 'Partner categories'], ['integrations', 'Integrations'], ['settings', 'Pricing'], ['users', 'Users'], ['system', 'System']];
+// Who may open each part of Admin: an administrator, or a staff account an administrator gave that area (Admin > Users).
+const may = (area) => isAdmin() || (state.user?.role === 'staff' && (state.user.permissions || []).includes(area));
+const ACCESS = { bookings: 'bookings', hotels: 'hotels', packages: 'tours', visa: ['visa_visit', 'visa_student'], insurance: 'insurance', payments: 'payments', accounts: 'accounts', 'vendor-invoices': 'accounts', partners: 'content',
+  products: 'admin', plans: 'admin', 'package-setup': 'admin', 'partner-categories': 'admin', integrations: 'admin', settings: 'admin', users: 'admin', system: 'admin' };
+const allowed = (k) => { const r = ACCESS[k]; if (!r) return true; if (r === 'admin') return isAdmin(); return [].concat(r).some(may); };
 function shell(active, inner) {
-  return `<div class="page admin"><div class="admin-nav">${NAV.filter(([k]) => isAdmin() || !ADMIN_ONLY.includes(k)).map(([k, l]) => `<a href="#/admin${k ? '/' + k : ''}" class="${active === k ? 'active' : ''}">${l}</a>`).join('')}</div>${inner}</div>`;
+  return `<div class="page admin"><div class="admin-nav">${NAV.filter(([k]) => allowed(k)).map(([k, l]) => `<a href="#/admin${k ? '/' + k : ''}" class="${active === k ? 'active' : ''}">${l}</a>`).join('')}</div>${inner}</div>`;
 }
 const opts = (list, sel) => list.map((s) => `<option value="${s}" ${s === sel ? 'selected' : ''}>${esc(STATUS[s]?.[0] || s)}</option>`).join('');
 
@@ -22,28 +27,30 @@ export async function dashboard(view) {
   const s = await api('/api/admin/stats');
   view.innerHTML = shell('', `<h1 class="page-title">Dashboard</h1><p class="muted small">Flight source: ${esc(s.provider)} · Hotel source: ${esc(s.hotelProvider)}</p>
     <div class="stats">
-      <a class="stat" href="#/admin/bookings?status=paid"><strong>${s.bookings.awaitingTicket}</strong><span>Paid flights · need ticketing</span></a>
-      <a class="stat" href="#/admin/payments?status=review"><strong>${s.paymentsToReview}</strong><span>Payments to verify</span></a>
-      <a class="stat" href="#/admin/hotels?status=quote_requested"><strong>${s.hotels.toQuote}</strong><span>Hotel requests · need quotation</span></a>
-      <a class="stat" href="#/admin/hotels?status=paid"><strong>${s.hotels.toConfirm}</strong><span>Paid hotels · need confirmation</span></a>
-      <a class="stat" href="#/admin/packages?status=paid"><strong>${s.packages?.toConfirm ?? 0}</strong><span>Tours · need action</span></a>
-      <a class="stat" href="#/admin/insurance?status=paid"><strong>${s.insurance.toIssue}</strong><span>Paid insurance · need policy</span></a>
-      <a class="stat" href="#/admin/visa"><strong>${s.visa.open}</strong><span>Open visa files</span></a>
-      <a class="stat" href="#/admin/visa"><strong>${s.visa.newToday}</strong><span>New visa files today</span></a>
-      <a class="stat" href="#/admin/bookings"><strong>${s.bookings.total + s.hotels.total + s.insurance.total}</strong><span>Total bookings (all services)</span></a>
-      <div class="stat"><strong>${s.revenue30d.map((r) => money(r.amount, r.currency)).join(' + ') || money(0)}</strong><span>Paid in last 30 days</span></div>
+      ${may('bookings') ? `<a class="stat" href="#/admin/bookings?status=paid"><strong>${s.bookings.awaitingTicket}</strong><span>Paid flights · need ticketing</span></a>` : ''}
+      ${may('payments') ? `<a class="stat" href="#/admin/payments?status=review"><strong>${s.paymentsToReview}</strong><span>Payments to verify</span></a>` : ''}
+      ${may('hotels') ? `<a class="stat" href="#/admin/hotels?status=quote_requested"><strong>${s.hotels.toQuote}</strong><span>Hotel requests · need quotation</span></a>` : ''}
+      ${may('hotels') ? `<a class="stat" href="#/admin/hotels?status=paid"><strong>${s.hotels.toConfirm}</strong><span>Paid hotels · need confirmation</span></a>` : ''}
+      ${may('tours') ? `<a class="stat" href="#/admin/packages?status=paid"><strong>${s.packages?.toConfirm ?? 0}</strong><span>Tours · need action</span></a>` : ''}
+      ${may('insurance') ? `<a class="stat" href="#/admin/insurance?status=paid"><strong>${s.insurance.toIssue}</strong><span>Paid insurance · need policy</span></a>` : ''}
+      ${may('visa_visit') || may('visa_student') ? `<a class="stat" href="#/admin/visa"><strong>${s.visa.open}</strong><span>Open visa files</span></a>
+      <a class="stat" href="#/admin/visa"><strong>${s.visa.newToday}</strong><span>New visa files today</span></a>` : ''}
+      ${isAdmin() ? `<a class="stat" href="#/admin/bookings"><strong>${s.bookings.total + s.hotels.total + s.insurance.total}</strong><span>Total bookings (all services)</span></a>` : ''}
+      ${may('payments') || may('accounts') ? `<div class="stat"><strong>${s.revenue30d.map((r) => money(r.amount, r.currency)).join(' + ') || money(0)}</strong><span>Paid in last 30 days</span></div>` : ''}
     </div>`);
 }
 
 export async function section(view, { section: sec }, q) {
   guard();
-  const fn = { bookings, hotels, packages: packageOrders, 'package-setup': packageSetup, visa, insurance, payments, products, plans, partners: partnerApplications, 'partner-categories': partnerCategories, settings, users, integrations, system, accounts }[sec];
+  if (!allowed(sec)) throw new Error('Your account does not have access to this area.');
+  const fn = { bookings, hotels, packages: packageOrders, 'package-setup': packageSetup, visa, insurance, payments, products, plans, partners: partnerApplications, 'partner-categories': partnerCategories, settings, users, integrations, system, accounts, 'vendor-invoices': vendorInvoices }[sec];
   if (!fn) return dashboard(view);
   return fn(view, q);
 }
 
 export async function item(view, { section: sec, ref }) {
   guard();
+  if (!allowed(sec)) throw new Error('Your account does not have access to this area.');
   if (sec === 'bookings') return bookingItem(view, ref);
   if (sec === 'visa') return visaItem(view, ref);
   if (sec === 'products') return productItem(view, ref);
@@ -293,7 +300,7 @@ async function settings(view) {
 // ---------- Accounts (administrators only) ----------
 const pkr = (n) => money(n, 'PKR', { exact: true });
 async function accounts(view, q) {
-  if (!isAdmin()) throw new Error('Admin access only');
+  if (!may('accounts')) throw new Error('Your account does not have access to this area.');
   view.innerHTML = shell('accounts', loading());
   const data = await api('/api/admin/accounts');
   const months = monthsOf(data.sales);
@@ -312,30 +319,31 @@ async function accounts(view, q) {
     </div>
     ${s.noCost ? `<p class="notice small">${s.noCost} sale${s.noCost === 1 ? ' has' : 's have'} no supplier cost recorded (tours), so ${s.noCost === 1 ? 'it is' : 'they are'} left out of profit and taxed on the whole price.</p>` : ''}
     ${s.otherCurrency ? `<p class="notice small">${s.otherCurrency} sale${s.otherCurrency === 1 ? '' : 's'} in other currencies ${s.otherCurrency === 1 ? 'is' : 'are'} not counted.</p>` : ''}
-    <div class="grid-2 admin-grid mt">
+    <div class="mt">
       <div class="card"><h4>Sales tax for ${esc(label(month))}</h4>
         <p class="small">Tax inside this month's prices: <strong>${pkr(s.taxDue)}</strong><br>Already paid: <strong>${pkr(s.taxPaid)}</strong><br>Still to pay: <strong>${pkr(s.taxLeft)}</strong> by <strong>${esc(date(s.taxDueBy))}</strong></p>
         <form class="acct-pay" id="taxpay"><label class="field"><small>Amount paid (PKR)</small><input type="number" name="amount" min="1" step="1" value="${s.taxLeft || ''}" required></label>
           <button class="btn btn-primary btn-sm">Record tax payment</button></form>
-        <hr><form id="taxset"><h4>Tax setting</h4>
+        ${isAdmin() ? `<hr><form id="taxset"><h4>Tax setting</h4>
           <div class="grid-2"><label class="field"><small>Rate (%)</small><input type="number" name="rate" min="0" max="25" step="0.5" value="${data.tax.rate}"></label>
           <label class="field"><small>Tax applies to</small><select class="input" name="basis"><option value="margin" ${data.tax.basis === 'margin' ? 'selected' : ''}>Our service charge</option><option value="full" ${data.tax.basis === 'full' ? 'selected' : ''}>The whole price</option></select></label></div>
           <p class="muted small">Now applied to ${esc(basisText)}. Confirm the correct rate and basis with the Sindh Revenue Board or an accountant before relying on these numbers.</p>
-          <button class="btn btn-ghost btn-sm">Save tax setting</button></form></div>
-      <div class="card"><h4>Owed to suppliers · ${pkr(s.owedTotal)}</h4>
-        <p class="muted small">The cost of every paid booking, from any month, that you have not yet marked as paid to the supplier.</p>
-        <div class="table-wrap"><table class="table"><thead><tr><th>Ref</th><th>Type</th><th>Date</th><th>Owed</th><th></th></tr></thead><tbody>
-        ${s.owed.map((o) => `<tr><td>${esc(o.ref)}</td><td>${esc(o.type)}</td><td><small>${esc(date(o.date))}</small></td><td>${pkr(o.owed)}</td><td><button class="btn btn-ghost btn-sm" data-paid="${esc(o.ref)}" data-amt="${o.owed}">Mark paid</button></td></tr>`).join('')}
-        </tbody></table>${s.owed.length ? '' : empty('Nothing owed', 'Every supplier cost has been marked as paid.')}</div></div>
+          <button class="btn btn-ghost btn-sm">Save tax setting</button></form>` : ''}</div>
     </div>
+    <div class="card mt"><h4>Owed to suppliers · ${pkr(s.owedTotal)}</h4>
+        <p class="muted small">Each paid ticket or hotel adds its cost to the supplier it was bought from. What you pay comes off that supplier's balance.</p>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Supplier</th><th>Tickets</th><th>Cost</th><th>Paid</th><th>Balance</th><th></th></tr></thead><tbody>
+        ${s.ledger.map((h) => `<tr><td><strong>${esc(h.supplier)}</strong></td><td>${h.tickets}</td><td>${pkr(h.cost)}</td><td>${pkr(h.paid)}</td><td><strong>${h.balance < 0 ? `${pkr(-h.balance)} advance` : pkr(h.balance)}</strong></td>
+          <td><div class="row gap wrap"><button class="btn btn-ghost btn-sm" data-pay="${esc(h.supplier)}" data-amt="${Math.max(0, h.balance)}">Record payment</button><button class="btn btn-ghost btn-sm" data-det="${esc(h.supplier)}">Tickets</button></div></td></tr>`).join('')}
+        </tbody></table>${s.ledger.length ? '' : empty('Nothing owed', 'Paid tickets and hotels appear here under their supplier.')}</div></div>
     <div class="card mt"><h4>Payments you have recorded</h4>
       <div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>For</th><th>Reference</th><th>Amount</th><th></th></tr></thead><tbody>
-      ${data.payments.map((p) => `<tr><td><small>${esc(date(p.paid_at))}</small></td><td>${p.kind === 'tax' ? 'Sales tax' : 'Supplier'}</td><td>${esc(p.ref)}</td><td>${pkr(p.amount)}</td><td><button class="btn btn-ghost btn-sm" data-undo="${p.id}">Remove</button></td></tr>`).join('')}
-      </tbody></table>${data.payments.length ? '' : empty('No payments recorded', 'Use Mark paid or Record tax payment after you pay by hand.')}</div></div>
+      ${data.payments.map((p) => `<tr><td><small>${esc(date(p.paid_at))}</small></td><td>${p.kind === 'tax' ? 'Sales tax' : p.kind === 'supplier_head' ? 'Supplier account' : 'Supplier booking'}</td><td>${esc(p.ref)}</td><td>${pkr(p.amount)}</td><td><button class="btn btn-ghost btn-sm" data-undo="${p.id}">Remove</button></td></tr>`).join('')}
+      </tbody></table>${data.payments.length ? '' : empty('No payments recorded', 'Use Record payment or Record tax payment after you pay by hand.')}</div></div>
     <div class="card mt"><h4>Sales in ${esc(label(month))}</h4>
-      <div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Ref</th><th>Type</th><th>Customer paid</th><th>Supplier cost</th><th>Tax inside</th></tr></thead><tbody>
-      ${s.rows.map((x) => `<tr><td><small>${esc(date(x.date))}</small></td><td>${esc(x.ref)}</td><td>${esc(x.type)}</td><td>${pkr(x.total)}</td><td>${x.cost == null ? '—' : pkr(x.cost)}</td><td>${pkr(x.tax)}</td></tr>`).join('')}
-      </tbody></table>${s.rows.length ? '' : empty('No sales this month', 'Paid and ticketed bookings appear here.')}</div></div>`);
+      <div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Ref</th><th>Type</th><th>Supplier</th><th>Customer paid</th><th>Supplier cost</th><th>Tax inside</th></tr></thead><tbody>
+      ${s.rows.map((x) => `<tr><td><small>${esc(date(x.date))}</small></td><td>${esc(x.ref)}</td><td>${esc(x.type)}</td><td>${x.cost == null ? '<small class="muted">—</small>' : `<input class="input input-sm" list="sup-list" data-sup="${esc(x.ref)}" value="${esc(x.supplier)}" aria-label="Supplier for ${esc(x.ref)}">`}</td><td>${pkr(x.total)}</td><td>${x.cost == null ? '—' : pkr(x.cost)}</td><td>${pkr(x.tax)}</td></tr>`).join('')}
+      </tbody></table><datalist id="sup-list">${[...new Set(data.sales.map((x) => x.supplier))].map((n) => `<option value="${esc(n)}">`).join('')}</datalist>${s.rows.length ? '' : empty('No sales this month', 'Paid and ticketed bookings appear here.')}</div></div>`);
   $('#mf', view).addEventListener('change', (e) => go(`/admin/accounts?month=${e.target.value}`));
   $('#csv', view).addEventListener('click', () => {
     const a = document.createElement('a');
@@ -348,13 +356,25 @@ async function accounts(view, q) {
     const f = formData(e.target);
     await busy(e.submitter, async () => { try { await api('/api/admin/accounts/payments', { method: 'POST', body: { kind: 'tax', ref: month, amount: Number(f.amount) } }); toast('Tax payment recorded'); reload(); } catch (err) { toast(err.message); } });
   });
-  $('#taxset', view).addEventListener('submit', async (e) => {
+  $('#taxset', view)?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = formData(e.target);
     await busy(e.submitter, async () => { try { await api('/api/admin/accounts/tax', { method: 'PUT', body: { rate: Number(f.rate), basis: f.basis } }); toast('Tax setting saved'); reload(); } catch (err) { toast(err.message); } });
   });
-  $$('[data-paid]', view).forEach((b) => b.addEventListener('click', async () => {
-    await busy(b, async () => { try { await api('/api/admin/accounts/payments', { method: 'POST', body: { kind: 'supplier', ref: b.dataset.paid, amount: Number(b.dataset.amt) } }); toast('Marked as paid'); reload(); } catch (err) { toast(err.message); } });
+  $$('[data-pay]', view).forEach((b) => b.addEventListener('click', () => {
+    const sh = sheet(`<h3>Payment to ${esc(b.dataset.pay)}</h3><form class="acct-pay"><label class="field"><small>Amount paid (PKR)</small><input type="number" name="amount" min="1" step="1" value="${b.dataset.amt || ''}" required autofocus></label>
+      <label class="field"><small>Note (optional)</small><input name="note" maxlength="200" placeholder="e.g. bank transfer 17 Dec"></label><button class="btn btn-primary block">Record payment</button></form>`);
+    $('form', sh.el).addEventListener('submit', async (e) => {
+      e.preventDefault(); const f = formData(e.target);
+      try { await api('/api/admin/accounts/payments', { method: 'POST', body: { kind: 'supplier_head', ref: b.dataset.pay, amount: Number(f.amount), note: f.note } }); sh.close(); toast('Payment recorded'); reload(); } catch (err) { toast(err.message); }
+    });
+  }));
+  $$('[data-det]', view).forEach((b) => b.addEventListener('click', () => {
+    const h = s.ledger.find((x) => x.supplier === b.dataset.det);
+    sheet(`<h3>${esc(h.supplier)}: tickets and hotels</h3><div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Ref</th><th>Cost</th></tr></thead><tbody>${h.sales.map((x) => `<tr><td><small>${esc(date(x.date))}</small></td><td>${esc(x.ref)}</td><td>${pkr(x.cost)}</td></tr>`).join('')}</tbody></table></div>`);
+  }));
+  $$('[data-sup]', view).forEach((inp) => inp.addEventListener('change', async () => {
+    try { await api('/api/admin/accounts/supplier', { method: 'PUT', body: { ref: inp.dataset.sup, supplier: inp.value } }); toast('Supplier updated'); reload(); } catch (err) { toast(err.message); }
   }));
   $$('[data-undo]', view).forEach((b) => b.addEventListener('click', async () => {
     await busy(b, async () => { try { await api(`/api/admin/accounts/payments/${b.dataset.undo}`, { method: 'DELETE' }); toast('Payment removed'); reload(); } catch (err) { toast(err.message); } });
@@ -365,13 +385,45 @@ async function accounts(view, q) {
 async function users(view, q) {
   if (!isAdmin()) throw new Error('Admin access only');
   view.innerHTML = shell('users', loading());
-  const { users: rows } = await api(`/api/admin/users${q.get('q') ? '?q=' + encodeURIComponent(q.get('q')) : ''}`);
+  const [{ users: rows }, { areas }] = await Promise.all([api(`/api/admin/users${q.get('q') ? '?q=' + encodeURIComponent(q.get('q')) : ''}`), api('/api/admin/areas')]);
+  const areaBox = (u) => `<details class="areas"><summary>${(u.permissions || []).length ? esc((u.permissions || []).map((a) => areas.find((x) => x.id === a)?.label || a).join(', ')) : 'No areas yet'}</summary>
+    <form data-areas="${u.id}">${areas.map((a) => `<label class="check"><input type="checkbox" name="area" value="${a.id}" ${(u.permissions || []).includes(a.id) ? 'checked' : ''}> ${esc(a.label)}</label>`).join('')}
+    <button class="btn btn-ghost btn-sm" type="submit">Save areas</button></form></details>`;
   view.innerHTML = shell('users', `<h1 class="page-title">Users</h1><form class="filters" id="uf"><input class="input" name="q" placeholder="Search name or email" value="${esc(q.get('q') || '')}"><button class="btn btn-ghost">Search</button></form>
-    <div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Joined</th><th>Role</th></tr></thead><tbody>
-    ${rows.map((u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.phone || '')}</td><td><small>${dateTime(u.created_at)}</small></td><td>${u.id === state.user.id ? esc(u.role) : `<select class="input input-sm" data-role="${u.id}">${['customer', 'staff', 'admin'].map((r) => `<option ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select>`}</td></tr>`).join('')}</tbody></table></div>`);
+    <p class="muted small">Staff see only the areas ticked for them: for example one person for Visit visas, one for Student visas, and an accountant with Accounts and Payments. A staff account with no areas sees nothing. Accounts, Payments and the setup pages stay closed unless ticked or you are an administrator.</p>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Joined</th><th>Role</th><th>Areas</th></tr></thead><tbody>
+    ${rows.map((u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.phone || '')}</td><td><small>${dateTime(u.created_at)}</small></td><td>${u.id === state.user.id ? esc(u.role) : `<select class="input input-sm" data-role="${u.id}">${['customer', 'staff', 'admin', 'vendor'].map((r) => `<option ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select>`}</td><td>${u.role === 'staff' ? areaBox(u) : u.role === 'admin' ? '<small>Everything</small>' : '<small>—</small>'}</td></tr>`).join('')}</tbody></table></div>`);
   $('#uf', view).addEventListener('submit', (e) => { e.preventDefault(); const v = e.target.q.value.trim(); go(`/admin/users${v ? '?q=' + encodeURIComponent(v) : ''}`); });
   $$('[data-role]', view).forEach((s) => s.addEventListener('change', async () => {
-    try { await api(`/api/admin/users/${s.dataset.role}`, { method: 'PATCH', body: { role: s.value } }); toast('Role updated', 'success'); } catch (e) { toast(e.message, 'error'); }
+    try { await api(`/api/admin/users/${s.dataset.role}`, { method: 'PATCH', body: { role: s.value } }); toast('Role updated', 'success'); users(view, q); } catch (e) { toast(e.message, 'error'); }
+  }));
+  $$('[data-areas]', view).forEach((f) => f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const list = $$('input[name=area]:checked', f).map((c) => c.value);
+    await busy(e.submitter, async () => { try { await api(`/api/admin/users/${f.dataset.areas}/areas`, { method: 'PUT', body: { areas: list } }); toast('Areas saved', 'success'); users(view, q); } catch (err) { toast(err.message, 'error'); } });
+  }));
+}
+
+// ---------- Vendor invoices (accountants) ----------
+async function vendorInvoices(view, q) {
+  const st = q.get('status') || '';
+  view.innerHTML = shell('vendor-invoices', loading());
+  const { invoices } = await api(`/api/admin/vendor-invoices${st ? '?status=' + encodeURIComponent(st) : ''}`);
+  view.innerHTML = shell('vendor-invoices', `<h1 class="page-title">Vendor invoices</h1>
+    <p class="muted small">Scanned invoices uploaded by vendors from their own portal. Approve an invoice, reject it with a reason the vendor will see, or mark it paid once you have paid it. Nothing is paid from here.</p>
+    <div class="row gap wrap">${[['', 'All'], ['submitted', 'Waiting'], ['approved', 'Approved'], ['paid', 'Paid'], ['rejected', 'Rejected']].map(([k, l]) => `<a class="btn btn-sm ${st === k ? 'btn-primary' : 'btn-ghost'}" href="#/admin/vendor-invoices${k ? '?status=' + k : ''}">${l}</a>`).join('')}</div>
+    ${invoices.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Vendor</th><th>Invoice</th><th>Amount</th><th>Uploaded</th><th>Status</th><th>Action</th></tr></thead><tbody>
+    ${invoices.map((i) => `<tr><td><strong>${esc(i.vendorId)}</strong><br><small>${esc(i.vendorName)}</small></td><td>${esc(i.invoiceNo)}${i.note ? `<br><small class="muted">${esc(i.note)}</small>` : ''}</td>
+      <td>${money(i.amount, i.currency, { exact: true })}</td><td><small>${dateTime(i.createdAt)}</small></td><td>${statusPill(i.status)}${i.reviewNote ? `<br><small class="muted">${esc(i.reviewNote)}</small>` : ''}</td>
+      <td><div class="row gap wrap"><button class="btn btn-ghost btn-sm" data-view="${i.id}">View</button>
+      ${i.status === 'submitted' ? `<button class="btn btn-ghost btn-sm" data-set="approved" data-id="${i.id}">Approve</button><button class="btn btn-ghost btn-sm" data-set="rejected" data-id="${i.id}">Reject</button>` : ''}
+      ${i.status === 'approved' ? `<button class="btn btn-ghost btn-sm" data-set="paid" data-id="${i.id}">Mark paid</button>` : ''}</div></td></tr>`).join('')}</tbody></table></div>` : empty('No invoices', 'Vendor uploads will appear here.')}`);
+  $$('[data-view]', view).forEach((b) => { b.onclick = () => openFile(`/api/admin/vendor-invoices/${b.dataset.view}/file`).catch((e) => toast(e.message, 'error')); });
+  $$('[data-set]', view).forEach((b) => b.addEventListener('click', async () => {
+    const send = async (reviewNote) => { try { await api(`/api/admin/vendor-invoices/${b.dataset.id}/status`, { method: 'POST', body: { status: b.dataset.set, reviewNote } }); toast('Updated', 'success'); vendorInvoices(view, q); } catch (e) { toast(e.message, 'error'); } };
+    if (b.dataset.set !== 'rejected') return send('');
+    const sh = sheet(`<h3>Reject invoice</h3><form><label class="field"><small>Reason (the vendor will see this)</small><input name="why" required maxlength="300" autofocus></label><button class="btn btn-primary block">Reject invoice</button></form>`);
+    $('form', sh.el).addEventListener('submit', async (e) => { e.preventDefault(); const why = e.target.why.value.trim(); if (!why) return; sh.close(); await send(why); });
   }));
 }
 
