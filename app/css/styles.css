@@ -3427,3 +3427,6 @@ body .why-grid > * { max-width: none; }
 .quake-list { list-style: none; margin: 10px 0 0; padding: 0; }
 .quake-list li { padding: 10px 0; border-top: 1px solid var(--edge, #E5E7EB); }
 .quake-list li:first-child { border-top: none; }
+
+/* PICTURE OF THE DAY: NASA's Astronomy Picture of the Day, Travel News page. */
+.apod-img { width: 100%; height: auto; display: block; margin-top: 10px; background: var(--tone-soft, #F5F5F7); }

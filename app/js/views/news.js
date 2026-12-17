@@ -1,5 +1,6 @@
 // Travel News (live feed, server-side cached), the Safe Travel Guide (static educational content),
-// and Country Facts (population, GDP etc. from the World Bank's free, keyless Open Data API).
+// Country Facts (population, GDP etc. from the World Bank's free, keyless Open Data API), and
+// Picture of the Day (NASA's Astronomy Picture of the Day, just for fun).
 import { icon } from '../icons.js';
 import { api } from '../api.js';
 import { $, $$, esc, dateTime, loading, empty, errorBox, COUNTRIES, countryOptions } from '../ui.js';
@@ -148,6 +149,34 @@ async function drawQuakes(el) {
   } finally { clearTimeout(timer); }
 }
 
+// ---- Picture of the Day: NASA's free Astronomy Picture of the Day API, just for fun ----
+// Uses NASA's public DEMO_KEY (no sign-up needed), which is rate-limited to about 30 requests an hour -
+// plenty for a once-a-day picture.
+async function loadApod(el) {
+  el.innerHTML = loading('Loading today’s picture…');
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 6000);
+  try {
+    const res = await fetch('https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY', { signal: ctrl.signal });
+    const d = await res.json();
+    if (!res.ok || !d.title) { el.innerHTML = errorBox('Could not load today’s picture right now. Please try again in a moment.'); return; }
+    const media = d.media_type === 'video'
+      ? `<p class="small muted mt">Today’s pick is a video — <a href="${esc(d.url)}" target="_blank" rel="noopener">watch it on NASA’s site</a>.</p>`
+      : `<img src="${esc(d.url)}" alt="${esc(d.title)}" class="apod-img">`;
+    el.innerHTML = `<div class="card">
+      <h3>${esc(d.title)}</h3>
+      ${media}
+      <p class="mt">${esc(d.explanation)}</p>
+      <p class="muted small mt">Source: NASA Astronomy Picture of the Day${d.copyright ? ` · © ${esc(d.copyright.trim())}` : ''}, ${esc(d.date)}.</p>
+    </div>`;
+  } catch { el.innerHTML = errorBox('Could not load today’s picture right now. Please try again in a moment.'); }
+  finally { clearTimeout(timer); }
+}
+function drawToday(el) {
+  el.innerHTML = `<div id="apod-box"></div>`;
+  loadApod($('#apod-box', el));
+}
+
 function drawGuide(el) {
   el.innerHTML = `<section class="help-topic"><h2><span class="fi">${icon('shield')}</span>Recent Seismic Activity</h2>
     <div class="card help-q" id="quake-box"><p class="small muted">Significant earthquakes (magnitude 4.5+) reported worldwide in the past week, for general travel safety awareness. Source: USGS.</p></div></section>` +
@@ -157,13 +186,13 @@ function drawGuide(el) {
 }
 
 export async function page(view, _p, query) {
-  const tab = ['news', 'guide', 'facts'].includes(query?.get('tab')) ? query.get('tab') : savedTab();
+  const tab = ['news', 'guide', 'facts', 'today'].includes(query?.get('tab')) ? query.get('tab') : savedTab();
   view.innerHTML = `
   <section class="hero hero-sm hero-travel">
     <div class="hero-inner">
       <span class="overline">Travel News</span>
       <h1>Travel News &amp; Safe Travel Guide</h1>
-      <p>The latest travel-related headlines, a short guide to travelling respectfully and safely abroad, and key country facts.</p>
+      <p>The latest travel-related headlines, a short guide to travelling respectfully and safely abroad, key country facts, and a daily picture from space for fun.</p>
     </div>
   </section>
   <div class="page help-page">
@@ -172,6 +201,7 @@ export async function page(view, _p, query) {
         <button type="button" role="tab" data-tab="news" class="chip ${tab === 'news' ? 'active' : ''}" aria-selected="${tab === 'news'}">${icon('news', 'sm')} Latest News</button>
         <button type="button" role="tab" data-tab="guide" class="chip ${tab === 'guide' ? 'active' : ''}" aria-selected="${tab === 'guide'}">${icon('guide', 'sm')} Safe Travel Guide</button>
         <button type="button" role="tab" data-tab="facts" class="chip ${tab === 'facts' ? 'active' : ''}" aria-selected="${tab === 'facts'}">${icon('compass', 'sm')} Country Facts</button>
+        <button type="button" role="tab" data-tab="today" class="chip ${tab === 'today' ? 'active' : ''}" aria-selected="${tab === 'today'}">${icon('star', 'sm')} Picture of the Day</button>
       </div>
     </div>
     <div id="news-body"></div>
@@ -180,7 +210,7 @@ export async function page(view, _p, query) {
   const show = (t) => {
     saveTab(t);
     $$('[data-tab]', view).forEach((b) => { b.classList.toggle('active', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); });
-    if (t === 'guide') drawGuide(body); else if (t === 'facts') drawFacts(body); else drawNews(body);
+    if (t === 'guide') drawGuide(body); else if (t === 'facts') drawFacts(body); else if (t === 'today') drawToday(body); else drawNews(body);
   };
   $$('[data-tab]', view).forEach((b) => { b.onclick = () => show(b.dataset.tab); });
   show(tab);
