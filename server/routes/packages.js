@@ -423,7 +423,7 @@ module.exports = (r) => {
     const visaRefs = transaction(() => {
       const res = run(`INSERT INTO package_bookings(ref, user_id, status, destination, tier, start_date, end_date, package, travellers, contact, requests, budget_per_person, total_amount, currency)
                        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        ref, ctx.user.id, 'pending_payment', pkg.destination.name, pkg.tier, pkg.startDate, pkg.endDate, json(pkg), json(travellers), json(contact), requests || null,
+        ref, ctx.user.id, 'pending_payment', pkg.destination.name, pkg.tier, pkg.startDate, pkg.endDate, json(pkg), sjson(travellers), sjson(contact), requests || null,
         pkg.budget ? pkg.budget.perPerson : pkg.price.perPerson, pkg.price.total, pkg.price.currency);
       const out = [];
       if (pkg.visa) {
@@ -434,7 +434,7 @@ module.exports = (r) => {
           const applicant = { fullName: `${t.firstName} ${t.lastName}`, gender: t.gender, birthDate: t.birthDate, nationality: t.nationality, passportNumber: t.passportNumber, passportExpiry: t.passportExpiry, occupation: '', email: contact.email, phone: contact.phone, city: '' };
           const travel = { travelDate: pkg.startDate, returnDate: pkg.endDate, purpose: 'Tourism', notes: `Part of tour ${ref}.`, packageRef: ref };
           run('INSERT INTO visa_applications(ref, user_id, product_id, status, applicant, travel, amount, currency, package_id) VALUES(?,?,?,?,?,?,?,?,?)',
-            vref, ctx.user.id, product.id, 'package_pending', json(applicant), json(travel), pkg.visa.feePerPerson, pkg.price.currency, res.lastInsertRowid);
+            vref, ctx.user.id, product.id, 'package_pending', sjson(applicant), sjson(travel), pkg.visa.feePerPerson, pkg.price.currency, res.lastInsertRowid);
           out.push(vref);
         });
       }
@@ -481,9 +481,10 @@ module.exports = (r) => {
   r.get('/api/admin/packages', (ctx) => {
     requireStaff(ctx);
     const status = ctx.query.get('status') || null, q = ctx.query.get('q') || null, like = `%${q || ''}%`;
-    const rows = all(`SELECT p.* FROM package_bookings p JOIN users u ON u.id = p.user_id
-      WHERE (? IS NULL OR p.status = ?) AND (? IS NULL OR p.ref LIKE ? OR p.destination LIKE ? OR u.email LIKE ? OR u.name LIKE ? OR p.flight_pnr LIKE ? OR p.travellers LIKE ?)
-      ORDER BY p.id DESC LIMIT 300`, status, status, q, like, like, like, like, like, like);
+    // Traveller details are stored sealed, so the text search runs here after opening them, not in SQL.
+    const rows = all(`SELECT p.*, u.email AS u_email, u.name AS u_name FROM package_bookings p JOIN users u ON u.id = p.user_id
+      WHERE (? IS NULL OR p.status = ?) ORDER BY p.id DESC LIMIT 3000`, status, status)
+      .filter((p) => !q || [p.ref, p.destination, p.u_email, p.u_name, p.flight_pnr, JSON.stringify(parse(p.travellers, []))].some((x) => String(x || '').toLowerCase().includes(q.toLowerCase()))).slice(0, 300);
     return { bookings: rows.map((b) => ({ ...packageView(b), customer: customer(b.user_id) })) };
   });
   r.get('/api/admin/packages/:ref', (ctx) => { requireStaff(ctx); return { booking: adminView(getPkg(ctx.params.ref)) }; });

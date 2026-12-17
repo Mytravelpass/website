@@ -18,6 +18,7 @@ const P = require('./providers/payments');
 // public repository. In any other environment (local dev, the demo build) this is a warning only.
 if (process.env.NODE_ENV === 'production') {
   const problems = [];
+  if (!process.env.ENCRYPTION_KEY) problems.push('ENCRYPTION_KEY is not set (it protects passport, CNIC and document data; keep a copy of it somewhere safe, because data cannot be read without it)');
   if (!process.env.ADMIN_PASSWORD || config.admin.password === 'ChangeMe123!') problems.push('ADMIN_PASSWORD is not set (or is still the placeholder default)');
   if (!process.env.SESSION_SECRET) problems.push('SESSION_SECRET is not set (a random one was generated and saved to disk; set it explicitly so sessions survive a move to new hosting)');
   if (config.appUrl.startsWith('http://')) problems.push('APP_URL is not https:// - cookies, HSTS and the Secure flag all depend on this being correct');
@@ -28,6 +29,8 @@ if (process.env.NODE_ENV === 'production') {
 }
 
 seed();
+// Personal data saved before encryption at rest existed (and anything sealed with an old key) is sealed with the current key now.
+try { const r = require('./lib/seal-migrate').sealExisting(); if (r.rows || r.files) console.log(`Sealed ${r.rows} records and ${r.files} files with the current encryption key.`); } catch (e) { console.error('[seal]', e.message); }
 
 const router = new Router();
 const HANDLED = Symbol('handled');
@@ -45,6 +48,7 @@ require('./routes/payments')(router);
 require('./routes/admin')(router);
 require('./routes/admin-services')(router);
 require('./lib/doclinks').registerPublicDocRoute(router); // signed, no-login document links for WhatsApp delivery
+require('./lib/maintenance').start(); // daily encrypted backup, retention deletion, weekly restore test
 require('./lib/reminders').start(); // daily passport-expiry and birthday emails/WhatsApp
 require('./lib/news').start(); // hourly travel news refresh (background; never blocks a request if feeds are unreachable)
 require('./lib/fx-live').start(); // free, keyless live exchange rates, refreshed in the background (see Admin > Integrations > Exchange rates)

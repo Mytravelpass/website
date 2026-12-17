@@ -84,7 +84,7 @@ module.exports = (r) => {
     const university = ctx.body.university ? universities.find((x) => x.name === ctx.body.university) || null : null;
     const ref = makeRef('TPV');
     run('INSERT INTO visa_applications(ref, user_id, product_id, status, applicant, travel, university, amount, currency) VALUES(?,?,?,?,?,?,?,?,?)',
-      ref, ctx.user.id, p.id, 'awaiting_payment', json(applicant), json(travel), university ? json(university) : null, p.fee, p.currency);
+      ref, ctx.user.id, p.id, 'awaiting_payment', sjson(applicant), sjson(travel), university ? json(university) : null, p.fee, p.currency);
     const created = appView(one('SELECT * FROM visa_applications WHERE ref = ?', ref), { withDetail: true });
     emit('visa.created', { ref, product: created.product, applicant: created.applicant, travel: created.travel, amount: created.amount, currency: created.currency });
     return { application: created };

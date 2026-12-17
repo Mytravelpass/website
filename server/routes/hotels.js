@@ -129,7 +129,7 @@ module.exports = (r) => {
     run(`INSERT INTO hotel_bookings(ref, user_id, kind, status, provider, provider_data, hotel, stay, guests, contact, requests, base_amount, markup_amount, total_amount, currency)
          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       ref, ctx.user.id, 'online', 'pending_payment', hotel.provider, json({ ...rate.providerData, hotelCode: hotel.code, supplierPrice: rate.supplierPrice || rate.price }),
-      json(snapshot), json(stay), json(guests), json(contact), requests || null, rate.price.total, mk, round(rate.price.total + mk), rate.price.currency);
+      json(snapshot), json(stay), sjson(guests), sjson(contact), requests || null, rate.price.total, mk, round(rate.price.total + mk), rate.price.currency);
     const created = hotelView(one('SELECT * FROM hotel_bookings WHERE ref = ?', ref), { withDetail: true });
     notify(ctx.user, 'Hotel Booking Received', `Your hotel booking ${ref} (${snapshot.name}, ${stay.checkIn} to ${stay.checkOut}) has been received and is pending payment. The reservation will be confirmed with the hotel upon receipt of payment.`);
     emit('hotel.created', { ...created, customer: { id: ctx.user.id, name: ctx.user.name, email: ctx.user.email } });
@@ -160,7 +160,7 @@ module.exports = (r) => {
     const hotel = { name: hotelName || 'To be advised by the Reservations Desk', requestedHotel: hotelName || null, room: roomType, board, budget: budget || null };
     const stay = { city, checkIn: b.checkIn, checkOut: b.checkOut, nights, rooms, adults, children };
     run(`INSERT INTO hotel_bookings(ref, user_id, kind, status, provider, hotel, stay, guests, contact, requests, currency) VALUES(?,?,?,?,?,?,?,?,?,?,?)`,
-      ref, ctx.user.id, 'request', 'quote_requested', 'manual', json(hotel), json(stay), json(guests), json(contact), notes || null, config.currency);
+      ref, ctx.user.id, 'request', 'quote_requested', 'manual', json(hotel), json(stay), sjson(guests), sjson(contact), notes || null, config.currency);
     const created = hotelView(one('SELECT * FROM hotel_bookings WHERE ref = ?', ref), { withDetail: true });
     notify(ctx.user, 'Hotel Reservation Request Received', `Your hotel reservation request ${ref} for ${city} (${b.checkIn} to ${b.checkOut}) has been received. A quotation will be provided by our Reservations Desk.`);
     emit('hotel.requested', { ...created, customer: { id: ctx.user.id, name: ctx.user.name, email: ctx.user.email } });

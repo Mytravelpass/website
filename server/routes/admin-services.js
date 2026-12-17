@@ -141,9 +141,10 @@ module.exports = (r) => {
   r.get('/api/admin/insurance', (ctx) => {
     requireStaff(ctx);
     const status = ctx.query.get('status') || null, q = ctx.query.get('q') || null;
-    const rows = all(`SELECT t.* FROM insurance_policies t JOIN users u ON u.id = t.user_id
-      WHERE (? IS NULL OR t.status = ?) AND (? IS NULL OR t.ref LIKE ? OR t.policy_number LIKE ? OR u.email LIKE ? OR u.name LIKE ? OR t.travellers LIKE ?)
-      ORDER BY t.id DESC LIMIT 300`, status, status, q, like(q), like(q), like(q), like(q), like(q));
+    // Traveller details are stored sealed, so the text search runs here after opening them, not in SQL.
+    const rows = all(`SELECT t.*, u.email AS u_email, u.name AS u_name FROM insurance_policies t JOIN users u ON u.id = t.user_id
+      WHERE (? IS NULL OR t.status = ?) ORDER BY t.id DESC LIMIT 3000`, status, status)
+      .filter((t) => !q || [t.ref, t.policy_number, t.u_email, t.u_name, JSON.stringify(parse(t.travellers, []))].some((x) => String(x || '').toLowerCase().includes(q.toLowerCase()))).slice(0, 300);
     return { policies: rows.map((t) => ({ ...policyView(t), customer: customer(t.user_id) })) };
   });
 

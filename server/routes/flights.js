@@ -147,7 +147,7 @@ module.exports = (r) => {
     run(`INSERT INTO bookings(ref, user_id, status, provider, pnr, provider_data, offer, passengers, contact, base_amount, markup_amount, total_amount, currency, time_limit)
          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       ref, ctx.user.id, 'pending_payment', offer.provider, result.pnr, json(result.providerData), json({ ...snapshot, price: publicOffer(offer).price }),
-      json(passengers), json(contact), offer.price.total, mk, round(offer.price.total + mk), offer.price.currency, result.timeLimit || null);
+      sjson(passengers), sjson(contact), offer.price.total, mk, round(offer.price.total + mk), offer.price.currency, result.timeLimit || null);
     notify(ctx.user, 'Booking Reservation Confirmation', result.pnr ? `Your booking ${ref} (PNR ${result.pnr}) has been reserved and is pending payment.` : `Your booking ${ref} has been received. The airline will confirm the reservation upon receipt of payment.`);
     const created = bookingView(one('SELECT * FROM bookings WHERE ref = ?', ref));
     emit('booking.created', { ...created, customer: { id: ctx.user.id, name: ctx.user.name, email: ctx.user.email } });

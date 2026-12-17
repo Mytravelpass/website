@@ -7,6 +7,7 @@ export async function login(view, _p, q) {
   const next = q.get('next') || '/';
   if (state.user) return go(next, { replace: true });
   let mode = q.get('mode') === 'register' ? 'register' : 'login';
+  let needCode = false, saved = {};
   const draw = () => {
     view.innerHTML = `<div class="page narrow auth">
       <div class="auth-brand"><div class="auth-logo"><img class="logo-img" src="img/logo.png" alt="My Travel Pass" width="946" height="151"></div><h1>${mode === 'login' ? 'Account Login' : 'Account Registration'}</h1><p class="muted">${mode === 'login' ? 'Please log in to make and manage your bookings.' : 'Please complete the form below to register.'}</p></div>
@@ -15,8 +16,9 @@ export async function login(view, _p, q) {
         <label class="field"><small>Mobile Number</small><input type="tel" name="phone" autocomplete="tel" placeholder="With country code"></label>` : ''}
         <label class="field"><small>Email Address</small><input type="email" name="email" autocomplete="email" required></label>
         <label class="field"><small>Password</small><input type="password" name="password" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}" minlength="8" required></label>
+        ${mode === 'login' && needCode ? '<label class="field"><small>Verification Code</small><input name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code or recovery code" required></label>' : ''}
         <button class="btn btn-primary btn-lg block" type="submit">${mode === 'login' ? 'Log In' : 'Register'}</button>
-        ${mode === 'register' ? '<p class="muted small center">By registering, you agree to the <a href="privacy.html" target="_blank">Privacy Policy</a>.</p>' : ''}
+        ${mode === 'register' ? '<p class="muted small center">By registering, you agree to the <a href="#/legal/privacy">Privacy Policy</a>.</p>' : ''}
       </form>
       <p class="center">${mode === 'login' ? 'Not yet registered?' : 'Already registered?'} <button class="link" id="switch">${mode === 'login' ? 'Register now' : 'Log in'}</button></p>
     </div>`;
@@ -26,11 +28,14 @@ export async function login(view, _p, q) {
       const f = formData(e.target);
       await busy(e.submitter, async () => {
         try {
-          if (mode === 'login') await doLogin(f.email, f.password); else await doRegister(f);
+          if (mode === 'login') await doLogin(f.email, f.password, f.code); else await doRegister(f);
           authChanged();
           toast(`Welcome, ${state.user.name}.`, 'success');
           go(next, { replace: true });
-        } catch (err) { toast(err.message, 'error'); }
+        } catch (err) {
+          if (err.mfaRequired) { needCode = true; saved = f; draw(); const form = $('#auth', view); form.email.value = saved.email; form.password.value = saved.password; form.code.focus(); }
+          toast(err.message, 'error');
+        }
       });
     });
   };
@@ -50,9 +55,10 @@ export async function page(view) {
       <a class="menu-item" href="#/trips"><span class="mi mi-blue">${icon('suitcase')}</span>My Bookings<span class="chev">›</span></a>
       <button class="menu-item" id="edit"><span class="mi mi-gray">${icon('person')}</span>Personal Information<span class="chev">›</span></button>
       <button class="menu-item" id="pw"><span class="mi mi-orange">${icon('key')}</span>Change Password<span class="chev">›</span></button>
+      <button class="menu-item" id="mfa"><span class="mi mi-orange">${icon('key')}</span>Two-Step Verification <small class="muted">${u.mfaEnabled ? 'On' : 'Off'}</small><span class="chev">›</span></button>
     </div>
     <div class="card menu">
-      <a class="menu-item" href="privacy.html" target="_blank"><span class="mi mi-gray">${icon('doc')}</span>Privacy Policy<span class="chev">›</span></a>
+      <a class="menu-item" href="#/legal/privacy"><span class="mi mi-gray">${icon('doc')}</span>Privacy Policy<span class="chev">›</span></a>
       <button class="menu-item" id="logout"><span class="mi mi-gray">${icon('logout')}</span>Log Out</button>
       <button class="menu-item danger" id="delete"><span class="mi mi-red">${icon('trash')}</span>Close Account</button>
     </div>
@@ -80,6 +86,25 @@ export async function page(view) {
         catch (err) { toast(err.message, 'error'); }
       });
     });
+  };
+  $('#mfa', view).onclick = async () => {
+    if (u.mfaEnabled) { toast('Two-step verification is on. Staff accounts must keep it on.', 'success'); return; }
+    try {
+      const d = await api('/api/me/mfa/setup', { method: 'POST', body: {} });
+      const s = sheet(`<h3>Turn On Two-Step Verification</h3><p>In an authenticator app (Google Authenticator, Microsoft Authenticator or 1Password), add a new account with this key, then enter the 6-digit code it shows.</p>
+        <p><code style="word-break:break-all;user-select:all">${esc(d.secret)}</code></p>
+        <form><label class="field"><small>6-Digit Code</small><input name="code" inputmode="numeric" autocomplete="one-time-code" required></label><button class="btn btn-primary block" type="submit">Turn On</button></form>`);
+      $('form', s.el).addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await busy(e.submitter, async () => {
+          try {
+            const r = await api('/api/me/mfa/enable', { method: 'POST', body: formData(e.target) });
+            s.close(); state.user.mfaEnabled = true;
+            sheet(`<h3>Save Your Recovery Codes</h3><p>Each code works once if you lose your phone. They are shown only now.</p><p><code style="word-break:break-word;user-select:all">${r.recoveryCodes.map(esc).join('<br>')}</code></p>`);
+          } catch (err) { toast(err.message, 'error'); }
+        });
+      });
+    } catch (err) { toast(err.message, 'error'); }
   };
   $('#delete', view).onclick = async () => {
     if (!(await confirmSheet('Are you sure you wish to close your account? Your personal information will be permanently removed. Booking and payment records are retained in anonymised form as required for accounting purposes.', { ok: 'Continue', danger: true }))) return;

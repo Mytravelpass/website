@@ -4,7 +4,7 @@
 // Uses Playwright (not a project dependency; install it where you run the checks).
 const { chromium } = require('playwright');
 const fs = require('fs');
-const routes = ['/', '/flights', '/hotels', '/packages', '/packages/build', '/insurance', '/requirements', '/help', '/visa', '/visa?tab=immigration', '/visa/VISA_ID', '/visa/VISA_ID/apply',
+const routes = ['/', '/flights', '/hotels', '/packages', '/packages/build', '/insurance', '/requirements', '/help', '/legal', '/legal/terms', '/legal/privacy', '/visa', '/visa?tab=immigration', '/visa/VISA_ID', '/visa/VISA_ID/apply',
   '/things-to-do', '/getting-around', '/transport', '/tickets', '/excursions', '/attractions', '/cruises', '/events', '/car-rental', '/airport-transfers', '/bus', '/international-bus', '/rail', '/ferry', '/esim',
   '/news', '/careers', '/careers/JOB_ID', '/partners', '/partners/travel-agents'];
 const widths = (process.argv[2] || '390,820,1440').split(',').map(Number);

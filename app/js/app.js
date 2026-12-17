@@ -11,6 +11,7 @@ import * as transport from './views/transport.js';
 import * as tourBuilder from './views/tour-builder.js';
 import * as requirements from './views/requirements.js';
 import * as help from './views/help.js';
+import * as legal from './views/legal.js';
 import * as news from './views/news.js';
 import * as careers from './views/careers.js';
 import * as partners from './views/partners.js';
@@ -53,6 +54,8 @@ const routes = [
   ['/partners', partners.list, 'partners'],
   ['/partners/:id', partners.detail, 'partners'],
   ['/help', help.page, 'help'],
+  ['/legal', legal.index, 'help'],
+  ['/legal/:slug', legal.page, 'help'],
   ['/visa', visa.list, 'visa'],
   ['/visa/:id', visa.detail, 'visa'],
   ['/visa/:id/university/:u', visa.universityDetail, 'visa'],
@@ -93,7 +96,7 @@ async function render() {
   // a title for each screen, for the browser tab, bookmarks and history
   {
     const app = state.config?.appName || 'My Travel Pass';
-    const t = path === '/help' ? 'Help Centre' : path.startsWith('/packages') || path.startsWith('/package/') ? 'Make Your Tour' : { flights: 'Flights', hotels: 'Hotels', visa: 'Visa', insurance: 'Travel Insurance', activities: 'Excursions', transport: 'Transfers', esim: 'Travel eSIM', cruises: 'Cruises', rail: 'Rail Tickets', buses: 'Bus Tickets', requirements: 'Travel Requirements', news: 'Travel News', careers: 'Careers', partners: 'Partner With Us', trips: 'My Bookings', account: 'Account', admin: 'Admin' }[m.tab];
+    const t = path === '/help' ? 'Help Centre' : path.startsWith('/legal') ? 'Legal and Policies' : path.startsWith('/packages') || path.startsWith('/package/') ? 'Make Your Tour' : { flights: 'Flights', hotels: 'Hotels', visa: 'Visa', insurance: 'Travel Insurance', activities: 'Excursions', transport: 'Transfers', esim: 'Travel eSIM', cruises: 'Cruises', rail: 'Rail Tickets', buses: 'Bus Tickets', requirements: 'Travel Requirements', news: 'Travel News', careers: 'Careers', partners: 'Partner With Us', trips: 'My Bookings', account: 'Account', admin: 'Admin' }[m.tab];
     // a section page (e.g. /visa/turkey/) keeps its own title on the screen it was made for
     if (document.documentElement.dataset.route !== path) document.title = t && path !== '/' ? `${t} | ${app}` : `${app} | Flights, Hotels, Make Your Tour, Visa and Insurance`;
   }

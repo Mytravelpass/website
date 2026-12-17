@@ -98,8 +98,8 @@ module.exports = (r) => {
       classLabel: product.classLabel, duration: product.duration, unit: product.unit, notes: product.notes,
       ...(product.unit === 'cabin' ? { nights: product.details?.nights, ports: product.details?.ports } : {}) };
     run(`INSERT INTO transport_bookings(ref, user_id, product_id, product, status, travel_date, travellers, options, contact, amount, currency, booking_country) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
-      ref, ctx.user.id, product.id, json(snapshot), 'pending_payment', b.travelDate, json(travellers),
-      json({ unit: q.unit, adult: q.adult, child: q.child, quantity: q.quantity, days: q.days, ...(q.unit === 'cabin' ? { cabin: q.cabin, cabinType: q.cabinType } : {}) }), json(contact), q.total, product.currency, ctx.country || null);
+      ref, ctx.user.id, product.id, json(snapshot), 'pending_payment', b.travelDate, sjson(travellers),
+      json({ unit: q.unit, adult: q.adult, child: q.child, quantity: q.quantity, days: q.days, ...(q.unit === 'cabin' ? { cabin: q.cabin, cabinType: q.cabinType } : {}) }), sjson(contact), q.total, product.currency, ctx.country || null);
     const created = bookingView(one('SELECT * FROM transport_bookings WHERE ref = ?', ref));
     notify(ctx.user, 'Booking Received', `Your booking ${ref} for ${product.name} on ${b.travelDate} has been received and is pending payment.`);
     emit('transport.created', { ...created, customer: { id: ctx.user.id, name: ctx.user.name, email: ctx.user.email } });

@@ -3263,3 +3263,21 @@ html:has(.subnav a.active[data-sub="/bus"]) { --tone: #DFF2E1; --tone-page: #E8F
    already does, instead of sitting on the left edge. */
 .hero.hero-travel .hero-inner { text-align: center; }
 .hero.hero-travel h1, .hero.hero-travel p { margin-left: auto; margin-right: auto; }
+
+/* ===== LEGAL AND POLICY PAGES ===== */
+.legal-page { display: grid; gap: 24px; }
+.legal-body { padding: 32px 28px; }
+.legal-body > * { max-width: 72ch; }
+.legal-lead { font-size: 18px; line-height: 1.55; color: var(--ink); margin: 0 0 8px; }
+.legal-body section { margin-top: 28px; }
+.legal-body h2 { font-size: 20px; line-height: 1.3; letter-spacing: -.01em; margin: 0 0 8px; color: var(--tone-deep, var(--navy)); }
+.legal-body p { margin: 0 0 12px; line-height: 1.65; color: var(--ink-2); }
+.legal-more { padding: 24px 28px; display: grid; gap: 4px; }
+.legal-more h2 { font-size: 18px; margin: 0 0 8px; }
+.legal-more a { display: flex; flex-direction: column; gap: 2px; padding: 12px 0; min-height: 44px; border-top: 1px solid var(--line, #e5e8ee); color: var(--navy); text-decoration: none; font-weight: 600; }
+.legal-more a span { font-weight: 400; color: var(--ink-2); font-size: 15px; line-height: 1.5; }
+.legal-more a:hover { color: var(--coral-ink, #B8321A); }
+@media (max-width: 640px) { .legal-body, .legal-more { padding: 24px 20px; } }
+
+/* Footer now has three link columns (Information, Legal, Partners) */
+@media (min-width: 760px) { .footer-inner { grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); } }

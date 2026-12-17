@@ -3,7 +3,7 @@
 // Needs the public build served locally first:  node scripts/build-demo.js --public dist-site && (cd dist-site && python3 -m http.server 8911)
 // Uses Playwright (not a project dependency; install it where you run the checks).
 const { chromium } = require('playwright'); const fs = require('fs');
-const routes = (process.env.ROUTES || '/,/flights,/hotels,/packages,/insurance,/requirements,/help,/visa,/visa?tab=immigration,/visa/1,/visa/1/apply,/things-to-do,/getting-around,/tickets,/excursions,/cruises,/car-rental,/airport-transfers,/international-bus,/esim,/news,/careers,/careers/1,/partners,/partners/travel-agents').split(',');
+const routes = (process.env.ROUTES || '/,/flights,/hotels,/packages,/insurance,/requirements,/help,/legal,/legal/terms,/legal/privacy,/visa,/visa?tab=immigration,/visa/1,/visa/1/apply,/things-to-do,/getting-around,/tickets,/excursions,/cruises,/car-rental,/airport-transfers,/international-bus,/esim,/news,/careers,/careers/1,/partners,/partners/travel-agents').split(',');
 const base = process.env.BASE || 'http://localhost:8911';
 const AUDIT = () => {
         const parse = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const a = m[1].split(/[ ,/]+/).map(parseFloat); return [a[0], a[1], a[2], a[3] === undefined ? 1 : a[3]]; };

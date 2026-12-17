@@ -6,6 +6,9 @@ const A = require('../lib/auth');
 const { isEmail, str } = require('../lib/util');
 const config = require('../config');
 const { sendEmail } = require('../lib/notify');
+const { audit } = require('../lib/audit');
+const totp = require('../lib/totp');
+const vault = require('../lib/vault');
 
 const CODE_TTL_MS = 15 * 60000; // 15 minutes
 
@@ -75,10 +78,63 @@ module.exports = (r) => {
     A.rateLimit(`login:${ctx.ip}`, 20, 15 * 60000);
     const email = String(ctx.body.email || '').trim().toLowerCase();
     const user = one('SELECT * FROM users WHERE email = ?', email);
-    if (!user || !(await A.verifyPassword(String(ctx.body.password || ''), user.password_hash))) fail(401, 'The email address or password entered is incorrect.');
+    if (!user || !(await A.verifyPassword(String(ctx.body.password || ''), user.password_hash))) {
+      audit(ctx, 'auth.login_failed', email, null, { actor: email });
+      fail(401, 'The email address or password entered is incorrect.');
+    }
+    // Two-step verification: required once switched on, and staff/admin accounts are asked to switch it on.
+    if (user.mfa_enabled) {
+      A.rateLimit(`mfa:${user.id}`, 8, 15 * 60000);
+      const code = String(ctx.body.code || '').trim();
+      if (!code) return { mfaRequired: true };
+      let ok = false;
+      const step = totp.verify(vault.open(user.mfa_secret), code, Date.now(), user.mfa_last_step);
+      if (step) { run('UPDATE users SET mfa_last_step = ? WHERE id = ?', step, user.id); ok = true; }
+      else {
+        // a one-time recovery code
+        const hashes = JSON.parse(user.mfa_recovery || '[]');
+        const h = crypto.createHash('sha256').update(code.replace(/\s|-/g, '').toLowerCase()).digest('hex');
+        if (hashes.includes(h)) { run('UPDATE users SET mfa_recovery = ? WHERE id = ?', JSON.stringify(hashes.filter((x) => x !== h)), user.id); ok = true; audit(ctx, 'auth.recovery_code_used', user.email, null, user); }
+      }
+      if (!ok) { audit(ctx, 'auth.mfa_failed', user.email, null, user); fail(401, 'That verification code is not correct or has already been used.'); }
+    }
+    audit(ctx, 'auth.login', user.email, user.role, user);
     const token = A.createToken(user);
     cookie(ctx, token, config.sessionDays * 86400);
     return { user: A.publicUser(user), token };
+  });
+
+  // ---- Two-step verification (authenticator app) ----
+  r.post('/api/me/mfa/setup', (ctx) => {
+    A.requireUser(ctx);
+    const u = one('SELECT * FROM users WHERE id = ?', ctx.user.id);
+    if (u.mfa_enabled) fail(400, 'Two-step verification is already on.');
+    const secret = totp.newSecret();
+    run('UPDATE users SET mfa_secret = ? WHERE id = ?', vault.seal(secret), u.id);
+    return { secret, otpauth: totp.otpauthUrl(secret, u.email, config.appName) };
+  });
+  r.post('/api/me/mfa/enable', (ctx) => {
+    A.requireUser(ctx);
+    const u = one('SELECT * FROM users WHERE id = ?', ctx.user.id);
+    if (!u.mfa_secret || u.mfa_enabled) fail(400, 'Start the setup first.');
+    const step = totp.verify(vault.open(u.mfa_secret), ctx.body.code);
+    if (!step) fail(400, 'That code is not correct. Check the code in your authenticator app and try again.');
+    const codes = Array.from({ length: 8 }, () => crypto.randomBytes(5).toString('hex'));
+    run('UPDATE users SET mfa_enabled = 1, mfa_last_step = ?, mfa_recovery = ? WHERE id = ?', step,
+      JSON.stringify(codes.map((c) => crypto.createHash('sha256').update(c).digest('hex'))), u.id);
+    audit(ctx, 'auth.mfa_enabled', u.email);
+    return { ok: true, recoveryCodes: codes }; // shown once
+  });
+  r.post('/api/me/mfa/disable', async (ctx) => {
+    A.requireUser(ctx);
+    const u = one('SELECT * FROM users WHERE id = ?', ctx.user.id);
+    if (!u.mfa_enabled) return { ok: true };
+    if (!(await A.verifyPassword(String(ctx.body.password || ''), u.password_hash))) fail(400, 'The password entered is incorrect.');
+    if (!totp.verify(vault.open(u.mfa_secret), ctx.body.code, Date.now(), u.mfa_last_step)) fail(400, 'That code is not correct.');
+    if (['staff', 'admin'].includes(u.role)) fail(403, 'Staff and administrator accounts must keep two-step verification on.');
+    run('UPDATE users SET mfa_enabled = 0, mfa_secret = NULL, mfa_recovery = NULL WHERE id = ?', u.id);
+    audit(ctx, 'auth.mfa_disabled', u.email);
+    return { ok: true };
   });
 
   r.post('/api/auth/logout', (ctx) => { cookie(ctx, '', 0); return { ok: true }; });
