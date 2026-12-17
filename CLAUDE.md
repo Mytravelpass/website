@@ -127,3 +127,9 @@
   One solid coral `.pill-main` per panel, other buttons `.pill-alt`. Panels alternate white and a hint of the section colour. Square corners stay. The 12 small tiles,
   the highlight cards and the four tiles under the search box were removed on purpose: do not bring back boxes of small text. `index.html` preloads every JS module
   (`modulepreload`) for a faster first paint: add new modules there.
+
+- Security (Dec 2026; details and pending items in `SECURITY-PENDING.md`): traveller and contact details are stored sealed. Write those columns with `sjson()` and read with
+  `parse()` (both in `server/db.js`); never `json()` for passports, CNICs or contacts, and never search them with SQL `LIKE` (filter after `parse()`; `tests/security.test.js` checks the writes).
+  Uploaded files go through `saveUpload`/`sendUpload` (encrypted). `ENCRYPTION_KEY` is required in production and must be backed up. Staff routes call `requireStaff`, which also writes the audit log.
+  Staff and admin need two-step verification in production. Backups, retention and the weekly restore test run from `server/lib/maintenance.js`.
+- Legal pages: `app/js/views/legal.js` holds all 11 (routes `/legal`, `/legal/:slug`). Keep them true to how the business really works, with no contact details, and keep the retention figures in step with `RETENTION` in `server/lib/maintenance.js` (a test checks it).

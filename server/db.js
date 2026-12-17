@@ -389,8 +389,12 @@ CREATE INDEX IF NOT EXISTS idx_partnerapp_category ON partner_applications(categ
 `);
 
 // ---- helpers ----
+const vault = require('./lib/vault');
 const json = (v) => (v == null ? null : JSON.stringify(v));
-const parse = (s, d = null) => { try { return s == null ? d : JSON.parse(s); } catch { return d; } };
+// Personal data (passports, CNICs, traveller and contact details) is stored sealed: use sjson() when writing those columns.
+// parse() opens sealed values and still reads older plain ones.
+const sjson = (v) => vault.sealJson(v);
+const parse = (s, d = null) => { try { return s == null ? d : JSON.parse(vault.open(s)); } catch { return d; } };
 
 function one(sql, ...params) { return db.prepare(sql).get(...params) || null; }
 function all(sql, ...params) { return db.prepare(sql).all(...params); }
@@ -421,6 +425,27 @@ addColumn('transport_products', 'bookable_from', 'TEXT');            // JSON: if
 addColumn('transport_bookings', 'booking_country', 'TEXT');          // the country the booking was made from (by IP)
 addColumn('payments', 'payer_country', 'TEXT');                      // the country the payment was started from (by IP)
 
+addColumn('users', 'mfa_secret', 'TEXT');                          // two-step verification key, stored sealed
+addColumn('users', 'mfa_enabled', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('users', 'mfa_last_step', 'INTEGER');                      // last authenticator time-step accepted, so a code cannot be used twice
+addColumn('users', 'mfa_recovery', 'TEXT');                          // JSON array of hashed one-time recovery codes
+addColumn('users', 'perms', 'TEXT');                                 // staff only: JSON list of areas this person may use; empty = all (see lib/auth.js)
+db.exec(`
+CREATE TABLE IF NOT EXISTS audit_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  user_id INTEGER,
+  actor TEXT,                                     -- email, or the email tried on a failed login
+  role TEXT,
+  ip TEXT,
+  action TEXT NOT NULL,                           -- e.g. auth.login, auth.login_failed, admin.document_view, admin.change
+  target TEXT,                                    -- what was touched: a booking reference, a document, a setting
+  detail TEXT
+);
+CREATE INDEX IF NOT EXISTS audit_log_at ON audit_log(at);
+CREATE INDEX IF NOT EXISTS audit_log_action ON audit_log(action, at);
+`);
+
 function getSetting(key, def) {
   const r = one('SELECT value FROM settings WHERE key = ?', key);
   return r ? parse(r.value, def) : def;
@@ -434,4 +459,4 @@ function transaction(fn) {
   try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; }
 }
 
-module.exports = { db, one, all, run, json, parse, getSetting, setSetting, transaction };
+module.exports = { db, one, all, run, json, sjson, parse, getSetting, setSetting, transaction };

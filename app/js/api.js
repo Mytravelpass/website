@@ -107,8 +107,9 @@ export async function loadSession() {
   state.user = me.user;
 }
 
-export async function login(email, password) {
-  const d = await api('/api/auth/login', { method: 'POST', body: { email, password } });
+export async function login(email, password, code) {
+  const d = await api('/api/auth/login', { method: 'POST', body: { email, password, code } });
+  if (d.mfaRequired) { const e = new Error('Enter the 6-digit code from your authenticator app.'); e.mfaRequired = true; throw e; }
   store.set(d.token); state.user = d.user; return d.user;
 }
 export async function register(data) {

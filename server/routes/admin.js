@@ -102,6 +102,12 @@ module.exports = (r) => {
     }
   });
 
+  // ---- Audit log (admin only) ----
+  r.get('/api/admin/audit', (ctx) => {
+    requireAdmin(ctx);
+    return { entries: require('../lib/audit').recent({ limit: ctx.query.get('limit'), action: ctx.query.get('action'), before: ctx.query.get('before') }) };
+  });
+
   // ---- System: where it runs, storage, backups (admin only) ----
   r.get('/api/admin/system', (ctx) => {
     requireAdmin(ctx);
@@ -230,9 +236,10 @@ module.exports = (r) => {
     requireStaff(ctx);
     const status = ctx.query.get('status');
     const q = ctx.query.get('q');
-    const rows = all(`SELECT a.* FROM visa_applications a JOIN users u ON u.id = a.user_id
-      WHERE (? IS NULL OR a.status = ?) AND (? IS NULL OR a.ref LIKE ? OR u.email LIKE ? OR a.applicant LIKE ?)
-      ORDER BY a.id DESC LIMIT 300`, status || null, status || null, q || null, like(q), like(q), like(q));
+    // The applicant's details are stored sealed, so the text search runs here after opening them, not in SQL.
+    const rows = all(`SELECT a.*, u.email AS u_email FROM visa_applications a JOIN users u ON u.id = a.user_id
+      WHERE (? IS NULL OR a.status = ?) ORDER BY a.id DESC LIMIT 3000`, status || null, status || null)
+      .filter((a) => !q || [a.ref, a.u_email, JSON.stringify(parse(a.applicant, {}))].some((x) => String(x || '').toLowerCase().includes(q.toLowerCase()))).slice(0, 300);
     return { applications: rows.map((a) => ({ ...appView(a), customer: one('SELECT id, name, email, phone FROM users WHERE id = ?', a.user_id) })) };
   });
 

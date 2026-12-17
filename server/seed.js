@@ -82,7 +82,7 @@ function seed() {
       const p = all('SELECT * FROM visa_products WHERE country_code = ? AND visa_type = ?', v.code, v.type)[0];
       if (!p) continue;
       const keepTotal = p.total_cost && p.total_cost !== PRIOR_TOTAL[v.code];
-      run('UPDATE visa_products SET universities = ?, total_cost = ? WHERE id = ?', json(v.universities), keepTotal ? p.total_cost : v.totalCost, p.id);
+      run('UPDATE visa_products SET universities = ?, total_cost = ? WHERE id = ?', json(v.universities), keepTotal ? p.total_cost : (v.totalCost ?? null), p.id);
     }
     setSetting('visaCatalogueVersion', 4);
   }
@@ -100,7 +100,7 @@ function seed() {
       const keepFee = p.fee && p.fee !== PRIOR_FEE;
       const keepTotal = p.total_cost && p.total_cost !== PRIOR_TOTAL[v.code];
       run('UPDATE visa_products SET fee = ?, universities = ?, total_cost = ? WHERE id = ?',
-        keepFee ? p.fee : v.fee, json(v.universities), keepTotal ? p.total_cost : v.totalCost, p.id);
+        keepFee ? p.fee : v.fee, json(v.universities), keepTotal ? p.total_cost : (v.totalCost ?? null), p.id);
     }
     setSetting('visaCatalogueVersion', 5);
   }

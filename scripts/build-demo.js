@@ -15,9 +15,17 @@ fs.writeFileSync(dataFile, refreshData(fs.readFileSync(dataFile, 'utf8')));
 if (process.argv.includes('--refresh-data')) { console.log('demo/demo-data.js refreshed'); process.exit(0); }
 
 const PUBLIC = process.argv.includes('--public');
+// The legal pages are written once, in app/js/views/legal.js; the public build reads their titles and summaries from there for each page's own title and description.
+function legalPages() {
+  const src = fs.readFileSync(path.join(ROOT, 'app/js/views/legal.js'), 'utf8');
+  const out = [];
+  for (const m of src.matchAll(/\{ slug: '([a-z-]+)', title: '([^']+)', summary: ([`'])([^\n]*?)\3, sections/g)) out.push({ slug: m[1], title: m[2], summary: m[4].replace(/\$\{CO\}/g, 'My Travel Pass (SMC-Private) Limited') });
+  if (out.length !== 11) throw new Error(`legal pages: expected 11 in app/js/views/legal.js, found ${out.length}`);
+  return out;
+}
 // Screens shown on the public website (everything else in app/js/app.js must be in the removed list in enquiryMode)
 const PUBLIC_ROUTES = ['/', '/flights', '/flight/:id', '/hotels', '/hotels/results', '/hotel/:id', '/hotel-rate/:id',
-  '/packages', '/packages/build', '/package/:id', '/insurance', '/insurance/buy', '/requirements', '/help', '/visa', '/visa/:id', '/visa/:id/university/:u', '/visa/:id/apply',
+  '/packages', '/packages/build', '/package/:id', '/insurance', '/insurance/buy', '/requirements', '/help', '/legal', '/legal/:slug', '/visa', '/visa/:id', '/visa/:id/university/:u', '/visa/:id/apply',
   '/things-to-do', '/getting-around', '/transport', '/tickets', '/tickets/book', '/excursions', '/attractions', '/cruises', '/events', '/car-rental', '/airport-transfers', '/bus', '/international-bus', '/rail', '/ferry', '/esim',
   '/news', '/careers', '/careers/:id', '/partners', '/partners/:id'];
 const OUT = path.resolve(ROOT, process.argv.slice(2).find((a) => !a.startsWith('--')) || (PUBLIC ? 'dist-site' : 'dist-demo'));
@@ -162,6 +170,7 @@ if (PUBLIC) {
     ['immigration/', '/visa?tab=immigration', `Immigration | ${NAME}`, 'Immigration programmes country by country: skilled and points-based migration, investment, business, family and work-permit routes, with the requirements for each.'],
     ['travel-insurance/', '/insurance', `Travel Insurance | ${NAME}`, 'Travel insurance plans with emergency medical cover, repatriation and travel disruption, including cover for Schengen visas.'],
     ['travel-requirements/', '/requirements', `Travel Requirements | ${NAME}`, 'Check passport, visa and health requirements for your journey with the official IATA Travel Centre.'],
+    ...legalPages().map((p) => [`legal/${p.slug}/`, `/legal/${p.slug}`, `${p.title} | ${NAME}`, p.summary]),
     ['help/', '/help', `Help Centre | ${NAME}`, 'Answers about booking, payment, price holds, visas, tours, cancellations and safety.'],
     ['travel-news/', '/news', `Travel News and Safe Travel Guide | ${NAME}`, 'The latest travel advisories, airline and visa news, and a guide to travelling abroad safely and respectfully.'],
     ['careers/', '/careers', `Careers | ${NAME}`, 'Open roles at My Travel Pass in customer support, visa processing, reservations, marketing and engineering.'],

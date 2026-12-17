@@ -89,7 +89,7 @@ module.exports = (r) => {
     const ref = makeRef('TPI');
     const snapshot = { id: plan.id, name: plan.name, insurer: plan.insurer, region: plan.region, coverage: plan.coverage, benefits: plan.benefits };
     run(`INSERT INTO insurance_policies(ref, user_id, plan_id, plan, status, trip, travellers, contact, amount, currency) VALUES(?,?,?,?,?,?,?,?,?,?)`,
-      ref, ctx.user.id, plan.id, json(snapshot), 'pending_payment', json({ ...t, destination }), json(travellers), json(contact), amount, plan.currency);
+      ref, ctx.user.id, plan.id, json(snapshot), 'pending_payment', json({ ...t, destination }), sjson(travellers), sjson(contact), amount, plan.currency);
     const created = policyView(one('SELECT * FROM insurance_policies WHERE ref = ?', ref), { withDetail: true });
     notify(ctx.user, 'Travel Insurance Application Received', `Your travel insurance application ${ref} (${plan.name}, ${t.startDate} to ${t.endDate}) has been received and is pending payment.`);
     emit('insurance.created', { ...created, customer: { id: ctx.user.id, name: ctx.user.name, email: ctx.user.email } });
