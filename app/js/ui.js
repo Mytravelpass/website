@@ -49,6 +49,27 @@ export function todayISO(offsetDays = 0) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+// Native <input type="date"> shows its text in the visitor's own browser language (not the page's), which for
+// most browsers is US English - MM/DD/YYYY. Pakistan, like most of the world, writes dates dd/mm/yyyy, and there
+// is no HTML attribute that changes the native picker's text (the `lang` attribute does not affect it). So we keep
+// the native input (for its calendar, keyboard entry and the min/max it enforces), make its own text invisible,
+// and draw our own dd/mm/yyyy label on top that stays in sync as the value changes. Call this once after any screen
+// that contains a date field is rendered (app.js calls it for every route).
+const dmy = (iso) => { const [y, m, d] = String(iso || '').split('-'); return y && m && d && d.length === 2 ? `${d}/${m}/${y}` : ''; };
+export function enhanceDateFields(root = document) {
+  $$('input[type="date"]', root).forEach((input) => {
+    if (input.closest('.date-wrap')) return; // already enhanced
+    const wrap = document.createElement('span'); wrap.className = 'date-wrap';
+    input.replaceWith(wrap); wrap.appendChild(input);
+    const shown = document.createElement('span'); shown.className = 'date-fmt'; shown.setAttribute('aria-hidden', 'true');
+    wrap.appendChild(shown);
+    const sync = () => { const t = dmy(input.value); shown.textContent = t || 'dd/mm/yyyy'; shown.classList.toggle('is-empty', !t); };
+    input.addEventListener('input', sync);
+    input.addEventListener('change', sync);
+    sync();
+  });
+}
+
 export function toast(msg, kind = 'info') {
   document.querySelectorAll('.toast').forEach((old) => old.remove());
   const t = document.createElement('div');

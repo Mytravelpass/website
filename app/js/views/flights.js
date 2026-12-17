@@ -2,7 +2,7 @@ import { icon } from '../icons.js';
 import { airlineMark, countryPicture, panelPicture } from '../art.js';
 import { videoTag, armVideos } from '../videos.js';
 import { api, state } from '../api.js';
-import { routeText, $, $$, esc, money, time, date, duration, dayDiff, todayISO, toast, sheet, busy, loading, empty, errorBox, formData, countryOptions, crumbs, progress, countdown } from '../ui.js';
+import { routeText, $, $$, esc, money, time, date, duration, dayDiff, todayISO, toast, sheet, busy, loading, empty, errorBox, formData, countryOptions, crumbs, progress, countdown, enhanceDateFields } from '../ui.js';
 import { go, needLogin } from '../nav.js';
 import { agentBand } from './partners.js';
 import { addRecent, getRecents, clearRecents } from '../recents.js';
@@ -207,6 +207,7 @@ export async function home(view, _p, q) {
     addRecent('flights', { label: `${s.origin.city} → ${s.destination.city}`, sub: `${date(s.departDate)} · ${s.adults + s.children + s.infants} pax`, href: `#/flights?${simpleQuery(s)}` });
     go(`/flights?${simpleQuery(s)}`);
   });
+  enhanceDateFields(view); // redraw() above re-renders this screen directly, without going through the router
 }
 
 function simpleQuery(s) {

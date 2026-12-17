@@ -1,7 +1,7 @@
 import { icon } from '../icons.js';
 import { hotelImage, hotelGallery } from '../art.js';
 import { api, state, openFile } from '../api.js';
-import { $, $$, esc, money, date, dateTime, todayISO, addDays, nightsBetween, toast, sheet, busy, loading, empty, errorBox, badge, payBadge, stars, confirmSheet, crumbs, progress, countdown, staticMap, mountStaticMaps } from '../ui.js';
+import { $, $$, esc, money, date, dateTime, todayISO, addDays, nightsBetween, toast, sheet, busy, loading, empty, errorBox, badge, payBadge, stars, confirmSheet, crumbs, progress, countdown, staticMap, mountStaticMaps, enhanceDateFields } from '../ui.js';
 import { go, needLogin } from '../nav.js';
 import { addRecent, getRecents, clearRecents } from '../recents.js';
 
@@ -107,6 +107,7 @@ export async function home(view) {
     addRecent('hotels', { label: s.city.city, sub: `${date(s.checkIn)} – ${date(s.checkOut)}`, href: `#/hotels/results?${toQuery(s)}` });
     go(`/hotels/results?${toQuery(s)}`);
   });
+  enhanceDateFields(view); // the redraws above call home(view) directly, without going through the router
 }
 
 function pickCity(onPick) {

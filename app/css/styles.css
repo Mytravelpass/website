@@ -3471,3 +3471,16 @@ body .site-footer .brand .logo-img { height: 22px; margin: 0; }
 body .footer-base { font-size: 12px; color: var(--ink-2); text-align: center; }
 /* owner's request: centre the notice above the copyright line the same way. */
 body .footer-notice { text-align: center; margin-left: auto; margin-right: auto; }
+
+/* DATE FIELDS, DD/MM/YYYY (Dec 2026): a native date input shows its text in the visitor's own browser
+   language, which for most browsers is US English (mm/dd/yyyy) - wrong for Pakistan's dd/mm/yyyy convention,
+   and the `lang` attribute does not change it. enhanceDateFields() in ui.js wraps every date input in
+   .date-wrap and keeps .date-fmt in sync; here we just hide the native text and lay our own label over it. */
+.date-wrap { position: relative; display: block; }
+.date-wrap input[type="date"] { color: transparent; }
+.date-wrap input[type="date"]::-webkit-datetime-edit, .date-wrap input[type="date"]::-webkit-datetime-edit-fields-wrapper { color: transparent; }
+.date-fmt {
+  position: absolute; left: 14px; right: 34px; top: 0; bottom: 0; display: flex; align-items: center;
+  pointer-events: none; font: inherit; font-size: inherit; color: var(--label); white-space: nowrap; overflow: hidden;
+}
+.date-fmt.is-empty { color: var(--label-3); }

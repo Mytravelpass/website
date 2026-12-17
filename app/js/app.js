@@ -1,5 +1,5 @@
 import { loadSession, state } from './api.js';
-import { $, $$, esc, errorBox, toast, displayCurrency } from './ui.js';
+import { $, $$, esc, errorBox, toast, displayCurrency, enhanceDateFields } from './ui.js';
 import { loadRegion } from './region.js';
 import { go } from './nav.js';
 import { playSound } from './sound.js';
@@ -128,7 +128,7 @@ async function render() {
     await paint();
   }
   if (redirect) return go(redirect, { replace: true });
-  if (id === renderId) window.scrollTo(0, 0);
+  if (id === renderId) { enhanceDateFields(view); window.scrollTo(0, 0); }
 }
 
 function renderChrome() {
