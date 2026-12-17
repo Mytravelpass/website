@@ -94,7 +94,7 @@ export function countryPhotoUrl(code, width = 1280) {
 export const PANEL_PHOTO = {
   hotels: { id: '1672791195968-0ca4035dbb03', pos: '50% 42%', alt: 'Hotel with a pool and sun loungers' },
   imm:    { id: '1581553673739-c4906b5d0de8', pos: '50% 48%', alt: 'An open passport covered in immigration and visa stamps' },
-  ins:    { id: '1632059453001-a34c82782d00', pos: '38% 45%', alt: 'An orange life ring tied to a post beside a calm grey sea' },
+  ins:    { id: '1772305436753-e308844ecda2', pos: '50% 42%', alt: 'A smiling family of four laughing together on a beach' },
   tour:   { id: '1502228362178-086346ac6862', pos: '50% 60%', alt: 'City skyline at sunset, reflected in the water' },
   trf:    { id: '1619221496652-7ee3d7406203', pos: '50% 60%', alt: 'A black premium Mercedes-Benz sedan on an upscale evening street, ready for a transfer' },
 };
