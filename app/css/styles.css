@@ -3401,3 +3401,8 @@ body .results-head h1 { margin: 0; font-family: var(--font-head); font-weight: 7
 @media (max-width: 640px) { .alert-in { flex-direction: column; align-items: stretch; padding: 10px 16px; } .alert-actions .btn { flex: 1; } }
 body .alert-bar .alert-actions .btn { background: #FFFFFF; color: #0A2342; border-color: #FFFFFF; }
 body .alert-bar .alert-actions .btn:hover { background: #F5F5F7; }
+/* LEGAL PAGES: the title is centred, so the reading column is centred under it (it used to sit at the far left of a full-width card). */
+body .legal-page { max-width: 880px; margin-left: auto; margin-right: auto; width: 100%; box-sizing: border-box; }
+body .legal-body > *, body .legal-more > * { max-width: none; }
+body .legal-body { padding: 40px 40px; }
+@media (max-width: 640px) { body .legal-body, body .legal-more { padding: 24px 20px; } }
