@@ -133,7 +133,7 @@ export async function detail(view, { id }) {
   const extra = p.requirements.filter((r) => !r.required);
   view.innerHTML = `<div class="page narrow visa-detail">
     ${crumbs([['Visa', '#/visa'], [`${p.country} · ${p.visaType}`]])}
-    <div class="results-head"><a href="#/visa" class="back" aria-label="Back">‹</a><div><h2>${esc(p.country)}</h2><small>${esc(p.visaType)}</small></div></div>
+    <div class="results-head"><a href="#/visa" class="back" aria-label="Back">‹</a><div><h1>${esc(p.country)}</h1><small>${esc(p.visaType)}</small></div></div>
     ${countryPicture(p.countryCode, p.country, { cls: 'visa-banner' })}
     ${progress('visa', 1)}
     <div class="card"><div class="facts">

@@ -3382,3 +3382,6 @@ body .doc-title > strong { font-size: 18px; }
 .agent-facts dt { margin: 0; font-size: 44px; line-height: 1.05; font-weight: 700; letter-spacing: -.02em; color: #FFFFFF; }
 .agent-facts dd { margin: 10px 0 0; font-size: 18px; line-height: 1.4; color: #D3DCEA; }
 @media (max-width: 640px) { .agent-facts { margin-top: 32px; } .agent-facts dt { font-size: 34px; } .agent-facts dd { font-size: 16px; } }
+
+/* The visa page's title is the page's one h1 (for search engines); it must look exactly as the h2 it replaced. */
+body .results-head h1 { margin: 0; font-family: var(--font-head); font-weight: 700; font-size: var(--t-section); line-height: 1.2; letter-spacing: -.012em; color: #0A2342; text-transform: none; }
