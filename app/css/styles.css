@@ -3428,8 +3428,8 @@ body .why-grid > * { max-width: none; }
 .quake-list li { padding: 10px 0; border-top: 1px solid var(--edge, #E5E7EB); }
 .quake-list li:first-child { border-top: none; }
 
-/* PICTURE OF THE DAY: NASA's Astronomy Picture of the Day, Travel News page. The card (image, title and
-   caption together) is capped to the same reading width as the explanation text below the image, so the
-   card doesn't stretch out wide with the text column stranded on the left and empty space on the right. */
-.apod-card { max-width: 800px; }
+/* PICTURE OF THE DAY: NASA's Astronomy Picture of the Day, Travel News page. The card, its image and its
+   explanation text all run the full card width (owner's request) - the site-wide 75ch reading cap on
+   `.card > p` is overridden here so the text isn't narrower than the picture above it. */
+.apod-card > p.mt { max-width: none; }
 .apod-img { width: 100%; height: auto; display: block; margin-top: 10px; background: var(--tone-soft, #F5F5F7); }
