@@ -53,22 +53,53 @@ export function todayISO(offsetDays = 0) {
 // most browsers is US English - MM/DD/YYYY. Pakistan, like most of the world, writes dates dd/mm/yyyy, and there
 // is no HTML attribute that changes the native picker's text (the `lang` attribute does not affect it). So we keep
 // the native input (for its calendar, keyboard entry and the min/max it enforces), make its own text invisible,
-// and draw our own dd/mm/yyyy label on top that stays in sync as the value changes. Call this once after any screen
-// that contains a date field is rendered (app.js calls it for every route).
+// and draw our own dd/mm/yyyy label on top that stays in sync as the value changes.
+//
+// The label is a SIBLING of the input, never a wrapper: an earlier version wrapped the input in a <span>, which
+// moved it out from under "label.field > input" and the like - the selectors that pad a field's input to clear
+// its own floating label - so that padding was lost and the label and the date overlapped. Position, size, padding
+// and font are all copied from the real input at runtime, since every one of them varies by page and by breakpoint
+// (and a window resize can cross one) - in particular the input's own box is sometimes shorter than its <label>
+// (the label stretches to match a taller neighbour), so pinning the overlay to the label's own edges would
+// stretch it past the input it is supposed to sit on. Matching the input's offsetTop/Left/Width/Height instead
+// of just filling the positioned ancestor keeps the overlay exactly on the input, whatever sits around it.
+// Call this once after any screen that contains a date field is rendered (app.js calls it for every route).
 const dmy = (iso) => { const [y, m, d] = String(iso || '').split('-'); return y && m && d && d.length === 2 ? `${d}/${m}/${y}` : ''; };
+const dateFields = new Map();
+function syncDateField(input, shown) {
+  const cs = getComputedStyle(input);
+  shown.style.left = `${input.offsetLeft}px`; shown.style.top = `${input.offsetTop}px`;
+  shown.style.width = `${input.offsetWidth}px`; shown.style.height = `${input.offsetHeight}px`;
+  shown.style.boxSizing = cs.boxSizing;
+  shown.style.padding = `${cs.paddingTop} ${cs.paddingRight} ${cs.paddingBottom} ${cs.paddingLeft}`;
+  shown.style.fontFamily = cs.fontFamily; shown.style.fontSize = cs.fontSize;
+  shown.style.fontWeight = cs.fontWeight; shown.style.letterSpacing = cs.letterSpacing; shown.style.lineHeight = cs.lineHeight;
+  const t = dmy(input.value);
+  shown.textContent = t || 'dd/mm/yyyy';
+  shown.classList.toggle('is-empty', !t);
+}
 export function enhanceDateFields(root = document) {
   $$('input[type="date"]', root).forEach((input) => {
-    if (input.closest('.date-wrap')) return; // already enhanced
-    const wrap = document.createElement('span'); wrap.className = 'date-wrap';
-    input.replaceWith(wrap); wrap.appendChild(input);
+    if (input.dataset.dateFmt) return; // already enhanced
+    input.dataset.dateFmt = '1';
+    const parent = input.parentElement;
+    if (getComputedStyle(parent).position === 'static') parent.classList.add('date-anchor');
     const shown = document.createElement('span'); shown.className = 'date-fmt'; shown.setAttribute('aria-hidden', 'true');
-    wrap.appendChild(shown);
-    const sync = () => { const t = dmy(input.value); shown.textContent = t || 'dd/mm/yyyy'; shown.classList.toggle('is-empty', !t); };
+    input.insertAdjacentElement('afterend', shown);
+    const sync = () => syncDateField(input, shown);
     input.addEventListener('input', sync);
     input.addEventListener('change', sync);
     sync();
+    dateFields.set(input, shown);
   });
 }
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    dateFields.forEach((shown, input) => { if (input.isConnected) syncDateField(input, shown); else dateFields.delete(input); });
+  }, 150);
+});
 
 export function toast(msg, kind = 'info') {
   document.querySelectorAll('.toast').forEach((old) => old.remove());

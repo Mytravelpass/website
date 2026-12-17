@@ -3474,13 +3474,19 @@ body .footer-notice { text-align: center; margin-left: auto; margin-right: auto;
 
 /* DATE FIELDS, DD/MM/YYYY (Dec 2026): a native date input shows its text in the visitor's own browser
    language, which for most browsers is US English (mm/dd/yyyy) - wrong for Pakistan's dd/mm/yyyy convention,
-   and the `lang` attribute does not change it. enhanceDateFields() in ui.js wraps every date input in
-   .date-wrap and keeps .date-fmt in sync; here we just hide the native text and lay our own label over it. */
-.date-wrap { position: relative; display: block; }
-.date-wrap input[type="date"] { color: transparent; }
-.date-wrap input[type="date"]::-webkit-datetime-edit, .date-wrap input[type="date"]::-webkit-datetime-edit-fields-wrapper { color: transparent; }
+   and the `lang` attribute does not change it. enhanceDateFields() in ui.js hides the native text and lays
+   our own dd/mm/yyyy label over it as a SIBLING of the input, never a wrapper: wrapping the input used to
+   move it out from under selectors like "label.field > input" (the ones that pad an input to clear its own
+   floating label), which broke that padding and made the label and the date overlap. The input's own parent
+   gets .date-anchor only when it isn't already a positioning context. Position, size, padding and font are all
+   copied from the real input at runtime (ui.js): the input's own box can be shorter than its <label> (the label
+   stretches to match a taller neighbour), so the overlay is placed at the input's own offsetTop/Left/Width/Height
+   rather than simply filling its positioning ancestor, which would stretch it past the input underneath. */
+.date-anchor { position: relative; }
+input[type="date"][data-date-fmt] { color: transparent; }
+input[type="date"][data-date-fmt]::-webkit-datetime-edit, input[type="date"][data-date-fmt]::-webkit-datetime-edit-fields-wrapper { color: transparent; }
 .date-fmt {
-  position: absolute; left: 14px; right: 34px; top: 0; bottom: 0; display: flex; align-items: center;
-  pointer-events: none; font: inherit; font-size: inherit; color: var(--label); white-space: nowrap; overflow: hidden;
+  position: absolute; display: flex; align-items: center;
+  pointer-events: none; white-space: nowrap; overflow: hidden; color: var(--label);
 }
 .date-fmt.is-empty { color: var(--label-3); }
