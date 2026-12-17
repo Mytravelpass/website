@@ -1,5 +1,5 @@
 'use strict';
-const { one, all, run, json, parse } = require('../db');
+const { one, all, run, json, sjson, parse } = require('../db');
 const { fail } = require('../lib/http');
 const { requireUser } = require('../lib/auth');
 const { makeRef, isEmail, isDate, str, int, todayISO } = require('../lib/util');

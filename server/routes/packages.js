@@ -4,7 +4,7 @@
 // returns complete packages from the most economical to the most premium that fit the budget.
 // Payment places the order; every component is then confirmed manually by staff (Admin › Tour packages).
 const crypto = require('crypto');
-const { one, all, run, json, parse, getSetting, setSetting, transaction } = require('../db');
+const { one, all, run, json, sjson, parse, getSetting, setSetting, transaction } = require('../db');
 const { fail } = require('../lib/http');
 const { requireUser, requireStaff, requireAdmin, rateLimit } = require('../lib/auth');
 const { makeRef, isEmail, isDate, str, int, todayISO, ageOn, round } = require('../lib/util');

@@ -2,7 +2,7 @@
 // Things to Do (excursions, attractions, events) and Transport (car rental, airport transfers, domestic and international
 // bus, rail, ferry, eSIM), each bought on its own. Same shape as insurance.js: a catalogue, a booking,
 // payment handled generically by payments.js (ITEMS.transport there).
-const { one, all, run, json, parse } = require('../db');
+const { one, all, run, json, sjson, parse } = require('../db');
 const { fail } = require('../lib/http');
 const { requireUser } = require('../lib/auth');
 const { makeRef, isDate, isEmail, str, todayISO } = require('../lib/util');

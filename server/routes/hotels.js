@@ -1,6 +1,6 @@
 'use strict';
 const { payByOf } = require('../lib/planner-core');
-const { one, all, run, json, parse, getSetting } = require('../db');
+const { one, all, run, json, sjson, parse, getSetting } = require('../db');
 const { fail } = require('../lib/http');
 const { requireUser, rateLimit } = require('../lib/auth');
 const { makeRef, isEmail, isDate, str, int, todayISO, round } = require('../lib/util');

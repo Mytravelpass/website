@@ -1,5 +1,45 @@
 # Bugs Found and Fixed — 2026-12-17 QA Pass
 
+## 0. Every core booking-creation endpoint broken (CRITICAL — launch blocker, fixed)
+
+**Found during**: a document-upload security review (find every upload/download
+endpoint, test ownership checks live). Creating a test visa application to attach a
+document to failed outright.
+
+**Symptom**: `POST /api/visa/applications` (and, it turned out, the equivalent create
+endpoints for flights, hotels, insurance, packages and transport) returned a generic
+500 error. The server log showed:
+```
+[POST /api/visa/applications] ReferenceError: sjson is not defined
+    at server/routes/visa.js:87:27
+```
+
+**Root cause**: the concurrent security-hardening commit (`#38`, "encrypt personal data
+and documents...") introduced `sjson()` (sealed/encrypted JSON storage, in
+`server/db.js`) and added `sjson(...)` calls to every route that stores traveller or
+contact details — but the destructured import (`const { one, all, run, json, parse } =
+require('../db')`) was only updated in some files, not all. **Six route files called a
+function they never imported**: `server/routes/visa.js`, `flights.js`, `hotels.js`,
+`insurance.js`, `packages.js`, `transport.js`. Every one of them would throw
+`ReferenceError: sjson is not defined` the instant a customer tried to create a
+booking/application that stores applicant/traveller/contact data — which is to say,
+essentially every booking flow on the entire site.
+
+**Why the test suite missed it**: same root cause as item 1 below — `tests/*.test.js`
+call business-logic functions directly; none of them drive these routes over HTTP. Only
+found by actually registering a test user and submitting a real visa application through
+the running server.
+
+**Fix**: added `sjson` to the destructured `require('../db')` import in all six files.
+**Verified live**: re-ran the exact same visa-application request that had failed — it
+now succeeds, the sealed `applicant`/`travel` fields round-trip correctly (encrypted on
+write via `sjson()`, decrypted and returned correctly via `parse()`). Full regression:
+50/50 unit tests pass, public build succeeds.
+
+**Severity**: Critical — this was live on `main` at the time of this pass, meaning every
+one of these six booking flows was completely broken for any real user, not just a
+theoretical risk.
+
 ## 1. Fresh-database boot crash (CRITICAL — launch blocker, fixed)
 
 **Symptom**: starting the server against a brand-new, empty database (exactly what a
