@@ -74,18 +74,23 @@ function wbNumber(n) {
   if (n >= 1e6) return `${(n / 1e6).toFixed(1)} million`;
   return Math.round(n).toLocaleString();
 }
+// The World Bank's API is free and keyless, but some indicator/country combinations on it occasionally
+// hang with no response at all (confirmed directly against their endpoint, nothing to do with this site) -
+// so each indicator gets its own 6-second timeout rather than letting one stuck request freeze the panel.
 async function fetchWorldBank(iso2) {
   if (wbCache.has(iso2)) return wbCache.get(iso2);
   const entries = await Promise.all(WB_INDICATORS.map(async ([key, code]) => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6000);
     try {
-      const res = await fetch(`https://api.worldbank.org/v2/country/${iso2}/indicator/${code}?format=json&per_page=1&mrnev=1`);
+      const res = await fetch(`https://api.worldbank.org/v2/country/${iso2}/indicator/${code}?format=json&per_page=1&mrnev=1`, { signal: ctrl.signal });
       const data = await res.json();
       const row = data?.[1]?.[0];
       return [key, row && row.value != null ? { value: row.value, year: row.date } : null];
-    } catch { return [key, null]; }
+    } catch { return [key, null]; } finally { clearTimeout(timer); }
   }));
   const out = Object.fromEntries(entries);
-  wbCache.set(iso2, out);
+  if (Object.values(out).some(Boolean)) wbCache.set(iso2, out); // don't cache a run where everything timed out
   return out;
 }
 async function loadFacts(resultEl, iso2) {
