@@ -3467,3 +3467,5 @@ body .footer-brand p { font-size: 12px; line-height: 1.7; color: var(--ink-2); m
 body .footer-reg { font-size: 12px; line-height: 1.7; margin-top: 8px; }
 body .site-footer .brand .logo-img { height: 22px; margin: 0; }
 body .footer-base { font-size: 12px; color: var(--ink-2); text-align: center; }
+/* owner's request: centre the notice above the copyright line the same way. */
+body .footer-notice { text-align: center; margin-left: auto; margin-right: auto; }
