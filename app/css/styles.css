@@ -3406,3 +3406,11 @@ body .legal-page { max-width: 880px; margin-left: auto; margin-right: auto; widt
 body .legal-body > *, body .legal-more > * { max-width: none; }
 body .legal-body { padding: 40px 40px; }
 @media (max-width: 640px) { body .legal-body, body .legal-more { padding: 24px 20px; } }
+/* FOOTER: the logo sat in a 60px box with 20px of margin under it, leaving a big gap above the text; tighten it and put the footer on the same 24px edge as the cards. */
+body .site-footer .brand { padding: 0; min-height: 0; height: auto; }
+body .site-footer .brand .logo-img { height: 28px; margin: 0; }
+body .footer-brand p { margin-top: 16px; }
+@media (min-width: 641px) { body .site-footer { padding-left: 24px !important; padding-right: 24px !important; } }
+/* HOME, BOTTOM SECTIONS: the heading is centred, so the six promises under it are centred too (they were left-aligned under a centred heading). */
+body .why-grid, body .why-grid * { text-align: center; }
+body .why-grid > * { max-width: none; }
