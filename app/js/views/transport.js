@@ -81,8 +81,10 @@ export async function home(view, _p, query) {
   const group = GROUPS.find((g) => g.path === route) || GROUPS.find((g) => g.key === (byPath || byQuery)?.group) || GROUPS[0];
   const cats = all.filter((c) => c.group === group.key);
   s.category = (byPath || (byQuery?.group === group.key && byQuery) || cats.find((c) => c.key === s.category) || cats[0]).key;
-  if (!s.travelDate || s.travelDate < todayISO()) s.travelDate = todayISO(7);
   const cat = cats.find((c) => c.key === s.category);
+  // car rental must always be booked at least 24 hours before pick-up; every other category can be booked from today
+  const minDate = cat.key === 'car_rental' ? todayISO(1) : todayISO();
+  if (!s.travelDate || s.travelDate < minDate) s.travelDate = cat.key === 'car_rental' ? todayISO(8) : todayISO(7);
   // the search words belong to one category: a city typed for attractions must not empty the cruise list
   s.q = s.q || {};
   const text = s.q[cat.key] || (s.q[cat.key] = { city: '', from: '', to: '' });
@@ -103,10 +105,11 @@ export async function home(view, _p, query) {
           ? `<label class="field"><small>From</small><input name="from" value="${esc(text.from)}" placeholder="Any city"></label>
              <label class="field"><small>To</small><input name="to" value="${esc(text.to)}" placeholder="Any city"></label>`
           : `<label class="field"><small>${esc(cat.searchLabel || (cat.key === 'esim' ? 'Country' : 'City'))}</small><input name="city" value="${esc(text.city)}" placeholder="${cat.key === 'esim' ? 'Any country' : cat.key === 'cruise' ? 'Any port' : 'Any city'}"></label>`}
-        <label class="field"><small>${esc(cat.dateLabel)}</small><input type="date" name="travelDate" value="${s.travelDate}" min="${todayISO()}" required></label>
+        <label class="field"><small>${esc(cat.dateLabel)}</small><input type="date" name="travelDate" value="${s.travelDate}" min="${minDate}" required></label>
         <button type="button" class="field-btn pax-btn" data-count><small>${isVehicle(unit) ? (unit === 'vehicle_day' ? 'Vehicles and Days' : 'Vehicles') : unit === 'cabin' ? 'Cabins and Guests' : cat.key === 'esim' ? 'eSIMs' : 'Travellers'}</small><span id="count-label"></span></button>
         <button class="btn btn-primary btn-lg search-go" type="submit">${icon('search')}<span>Search</span></button>
       </div>
+      ${cat.key === 'car_rental' ? '<p class="muted small">Car rental must be booked at least 24 hours before pick-up.</p>' : ''}
     </form>
     <section class="section">
       <div class="section-head"><h2>${esc(LIST_HEAD[cat.key] || 'Available ' + cat.label)}. <span class="h2-more">Taxes and charges included.</span></h2></div>
@@ -137,8 +140,16 @@ export async function home(view, _p, query) {
   // on a phone the category row scrolls sideways: bring the chosen one into view
   { const row = $('.ticket-cats', view), on = $('.ticket-cats .chip.active', view); if (row && on) row.scrollLeft = Math.max(0, on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2); }
   $('[data-count]', view).onclick = () => countSheet(s, unit, cat, () => { save(s); label(); results(); });
-  form.addEventListener('change', (e) => { const n = e.target.name; if (['from', 'to', 'city'].includes(n)) text[n] = e.target.value.trim(); else if (n === 'travelDate') s.travelDate = e.target.value; save(s); });
-  form.addEventListener('submit', (e) => { e.preventDefault(); ['from', 'to', 'city'].forEach((n) => { if (form[n]) text[n] = form[n].value.trim(); }); save(s); results(); });
+  form.addEventListener('change', (e) => {
+    const n = e.target.name;
+    if (['from', 'to', 'city'].includes(n)) text[n] = e.target.value.trim();
+    else if (n === 'travelDate') {
+      if (e.target.value < minDate) { e.target.value = minDate; toast(cat.key === 'car_rental' ? 'Car rental must be booked at least 24 hours before pick-up.' : 'Please select a date from today onwards.'); }
+      s.travelDate = e.target.value;
+    }
+    save(s);
+  });
+  form.addEventListener('submit', (e) => { e.preventDefault(); ['from', 'to', 'city'].forEach((n) => { if (form[n]) text[n] = form[n].value.trim(); }); if (s.travelDate < minDate) s.travelDate = minDate; save(s); results(); });
 }
 
 function countSheet(s, unit, cat, onDone) {
@@ -168,12 +179,14 @@ function countSheet(s, unit, cat, onDone) {
 const DRAFT = (k) => `tp_ticket_${k}`;
 export async function book(view, _p, params) {
   const productId = Number(params.get('product'));
-  const travelDate = params.get('date') && params.get('date') >= todayISO() ? params.get('date') : todayISO(7);
   const int = (k, d, lo, hi) => Math.min(hi, Math.max(lo, Math.floor(Number(params.get(k))) || d));
   view.innerHTML = `<div class="page narrow">${loading()}</div>`;
   let p;
   try { ({ product: p } = await api(`/api/transport/products/${productId}`)); }
   catch (e) { view.innerHTML = `<div class="page">${empty('Ticket Not Available', e.message, '<a class="btn btn-primary" href="#/things-to-do">See Excursions</a>', 'ticket')}</div>`; return; }
+  // car rental must always be booked at least 24 hours before pick-up; every other category can be booked from today
+  const minDate = p.category === 'car_rental' ? todayISO(1) : todayISO();
+  const travelDate = params.get('date') && params.get('date') >= minDate ? params.get('date') : (p.category === 'car_rental' ? todayISO(8) : todayISO(7));
   const cats = await categories();
   const cat = cats.find((c) => c.key === p.category) || { label: sectionOf(p.category), path: '/things-to-do', dateLabel: 'Date' };
   const group = GROUPS.find((g) => g.key === cat.group) || GROUPS[0];

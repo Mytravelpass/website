@@ -30,7 +30,7 @@ function int(v, name, { min = 0, max = 9 } = {}) {
   return n;
 }
 
-function todayISO() { return new Date().toISOString().slice(0, 10); }
+function todayISO(offsetDays = 0) { const d = new Date(); d.setUTCDate(d.getUTCDate() + offsetDays); return d.toISOString().slice(0, 10); }
 
 function ageOn(birthDate, onDate) {
   const b = new Date(birthDate), d = new Date(onDate);

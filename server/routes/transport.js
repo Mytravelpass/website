@@ -58,7 +58,9 @@ module.exports = (r) => {
     const product = productView(row);
     // where the visitor is connecting from, worked out by the server (lib/geo.js); the browser cannot change it
     if (product.bookableFrom.length && !product.bookableFrom.includes(ctx.country)) fail(403, 'This ticket can only be booked from the country it is sold in.');
-    if (!isDate(b.travelDate) || b.travelDate < todayISO()) fail(400, 'Please select a date from today onwards.');
+    // car rental must always be booked at least 24 hours before pick-up; every other category can be booked from today
+    const minDate = product.category === 'car_rental' ? todayISO(1) : todayISO();
+    if (!isDate(b.travelDate) || b.travelDate < minDate) fail(400, product.category === 'car_rental' ? 'Car rental must be booked at least 24 hours before pick-up.' : 'Please select a date from today onwards.');
     const list = Array.isArray(b.travellers) ? b.travellers : [];
     const vehicle = VEHICLE(product.unit);
     if (!list.length || list.length > 9) fail(400, vehicle ? 'Please enter the lead passenger’s name.' : 'Please provide the details of one to nine (9) travellers.');
