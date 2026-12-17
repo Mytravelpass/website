@@ -122,9 +122,38 @@ function drawFacts(el) {
   loadFacts(result, sel.value);
 }
 
+// ---- Recent significant earthquakes worldwide, from the USGS's free, keyless GeoJSON feed ----
+// This is the one safety-relevant, travel-adjacent use we could find for "science and space" data on a
+// travel site: nothing from NASA (APOD, ISS position, Mars photos) has a real tie to planning or safety
+// for a trip, but a short list of this week's significant earthquakes does, so it sits at the top of the
+// Safe Travel Guide rather than as a separate, unrelated tab.
+async function drawQuakes(el) {
+  el.innerHTML = loading('Checking recent seismic activity…');
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 6000);
+  try {
+    const res = await fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/significant_week.geojson', { signal: ctrl.signal });
+    const data = await res.json();
+    const quakes = (data.features || []).slice(0, 5);
+    if (!quakes.length) {
+      el.innerHTML = `<p class="small muted">No significant earthquakes (magnitude 4.5+) reported worldwide in the past week.</p>`;
+      return;
+    }
+    el.innerHTML = `<ul class="quake-list">${quakes.map((q) => {
+      const p = q.properties;
+      return `<li><strong>M${p.mag?.toFixed(1)}</strong> — ${esc(p.place)}<br><span class="small muted">${esc(dateTime(new Date(p.time).toISOString()))}</span></li>`;
+    }).join('')}</ul>`;
+  } catch {
+    el.innerHTML = `<p class="small muted">Could not load earthquake data right now.</p>`;
+  } finally { clearTimeout(timer); }
+}
+
 function drawGuide(el) {
-  el.innerHTML = GUIDE.map(([ic, title, items]) => `<section class="help-topic"><h2><span class="fi">${icon(ic)}</span>${esc(title)}</h2>
+  el.innerHTML = `<section class="help-topic"><h2><span class="fi">${icon('shield')}</span>Recent Seismic Activity</h2>
+    <div class="card help-q" id="quake-box"><p class="small muted">Significant earthquakes (magnitude 4.5+) reported worldwide in the past week, for general travel safety awareness. Source: USGS.</p></div></section>` +
+    GUIDE.map(([ic, title, items]) => `<section class="help-topic"><h2><span class="fi">${icon(ic)}</span>${esc(title)}</h2>
     ${items.map(([q, a]) => `<details class="card help-q"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>`).join('');
+  drawQuakes($('#quake-box', el));
 }
 
 export async function page(view, _p, query) {
