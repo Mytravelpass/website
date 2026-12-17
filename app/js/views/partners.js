@@ -60,6 +60,7 @@ export async function detail(view, { id: slug }) {
     </div>
     <form id="apply-form" class="card">
       <h3>Apply to Partner With Us</h3>
+      <p class="muted small">Your information is kept confidential and is used only to review your application.</p>
       <label class="field"><small>Contact Name</small><input name="name" value="${esc(dr.name || u?.name || '')}" autocomplete="name" required></label>
       <label class="field"><small>Business / Agency Name (if any)</small><input name="businessName" value="${esc(dr.businessName || '')}"></label>
       <div class="grid-2"><label class="field"><small>Country</small><input name="country" value="${esc(dr.country || '')}" required></label>
