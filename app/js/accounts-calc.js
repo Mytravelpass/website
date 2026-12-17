@@ -46,15 +46,21 @@ export function summary({ sales, payments, tax }, month) {
   const profit = costedRevenue - cost - costedTax;       // profit before income tax, on sales whose cost is known
   const taxPaid = payments.filter((p) => p.kind === 'tax' && p.ref === month).reduce((a, p) => a + p.amount, 0);
   const paidFor = (ref) => payments.filter((p) => p.kind === 'supplier' && p.ref === ref).reduce((a, p) => a + p.amount, 0);
-  // Owed to suppliers: every counted sale (any month) whose cost is not fully paid yet.
-  const owed = all.filter((s) => s.cost != null && s.cost > 0)
-    .map((s) => ({ ...s, owed: r2(s.cost - paidFor(s.ref)) })).filter((s) => s.owed > 0.004)
-    .sort((a, b) => a.date.localeCompare(b.date));
-  const owedTotal = owed.reduce((a, s) => a + s.owed, 0);
+  // Supplier accounts ("heads"): each paid ticket or hotel adds its cost to the supplier it was bought from (Mystifly, Jas Travel...),
+  // from any month. Payments recorded against one booking, or against the supplier as a whole, come off the balance.
+  const heads = new Map();
+  const head = (name) => { if (!heads.has(name)) heads.set(name, { supplier: name, tickets: 0, cost: 0, paid: 0, sales: [] }); return heads.get(name); };
+  for (const s of all.filter((x) => x.cost != null && x.cost > 0)) {
+    const h = head(s.supplier || 'Unassigned'); h.tickets += 1; h.cost += s.cost; h.paid += paidFor(s.ref); h.sales.push(s);
+  }
+  for (const p of payments.filter((x) => x.kind === 'supplier_head')) head(p.ref).paid += p.amount;
+  const ledger = [...heads.values()].map((h) => ({ ...h, cost: r2(h.cost), paid: r2(h.paid), balance: r2(h.cost - h.paid), sales: h.sales.sort((a, b) => a.date.localeCompare(b.date)) }))
+    .sort((a, b) => b.balance - a.balance || a.supplier.localeCompare(b.supplier));
+  const owedTotal = ledger.reduce((a, h) => a + Math.max(0, h.balance), 0);
   return {
     month, count: inMonth.length, revenue: r2(revenue), cost: r2(cost), taxDue: r2(taxDue), taxPaid: r2(taxPaid),
     taxLeft: r2(Math.max(0, taxDue - taxPaid)), taxDueBy: taxDueDate(month), profit: r2(profit), noCost,
-    owed, owedTotal: r2(owedTotal), toPay: r2(owedTotal + Math.max(0, taxDue - taxPaid)),
+    ledger, owedTotal: r2(owedTotal), toPay: r2(owedTotal + Math.max(0, taxDue - taxPaid)),
     otherCurrency: sales.filter((s) => s.currency !== 'PKR' && (COUNTED[s.type] || []).includes(s.status)).length,
     rows: inMonth.sort((a, b) => a.date.localeCompare(b.date)).map((s) => ({ ...s, tax: taxOf(s, tax) })),
   };

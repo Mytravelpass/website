@@ -4,7 +4,7 @@
 // consistent with the rest of the site carrying no email/WhatsApp/phone contact information.
 const { one, all, run, parse } = require('../db');
 const { fail } = require('../lib/http');
-const { requireStaff } = require('../lib/auth');
+const { requireStaff, requirePerm } = require('../lib/auth');
 const { makeRef, isEmail, str } = require('../lib/util');
 const { saveUpload } = require('../lib/files');
 
@@ -55,14 +55,14 @@ module.exports = (r) => {
   // Staff only: listing applications for review. No screen is built for this yet (see Admin › Careers,
   // planned); the data is recorded and reachable here so nothing submitted by a candidate is lost.
   r.get('/api/careers/applications', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'content');
     const postingId = ctx.query.get('postingId');
     const rows = postingId ? all('SELECT * FROM job_applications WHERE posting_id = ? ORDER BY id DESC', Number(postingId)) : all('SELECT * FROM job_applications ORDER BY id DESC LIMIT 300');
     return { applications: rows.map(applicationView) };
   });
 
   r.get('/api/careers/applications/:ref/resume', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'content');
     const a = one('SELECT * FROM job_applications WHERE ref = ?', ctx.params.ref);
     if (!a || !a.resume_stored_name) fail(404, 'No resume was found for this application.');
     require('../lib/files').sendUpload(ctx.res, { stored_name: a.resume_stored_name, filename: a.resume_filename, mime: a.resume_mime });

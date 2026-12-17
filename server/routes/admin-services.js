@@ -2,7 +2,7 @@
 // Admin: hotel bookings, hotel reservation requests, travel insurance policies and plans.
 const { one, all, run, json, parse } = require('../db');
 const { fail } = require('../lib/http');
-const { requireStaff, requireAdmin } = require('../lib/auth');
+const { requireStaff, requireAdmin, requirePerm } = require('../lib/auth');
 const { str, round } = require('../lib/util');
 const { saveUpload } = require('../lib/files');
 const { notify, notifyDocument, emit } = require('../lib/notify');
@@ -40,7 +40,7 @@ module.exports = (r) => {
   const getHotel = (ref) => one('SELECT * FROM hotel_bookings WHERE ref = ?', ref) || fail(404, 'No hotel booking was found with this reference.');
 
   r.get('/api/admin/hotels', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'hotels');
     const status = ctx.query.get('status') || null, q = ctx.query.get('q') || null;
     const rows = all(`SELECT h.* FROM hotel_bookings h JOIN users u ON u.id = h.user_id
       WHERE (? IS NULL OR h.status = ?) AND (? IS NULL OR h.ref LIKE ? OR h.supplier_ref LIKE ? OR u.email LIKE ? OR u.name LIKE ? OR h.hotel LIKE ?)
@@ -49,13 +49,13 @@ module.exports = (r) => {
   });
 
   r.get('/api/admin/hotels/:ref', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'hotels');
     const h = getHotel(ctx.params.ref);
     return { booking: adminHotel(h), payments: paymentsFor('hotel', h.id) };
   });
 
   r.patch('/api/admin/hotels/:ref', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'hotels');
     const h = getHotel(ctx.params.ref);
     const status = ctx.body.status ?? h.status;
     if (!HOTEL_STATUSES.includes(status)) fail(400, 'Invalid status');
@@ -73,7 +73,7 @@ module.exports = (r) => {
 
   // Quotation for a Hotel Reservation Request: the customer can then pay online
   r.post('/api/admin/hotels/:ref/quote', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'hotels');
     const h = getHotel(ctx.params.ref);
     if (h.kind !== 'request') fail(400, 'Quotations apply to hotel reservation requests only.');
     if (!['quote_requested', 'pending_payment'].includes(h.status)) fail(400, 'A quotation can only be issued before payment is received.');
@@ -100,7 +100,7 @@ module.exports = (r) => {
 
   // Books the room with the supplier (e.g. Hotelbeds) after the customer has paid
   r.post('/api/admin/hotels/:ref/confirm', async (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'hotels');
     const h = getHotel(ctx.params.ref);
     if (h.status !== 'paid') fail(400, 'Only paid bookings can be confirmed with the supplier.');
     if (!h.provider || h.provider === 'manual') fail(400, 'This booking has no online supplier. Reserve it directly with the hotel and enter the confirmation number.');
@@ -115,7 +115,7 @@ module.exports = (r) => {
   });
 
   r.post('/api/admin/hotels/:ref/cancel', async (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'hotels');
     const h = getHotel(ctx.params.ref);
     if (h.status === 'cancelled') fail(400, 'Already cancelled');
     if (h.status === 'confirmed' && ctx.body.inProvider !== false && h.provider && h.provider !== 'manual' && H.isEnabled(h.provider)) {
@@ -128,7 +128,7 @@ module.exports = (r) => {
   });
 
   r.post('/api/admin/hotels/:ref/attachments', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'hotels');
     const h = getHotel(ctx.params.ref);
     attach(ctx, 'hotel', h.id, 'Hotel Voucher', h.user_id, 'Hotel Voucher');
     return { booking: adminHotel(getHotel(h.ref)) };
@@ -139,7 +139,7 @@ module.exports = (r) => {
   const getPolicy = (ref) => one('SELECT * FROM insurance_policies WHERE ref = ?', ref) || fail(404, 'No insurance policy was found with this reference.');
 
   r.get('/api/admin/insurance', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'insurance');
     const status = ctx.query.get('status') || null, q = ctx.query.get('q') || null;
     // Traveller details are stored sealed, so the text search runs here after opening them, not in SQL.
     const rows = all(`SELECT t.*, u.email AS u_email, u.name AS u_name FROM insurance_policies t JOIN users u ON u.id = t.user_id
@@ -149,13 +149,13 @@ module.exports = (r) => {
   });
 
   r.get('/api/admin/insurance/:ref', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'insurance');
     const t = getPolicy(ctx.params.ref);
     return { policy: adminPolicy(t), payments: paymentsFor('insurance', t.id) };
   });
 
   r.patch('/api/admin/insurance/:ref', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'insurance');
     const t = getPolicy(ctx.params.ref);
     const status = ctx.body.status ?? t.status;
     if (!POLICY_STATUSES.includes(status)) fail(400, 'Invalid status');
@@ -172,7 +172,7 @@ module.exports = (r) => {
   });
 
   r.post('/api/admin/insurance/:ref/attachments', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'insurance');
     const t = getPolicy(ctx.params.ref);
     attach(ctx, 'insurance', t.id, 'Policy Certificate', t.user_id, 'Travel Insurance Policy Certificate');
     return { policy: adminPolicy(getPolicy(t.ref)) };
@@ -197,7 +197,7 @@ module.exports = (r) => {
       Number(b.sort) || 0,
     ];
   }
-  r.get('/api/admin/insurance-plans', (ctx) => { requireStaff(ctx); return { plans: all('SELECT * FROM insurance_plans ORDER BY sort, id').map(planView) }; });
+  r.get('/api/admin/insurance-plans', (ctx) => { requireStaff(ctx); requireAdmin(ctx); return { plans: all('SELECT * FROM insurance_plans ORDER BY sort, id').map(planView) }; });
   r.post('/api/admin/insurance-plans', (ctx) => {
     requireAdmin(ctx);
     const { lastInsertRowid } = run('INSERT INTO insurance_plans(name, insurer, region, coverage, benefits, pricing, currency, description, active, sort) VALUES(?,?,?,?,?,?,?,?,?,?)', ...planInput(ctx.body));

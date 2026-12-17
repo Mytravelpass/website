@@ -6,7 +6,7 @@
 const crypto = require('crypto');
 const { one, all, run, json, sjson, parse, getSetting, setSetting, transaction } = require('../db');
 const { fail } = require('../lib/http');
-const { requireUser, requireStaff, requireAdmin, rateLimit } = require('../lib/auth');
+const { requireUser, requireStaff, requireAdmin, rateLimit, requirePerm } = require('../lib/auth');
 const { makeRef, isEmail, isDate, str, int, todayISO, ageOn, round } = require('../lib/util');
 const { byCode } = require('../lib/airports');
 const { byCity, CITIES } = require('../lib/hotel-cities');
@@ -479,7 +479,7 @@ module.exports = (r) => {
   const adminView = (b) => ({ ...packageView(b, { withDetail: true, staff: true }), customer: customer(b.user_id), adminNotes: b.admin_notes });
 
   r.get('/api/admin/packages', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'tours');
     const status = ctx.query.get('status') || null, q = ctx.query.get('q') || null, like = `%${q || ''}%`;
     // Traveller details are stored sealed, so the text search runs here after opening them, not in SQL.
     const rows = all(`SELECT p.*, u.email AS u_email, u.name AS u_name FROM package_bookings p JOIN users u ON u.id = p.user_id
@@ -487,9 +487,9 @@ module.exports = (r) => {
       .filter((p) => !q || [p.ref, p.destination, p.u_email, p.u_name, p.flight_pnr, JSON.stringify(parse(p.travellers, []))].some((x) => String(x || '').toLowerCase().includes(q.toLowerCase()))).slice(0, 300);
     return { bookings: rows.map((b) => ({ ...packageView(b), customer: customer(b.user_id) })) };
   });
-  r.get('/api/admin/packages/:ref', (ctx) => { requireStaff(ctx); return { booking: adminView(getPkg(ctx.params.ref)) }; });
+  r.get('/api/admin/packages/:ref', (ctx) => { requirePerm(ctx, 'tours'); return { booking: adminView(getPkg(ctx.params.ref)) }; });
   r.patch('/api/admin/packages/:ref', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'tours');
     const b = getPkg(ctx.params.ref);
     const status = ctx.body.status || b.status;
     if (!STATUSES.includes(status)) fail(400, 'Invalid status');
@@ -510,7 +510,7 @@ module.exports = (r) => {
     return { booking: adminView(getPkg(b.ref)) };
   });
   r.post('/api/admin/packages/:ref/messages', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'tours');
     const b = getPkg(ctx.params.ref);
     const body = str(ctx.body.body, 'Message', { max: 2000 });
     run('INSERT INTO messages(item_type, item_id, author_id, author_role, body) VALUES(?,?,?,?,?)', 'package', b.id, ctx.user.id, 'staff', body);
@@ -518,7 +518,7 @@ module.exports = (r) => {
     return { booking: adminView(b) };
   });
   r.post('/api/admin/packages/:ref/attachments', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'tours');
     const b = getPkg(ctx.params.ref);
     const f = saveUpload(ctx.body);
     run('INSERT INTO attachments(item_type, item_id, label, filename, stored_name, mime, size) VALUES(?,?,?,?,?,?,?)',
@@ -528,7 +528,7 @@ module.exports = (r) => {
 
   // ---------------- Admin: package setup (destinations, local tours, service charge) ----------------
   r.get('/api/admin/package-setup', (ctx) => {
-    requireStaff(ctx);
+    requireStaff(ctx); requireAdmin(ctx);
     const tours = all('SELECT * FROM local_tours ORDER BY priority, id').map(tourView);
     return {
       destinations: all('SELECT * FROM tour_destinations ORDER BY sort, name').map(destView).map((d) => ({ ...d, tours: tours.filter((t) => t.destinationId === d.id) })),

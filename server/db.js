@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS users (
   email TEXT NOT NULL UNIQUE,
   phone TEXT,
   password_hash TEXT NOT NULL,
-  role TEXT NOT NULL DEFAULT 'customer',          -- customer | staff | admin
+  role TEXT NOT NULL DEFAULT 'customer',          -- customer | staff | admin | vendor
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -462,7 +462,7 @@ CREATE INDEX IF NOT EXISTS audit_log_action ON audit_log(action, at);
 -- Accounts (Admin > Accounts, administrators only): payments we made by hand, so the screen can show what is still owed.
 CREATE TABLE IF NOT EXISTS account_payments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  kind TEXT NOT NULL,                             -- supplier (cost of one booking) | tax (Sindh sales tax for one month)
+  kind TEXT NOT NULL,                             -- supplier (cost of one booking) | supplier_head (a payment to a supplier's account) | tax (Sindh sales tax for one month)
   ref TEXT NOT NULL,                              -- booking reference for supplier, YYYY-MM for tax
   amount REAL NOT NULL,
   note TEXT,
@@ -471,6 +471,17 @@ CREATE TABLE IF NOT EXISTS account_payments (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS account_payments_ref ON account_payments(kind, ref);
+-- Which supplier a sale was bought from, when it is not simply the booking's provider (e.g. a ticket bought from a consolidator such as Jas Travel).
+CREATE TABLE IF NOT EXISTS sale_suppliers (ref TEXT PRIMARY KEY, supplier TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS vendor_invoices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  vendor_user_id INTEGER NOT NULL REFERENCES users(id),
+  invoice_no TEXT NOT NULL, amount REAL NOT NULL, currency TEXT NOT NULL DEFAULT 'PKR', note TEXT,
+  filename TEXT NOT NULL, stored_name TEXT NOT NULL, mime TEXT NOT NULL, size INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'submitted',   -- submitted | approved | rejected | paid
+  review_note TEXT, reviewed_by INTEGER REFERENCES users(id), reviewed_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(vendor_user_id, invoice_no));
 `);
 
 function getSetting(key, def) {

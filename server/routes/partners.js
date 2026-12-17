@@ -5,7 +5,7 @@
 // WhatsApp, phone) is ever shown to an applicant - applications are simply recorded for staff review.
 const { one, all, run, parse } = require('../db');
 const { fail } = require('../lib/http');
-const { requireStaff, requireAdmin, rateLimit } = require('../lib/auth');
+const { requireStaff, requireAdmin, rateLimit, requirePerm } = require('../lib/auth');
 const { makeRef, isEmail, str } = require('../lib/util');
 const { saveUpload, sendUpload } = require('../lib/files');
 
@@ -75,7 +75,7 @@ module.exports = (r) => {
 
   // Staff: review applications
   r.get('/api/partners/applications', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'content');
     const categoryId = ctx.query.get('categoryId'), status = ctx.query.get('status');
     const rows = all(`SELECT * FROM partner_applications
       WHERE (? IS NULL OR category_id = ?) AND (? IS NULL OR status = ?)
@@ -84,7 +84,7 @@ module.exports = (r) => {
   });
 
   r.put('/api/partners/applications/:ref', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'content');
     const a = one('SELECT * FROM partner_applications WHERE ref = ?', ctx.params.ref);
     if (!a) fail(404, 'No application was found with this reference.');
     const status = ctx.body.status ?? a.status;
@@ -95,7 +95,7 @@ module.exports = (r) => {
   });
 
   r.get('/api/partners/applications/:ref/document', (ctx) => {
-    requireStaff(ctx);
+    requirePerm(ctx, 'content');
     const a = one('SELECT * FROM partner_applications WHERE ref = ?', ctx.params.ref);
     if (!a || !a.document_stored_name) fail(404, 'No document was found for this application.');
     sendUpload(ctx.res, { stored_name: a.document_stored_name, filename: a.document_filename, mime: a.document_mime });
@@ -104,7 +104,7 @@ module.exports = (r) => {
 
   // Admin: manage categories (add, edit, reorder, close). Soft-delete only, so past applications keep
   // a meaningful category_title even after a category is retired.
-  r.get('/api/admin/partner-categories', (ctx) => { requireStaff(ctx); return { categories: all('SELECT * FROM partner_categories ORDER BY sort, id').map(categoryView) }; });
+  r.get('/api/admin/partner-categories', (ctx) => { requireStaff(ctx); requireAdmin(ctx); return { categories: all('SELECT * FROM partner_categories ORDER BY sort, id').map(categoryView) }; });
   r.post('/api/admin/partner-categories', (ctx) => {
     requireAdmin(ctx);
     if (one('SELECT id FROM partner_categories WHERE slug = ?', ctx.body.slug)) fail(400, 'A category with this slug already exists.');

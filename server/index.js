@@ -47,6 +47,7 @@ require('./routes/partners')(router);
 require('./routes/payments')(router);
 require('./routes/admin')(router);
 require('./routes/admin-services')(router);
+require('./routes/vendors')(router);
 require('./lib/doclinks').registerPublicDocRoute(router); // signed, no-login document links for WhatsApp delivery
 require('./lib/maintenance').start(); // daily encrypted backup, retention deletion, weekly restore test
 require('./lib/reminders').start(); // daily passport-expiry and birthday emails/WhatsApp

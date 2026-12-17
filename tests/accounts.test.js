@@ -45,7 +45,7 @@ test('monthly summary: sales, cost, tax, profit and what is owed', async () => {
   assert.equal(s.taxDueBy, '2027-01-15');
   assert.equal(s.profit, 345000 - 300000 - (714.29 + 1428.57));
   // owed: A is fully paid; B still owes 150,000; OLD (November) still owes its 100,000
-  assert.deepEqual(s.owed.map((o) => [o.ref, o.owed]), [['OLD', 100000], ['B', 150000]]);
+  assert.deepEqual(s.ledger.map((h) => [h.supplier, h.tickets, h.cost, h.paid, h.balance]), [['Unassigned', 3, 400000, 150000, 250000]]);
   assert.equal(s.owedTotal, 250000);
   assert.equal(s.toPay, 250000 + s.taxLeft);
 });
@@ -61,4 +61,27 @@ test('CSV quotes values and lists the tax inside each price', async () => {
   const out = csv([{ date: '2026-12-10', ref: 'A"B', type: 'Flight', status: 'paid', total: 115000, cost: null, tax: 5476.19 }]);
   assert.match(out, /^"Date","Reference"/);
   assert.match(out, /"A""B"/);
+});
+
+test('supplier accounts: every paid ticket adds its cost to its supplier, payments come off', async () => {
+  const { summary } = await import('../app/js/accounts-calc.js');
+  const mk = (ref, supplier, cost, status = 'ticketed') => ({ type: 'Flight', ref, status, date: '2026-12-10', currency: 'PKR', total: cost * 1.05, cost, supplier });
+  const sales = [
+    ...[1, 2, 3, 4, 5].map((n) => mk('M' + n, 'Mystifly', 200000)),           // 5 tickets, 1,000,000
+    mk('J1', 'Jas Travel', 1200000), mk('J2', 'Jas Travel', 800000),          // 2 tickets, 2,000,000
+    mk('X1', 'Mystifly', 90000, 'cancelled'),                                  // cancelled: not counted
+  ];
+  const tax = { rate: 5, basis: 'margin' };
+  let s = summary({ sales, payments: [], tax }, '2026-12');
+  assert.deepEqual(s.ledger.map((h) => [h.supplier, h.tickets, h.balance]), [['Jas Travel', 2, 2000000], ['Mystifly', 5, 1000000]]);
+  assert.equal(s.owedTotal, 3000000);
+  // a payment to the Jas Travel account, and one against a single Mystifly ticket
+  const payments = [{ id: 1, kind: 'supplier_head', ref: 'Jas Travel', amount: 1500000 }, { id: 2, kind: 'supplier', ref: 'M1', amount: 200000 }];
+  s = summary({ sales, payments, tax }, '2026-12');
+  assert.deepEqual(s.ledger.map((h) => [h.supplier, h.paid, h.balance]), [['Mystifly', 200000, 800000], ['Jas Travel', 1500000, 500000]]);
+  assert.equal(s.owedTotal, 1300000);
+  // paying more than is owed leaves an advance, which does not reduce what is owed to others
+  s = summary({ sales, payments: [{ id: 3, kind: 'supplier_head', ref: 'Jas Travel', amount: 2500000 }], tax }, '2026-12');
+  assert.equal(s.ledger.find((h) => h.supplier === 'Jas Travel').balance, -500000);
+  assert.equal(s.owedTotal, 1000000);
 });
