@@ -89,11 +89,12 @@ export function countryPhotoUrl(code, width = 1280) {
   return id ? `https://images.unsplash.com/photo-${id}?w=${width}&q=75&auto=format&fit=crop` : '';
 }
 
-// Home-page panels: large modern-city photographs (Unsplash License). `pos` is the crop focus (object-position) so the skyline stays in frame.
+// Home-page panels: one photograph per service, chosen to match what the service actually is rather than a generic
+// city skyline (Unsplash License, free commercial use). `pos` is the crop focus (object-position) so the subject stays in frame.
 export const PANEL_PHOTO = {
-  hotels: { id: '1519044444158-d7b0e8452004', pos: '50% 62%', alt: 'City skyline at dusk' },
-  imm:    { id: '1541423408854-5df732b6f6d1', pos: '50% 58%', alt: 'City towers lit at night, reflected in the water' },
-  ins:    { id: '1575380591643-b2c92368dc6d', pos: '50% 55%', alt: 'City skyline across the water in daylight' },
+  hotels: { id: '1672791195968-0ca4035dbb03', pos: '50% 42%', alt: 'Hotel with a pool and sun loungers' },
+  imm:    { id: '1590083948603-b270aff24cc1', pos: '50% 40%', alt: 'Tower Bridge in London lit up at night, reflected in the Thames' },
+  ins:    { id: '1740333943505-12f7c34d9346', pos: '50% 45%', alt: 'Snow-capped Matterhorn mountain in the Swiss Alps' },
   tour:   { id: '1502228362178-086346ac6862', pos: '50% 60%', alt: 'City skyline at sunset, reflected in the water' },
   trf:    { id: '1512453979798-5ea266f8880c', pos: '50% 50%', alt: 'City towers and highways at sunset' },
 };
