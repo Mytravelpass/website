@@ -2541,8 +2541,10 @@ a.near-day:hover { box-shadow: var(--edge-hover); }
   .tb-page { padding-bottom: 150px; }
 }
 
-/* country photographs: full-bleed, no captions */
-figure.is-photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50% !important; }
+/* country photographs: full-bleed, no captions. Excludes .ap-img: the home page's service panels
+   (HOME PANEL PICTURES below) each set their own hand-picked object-position so the subject stays in
+   frame, and this rule's !important was silently flattening every one of them back to dead-centre. */
+figure.is-photo:not(.ap-img) > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50% !important; }
 figure.is-photo { background: var(--sky-soft); }
 figure.is-photo { position: relative; overflow: hidden; aspect-ratio: 16 / 9; margin: 0; }
 figure.visa-img.is-photo { aspect-ratio: auto; min-height: 150px; }
