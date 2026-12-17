@@ -35,7 +35,7 @@ services:
       - key: COMPANY_ADDRESS
         value: House No B-100, Street No 14, Block N, North Nazimabad, Karachi, Sindh, Pakistan
       - key: LICENCE_INFO
-        value: SECP CUIN 0371040 · NTN K785743
+        value: SECP CUIN 0371040
       - key: SUPPORT_PHONE
         value: "+92 333 5639369"
       - key: SUPPORT_WHATSAPP
