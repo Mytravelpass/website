@@ -1,7 +1,13 @@
 // Travel News (live feed, server-side cached), the Safe Travel Guide (static educational content),
-// Country Facts (a Wikipedia summary, capital/languages/currency from REST Countries, population/GDP/life
-// expectancy from the World Bank, and upcoming public holidays from Nager.Date - all free and keyless), and
-// Picture of the Day (NASA's Astronomy Picture of the Day, just for fun).
+// Country Facts (a Wikipedia summary, population/GDP/life expectancy from the World Bank, and upcoming
+// public holidays from Nager.Date - all free and keyless), and Picture of the Day (NASA's Astronomy
+// Picture of the Day, just for fun).
+//
+// REST Countries (capital/languages/currency/region) was tried here too, but its old free, keyless API
+// (v1-v4) has been shut down outright - every request now returns a deprecation error with no CORS header,
+// which is why it would only ever fail silently in a browser. The replacement (v5) requires creating an
+// account and sending an API key, which can't be done safely from client-side code like the rest of this
+// file, so it's left out rather than ship a feature that can never work.
 import { icon } from '../icons.js';
 import { api } from '../api.js';
 import { $, $$, esc, dateTime, loading, empty, errorBox, COUNTRIES, countryOptions } from '../ui.js';
@@ -95,22 +101,7 @@ async function fetchWorldBank(iso2) {
   if (Object.values(out).some(Boolean)) wbCache.set(iso2, out); // don't cache a run where everything timed out
   return out;
 }
-// ---- Country overview: capital, languages, currency and region, from the free, keyless REST Countries API ----
-const restCache = new Map();
-async function fetchRestCountry(iso2) {
-  if (restCache.has(iso2)) return restCache.get(iso2);
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 6000);
-  try {
-    const res = await fetch(`https://restcountries.com/v3.1/alpha/${iso2}?fields=capital,languages,currencies,region,subregion`, { signal: ctrl.signal });
-    const data = await res.json();
-    const d = Array.isArray(data) ? data[0] : data;
-    const out = d && !d.status ? d : null;
-    if (out) restCache.set(iso2, out);
-    return out;
-  } catch { return null; } finally { clearTimeout(timer); }
-}
-// Regional-indicator flag emoji built from the ISO 3166-1 alpha-2 code itself - no logo or image host involved.
+// Regional-indicator flag emoji built from the ISO 3166-1 alpha-2 code itself - no logo, image host or API involved.
 const flagEmoji = (iso2) => iso2.toUpperCase().replace(/./g, (c) => String.fromCodePoint(127397 + c.charCodeAt(0)));
 
 // ---- Upcoming public holidays, from Nager.Date's free, keyless public holiday API ----
@@ -147,34 +138,23 @@ async function fetchWikiSummary(name) {
   } catch { return null; } finally { clearTimeout(timer); }
 }
 
-function currencyList(obj) { return obj ? Object.values(obj).map((c) => `${c.name}${c.symbol ? ` (${c.symbol})` : ''}`).join(', ') : ''; }
-function languageList(obj) { return obj ? Object.values(obj).join(', ') : ''; }
-
 async function loadFacts(resultEl, iso2) {
   resultEl.innerHTML = loading('Loading country facts…');
   const name = COUNTRIES.find((c) => c[0] === iso2)?.[1] || iso2;
-  const [wb, rc, holidays, wiki] = await Promise.all([
+  const [wb, holidays, wiki] = await Promise.all([
     fetchWorldBank(iso2).catch(() => ({})),
-    fetchRestCountry(iso2),
     fetchHolidays(iso2),
     fetchWikiSummary(name),
   ]);
   const hasWb = wb.population || wb.gdp || wb.gdpPerCapita || wb.lifeExpectancy;
-  if (!hasWb && !rc && !holidays.length && !wiki) {
+  if (!hasWb && !holidays.length && !wiki) {
     resultEl.innerHTML = empty('No Data Available', `We could not load any country facts for ${name} right now.`, '', 'compass');
     return;
   }
   resultEl.innerHTML = `
     <div class="card">
       <h3>${flagEmoji(iso2)} ${esc(name)}</h3>
-      ${wiki ? `<p class="mt">${esc(wiki.extract)}${wiki.url ? ` <a href="${esc(wiki.url)}" target="_blank" rel="noopener">Read more on Wikipedia</a>.` : ''}</p>` : ''}
-      ${rc ? `<div class="facts mt">
-        ${rc.capital?.length ? `<div><small>Capital</small><strong>${esc(rc.capital.join(', '))}</strong></div>` : ''}
-        ${rc.region ? `<div><small>Region</small><strong>${esc(rc.subregion || rc.region)}</strong></div>` : ''}
-        ${languageList(rc.languages) ? `<div><small>Languages</small><strong>${esc(languageList(rc.languages))}</strong></div>` : ''}
-        ${currencyList(rc.currencies) ? `<div><small>Currency</small><strong>${esc(currencyList(rc.currencies))}</strong></div>` : ''}
-      </div>` : ''}
-      <p class="muted small mt">Source: REST Countries and the Wikimedia Foundation.</p>
+      ${wiki ? `<p class="mt">${esc(wiki.extract)}${wiki.url ? ` <a href="${esc(wiki.url)}" target="_blank" rel="noopener">Read more on Wikipedia</a>.` : ''}</p><p class="muted small mt">Source: the Wikimedia Foundation.</p>` : ''}
     </div>
     ${hasWb ? `<div class="card mt">
       <h3>Economy</h3>

@@ -17,6 +17,8 @@ const PROVIDERS = [
   { name: 'USGS Earthquake Hazards Program', ic: 'shield', usedFor: 'Recent significant earthquakes shown on the Safe Travel Guide, for general travel safety awareness.', licence: 'A United States government work; generally in the public domain.', url: 'https://earthquake.usgs.gov' },
   { name: 'NASA (science.nasa.gov)', ic: 'star', usedFor: 'The daily photo and explanation on the Picture of the Day tab of Travel News.', licence: 'NASA\u2019s own text and imagery are generally public domain; individual photographs are credited to their photographers, who retain copyright, as shown on each entry.', url: 'https://science.nasa.gov' },
   { name: 'DB-IP', ic: 'compass', usedFor: 'Looking up which country a visit comes from, to choose the currency shown by default.', licence: 'IP to Country Lite database, licensed under Creative Commons Attribution 4.0 (CC BY 4.0).', url: 'https://db-ip.com' },
+  { name: 'Nager.Date', ic: 'passport', usedFor: 'Upcoming public holidays shown on the Country Facts tab of Travel News.', licence: 'Public Holiday API, released under the MIT Licence.', url: 'https://date.nager.at' },
+  { name: 'Wikipedia', ic: 'globe', usedFor: 'The short country introduction shown on the Country Facts tab of Travel News.', licence: 'Summaries are from Wikipedia, used under Creative Commons Attribution-ShareAlike (CC BY-SA), with a link back to the full article on each entry.', url: 'https://en.wikipedia.org' },
 ];
 
 function providerCard(p) {
