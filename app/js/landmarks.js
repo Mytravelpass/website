@@ -88,3 +88,12 @@ export function countryPhotoUrl(code, width = 1280) {
   const id = COUNTRY_PHOTO[String(code || '').toUpperCase()];
   return id ? `https://images.unsplash.com/photo-${id}?w=${width}&q=75&auto=format&fit=crop` : '';
 }
+
+// Home-page panels: large modern-city photographs (Unsplash License). `pos` is the crop focus (object-position) so the skyline stays in frame.
+export const PANEL_PHOTO = {
+  hotels: { id: '1519044444158-d7b0e8452004', pos: '50% 62%', alt: 'City skyline at dusk' },
+  imm:    { id: '1541423408854-5df732b6f6d1', pos: '50% 58%', alt: 'City towers lit at night, reflected in the water' },
+  ins:    { id: '1575380591643-b2c92368dc6d', pos: '50% 55%', alt: 'City skyline across the water in daylight' },
+  trf:    { id: '1512453979798-5ea266f8880c', pos: '50% 50%', alt: 'City towers and highways at sunset' },
+};
+export function panelPhotoUrl(id, width) { return `https://images.unsplash.com/photo-${id}?w=${width}&q=78&auto=format&fit=crop`; }

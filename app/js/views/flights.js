@@ -1,5 +1,5 @@
 import { icon } from '../icons.js';
-import { airlineMark, countryPicture } from '../art.js';
+import { airlineMark, countryPicture, panelPicture } from '../art.js';
 import { videoTag, armVideos } from '../videos.js';
 import { api, state } from '../api.js';
 import { routeText, $, $$, esc, money, time, date, duration, dayDiff, todayISO, toast, sheet, busy, loading, empty, errorBox, formData, countryOptions, crumbs, progress, countdown } from '../ui.js';
@@ -23,7 +23,7 @@ function defaultSearch() {
 
 // ---------------- Home / search ----------------
 // Full-width home panel: one headline, one line, buttons, one picture
-const band = (cls, key, h, sub, href, cta, alt, code, name, cap) => `<section class="ap-band ${cls}" aria-labelledby="ap-${key}"><div class="ap-in"><div class="ap-copy"><h2 id="ap-${key}">${h.replace(". ", ".<br>")}</h2><p>${sub}</p><div class="ap-cta"><a class="pill pill-main" href="${href}">${cta}</a>${alt ? `<a class="pill pill-alt" href="${alt[1]}">${alt[0]}</a>` : ''}</div></div><a class="ap-pic" href="${href}" aria-label="${esc(cap[0])}: ${esc(cap[1])}">${countryPicture(code, name, { cls: 'ap-img' })}${videoTag(key)}<span class="ap-cap"><strong>${esc(cap[0])}</strong><small>${esc(cap[1])}</small></span></a></div></section>`;
+const band = (cls, key, h, sub, href, cta, alt, code, name, cap) => `<section class="ap-band ${cls}" aria-labelledby="ap-${key}"><div class="ap-in"><div class="ap-copy"><h2 id="ap-${key}">${h.replace(". ", ".<br>")}</h2><p>${sub}</p><div class="ap-cta"><a class="pill pill-main" href="${href}">${cta}</a>${alt ? `<a class="pill pill-alt" href="${alt[1]}">${alt[0]}</a>` : ''}</div></div><a class="ap-pic" href="${href}" aria-label="${esc(cap[0])}: ${esc(cap[1])}">${panelPicture(key, code, name)}${videoTag(key)}<span class="ap-cap"><strong>${esc(cap[0])}</strong><small>${esc(cap[1])}</small></span></a></div></section>`;
 
 export async function home(view, _p, q) {
   const s = { ...defaultSearch(), ...(savedSearch() || {}) };

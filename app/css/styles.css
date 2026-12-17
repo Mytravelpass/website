@@ -3339,3 +3339,7 @@ body .doc-title > strong { font-size: 18px; }
 .ap-band .ap-pic .ap-vid.on { opacity: 1; }
 .ap-band .ap-pic:hover .ap-vid { transform: none; }
 @media (prefers-reduced-motion: reduce) { .ap-band .ap-pic .ap-vid { display: none; } }
+
+/* HOME PANEL PICTURES (Dec 2026): wide, calm crop so skylines stay whole; the focus point is set per picture (object-position). */
+@media (min-width: 1001px) { .ap-band .ap-img { aspect-ratio: 21 / 9; max-height: 760px; } }
+@media (max-width: 1000px) and (min-width: 641px) { .ap-band .ap-img { aspect-ratio: 16 / 9; } }

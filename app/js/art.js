@@ -1,4 +1,4 @@
-import { countryPhotoUrl } from './landmarks.js';
+import { countryPhotoUrl, PANEL_PHOTO, panelPhotoUrl } from './landmarks.js';
 // Visuals for flights and hotels.
 // Airlines: a tail-fin badge with the airline code in a colour close to the airline's own. When the supplier sends
 // an official logo URL (offer.logoUrl or segment.logoUrl), that is shown instead.
@@ -155,6 +155,13 @@ export function countryPicture(code, name, { cls = 'country-img' } = {}) {
   if (!photo) return `<figure class="${cls}"><img src="${esc(countryPictureSrc(code))}" alt="${esc(name || code)}" loading="lazy"></figure>`;
   // a real photograph; if it cannot load, the illustration takes its place
   return `<figure class="${cls} is-photo"><img src="${esc(photo)}" srcset="${esc(countryPhotoUrl(code, 640))} 640w, ${esc(photo)} 1280w" sizes="(max-width: 700px) 100vw, 720px" alt="${esc(name || code)}" loading="lazy" decoding="async" data-fallback="${esc(countryPictureSrc(code))}"></figure>`;
+}
+
+// Home panel picture: a large modern-city photo for the service when one is set, otherwise the country picture.
+export function panelPicture(key, code, name) {
+  const P = PANEL_PHOTO[key];
+  if (!P) return countryPicture(code, name, { cls: 'ap-img' });
+  return `<figure class="ap-img is-photo"><img src="${esc(panelPhotoUrl(P.id, 1920))}" srcset="${esc(panelPhotoUrl(P.id, 960))} 960w, ${esc(panelPhotoUrl(P.id, 1920))} 1920w, ${esc(panelPhotoUrl(P.id, 2800))} 2800w" sizes="100vw" alt="${esc(P.alt)}" style="object-position:${P.pos}" loading="lazy" decoding="async" data-fallback="${esc(countryPictureSrc(code))}"></figure>`;
 }
 
 // Excursions: a scene that matches what the excursion is (desert, water, mountains, culture, city)
