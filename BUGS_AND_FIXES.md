@@ -29,11 +29,19 @@ test it" QA pass is for.
 keepTotal ? p.total_cost : (v.totalCost || null)
 ```
 **Verified**: deleted the scratch database, rebooted the server from nothing — clean
-start, `/api/health` and `/api/config` both respond correctly. `npm test` still 39/39
+start, `/api/health` and `/api/config` both respond correctly. `npm test` still passing
 after the fix.
 
 **Severity**: Critical. This would have crashed the very first deploy to Render (or any
 new environment) on boot, with no workaround short of this exact code fix.
+
+**Note**: while pushing this fix, a concurrent commit from another session (`#38`,
+"Security: encrypt personal data and documents...") landed on `main` first and had
+independently fixed the identical two lines (using `v.totalCost ?? null` instead of
+`v.totalCost || null` — functionally equivalent for this field, which is always either a
+positive number or absent). Rebased onto their fix rather than keeping a duplicate;
+re-verified the fresh-boot fix holds in the merged codebase (50/50 tests, clean boot from
+an empty database).
 
 ## 2. `render.yaml` exposed the NTN in the public licence field (fixed)
 
