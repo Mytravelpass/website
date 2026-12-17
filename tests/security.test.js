@@ -92,6 +92,19 @@ test('Backups are encrypted, restore-tested, and old visa documents are deleted 
   }
 });
 
+test('A passport photo scanned for auto-fill is swept up if the application form is never finished', () => {
+  const uid = db.one("SELECT id FROM users WHERE email='t@example.test'").id;
+  const cfg = require('../server/config');
+  fs.mkdirSync(cfg.uploadDir, { recursive: true });
+  fs.writeFileSync(path.join(cfg.uploadDir, 'orphan-scan.bin'), 'x');
+  db.run("INSERT INTO visa_passport_scans(user_id,filename,stored_name,mime,size,created_at) VALUES(?,?,?,?,?,?)",
+    uid, 'passport.jpg', 'orphan-scan.bin', 'image/jpeg', 1, '2020-01-01');
+  const r = M.applyRetention();
+  assert.strictEqual(r.passportScans, 1);
+  assert.ok(!fs.existsSync(path.join(cfg.uploadDir, 'orphan-scan.bin')));
+  assert.strictEqual(db.all('SELECT * FROM visa_passport_scans').length, 0);
+});
+
 test('Every sensitive write uses the sealed helper', () => {
   const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'server/routes', f), 'utf8');
   for (const [f, re] of [['flights.js', /\bjson\((passengers|contact)\)/], ['visa.js', /\bjson\((applicant|travel)\)/], ['hotels.js', /\bjson\((guests|contact)\)/],

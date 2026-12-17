@@ -3,7 +3,7 @@ const { one, all, run, json, sjson, parse } = require('../db');
 const { fail } = require('../lib/http');
 const { requireUser, rateLimit } = require('../lib/auth');
 const { makeRef, isEmail, isDate, str, todayISO } = require('../lib/util');
-const { saveUpload, sendUpload, MAX_BYTES } = require('../lib/files');
+const { saveUpload, sendUpload } = require('../lib/files');
 const { emit } = require('../lib/notify');
 const documents = require('../providers/documents');
 const { GENERAL_NOTES } = require('../lib/visa-catalogue');
@@ -69,21 +69,23 @@ module.exports = (r) => {
   });
 
   // Passport scan auto-fill: reads a photo of the passport's photo page and returns the MRZ fields
-  // for the customer to check on the application form (nothing is written to any application here,
-  // and the photo itself is never stored - see server/providers/documents). Off unless an OCR
-  // provider is set in Admin › Integrations › Documents.
+  // for the customer to check on the application form. The photo itself is kept (sealed at rest, same
+  // as any other visa document) - see server/lib/files.js - and is handed over to the application once
+  // one is created (POST /api/visa/applications, below); if the form is abandoned, server/lib/maintenance.js
+  // sweeps up anything left unclaimed. Off unless an OCR provider is set in Admin › Integrations › Documents.
   r.post('/api/visa/scan-passport', async (ctx) => {
     requireUser(ctx);
     if (!documents.isEnabled()) fail(400, 'Passport scanning is not enabled.');
     rateLimit(`passport-scan:${ctx.user.id}`, 8, 60000);
-    const { mime, data } = ctx.body || {};
+    const { filename, mime, data } = ctx.body || {};
     if (!/^image\/(jpeg|png|webp)$/.test(mime)) fail(400, 'Please upload the passport photo as a JPG, PNG or WEBP image.');
-    if (typeof data !== 'string' || !data) fail(400, 'No file data was received.');
-    const approxBytes = Math.floor((data.replace(/^data:[^,]*,/, '').length * 3) / 4);
-    if (approxBytes > MAX_BYTES) fail(413, 'The photo exceeds the maximum permitted size of 8 MB.');
+    const saved = saveUpload({ filename: filename || 'passport.jpg', mime, data });
+    const { lastInsertRowid: scanId } = run('INSERT INTO visa_passport_scans(user_id, filename, stored_name, mime, size) VALUES(?,?,?,?,?)',
+      ctx.user.id, saved.filename, saved.stored, saved.mime, saved.size);
     const passport = await documents.scanPassport(data.replace(/^data:[^,]*,/, ''));
     if (!passport) fail(422, 'Could not read the passport. Please make sure the photo page is in focus, including the two lines of text at the bottom, and try again, or fill in the details manually.');
     return {
+      scanId,
       passport: {
         fullName: passport.fullName,
         nationality: passport.nationality || '',
@@ -111,8 +113,18 @@ module.exports = (r) => {
     const universities = parse(p.universities, []);
     const university = ctx.body.university ? universities.find((x) => x.name === ctx.body.university) || null : null;
     const ref = makeRef('TPV');
-    run('INSERT INTO visa_applications(ref, user_id, product_id, status, applicant, travel, university, amount, currency) VALUES(?,?,?,?,?,?,?,?,?)',
+    const { lastInsertRowid: appId } = run('INSERT INTO visa_applications(ref, user_id, product_id, status, applicant, travel, university, amount, currency) VALUES(?,?,?,?,?,?,?,?,?)',
       ref, ctx.user.id, p.id, 'awaiting_payment', sjson(applicant), sjson(travel), university ? json(university) : null, p.fee, p.currency);
+    // Hand over a passport photo scanned earlier on this form (if any) into this application's own
+    // documents, the same place every other uploaded document lives, then clear the holding row.
+    if (ctx.body.passportScanId) {
+      const scan = one('SELECT * FROM visa_passport_scans WHERE id = ? AND user_id = ?', Number(ctx.body.passportScanId), ctx.user.id);
+      if (scan) {
+        run('INSERT INTO visa_documents(application_id, doc_type, filename, stored_name, mime, size) VALUES(?,?,?,?,?,?)',
+          appId, 'passport_scan', scan.filename, scan.stored_name, scan.mime, scan.size);
+        run('DELETE FROM visa_passport_scans WHERE id = ?', scan.id);
+      }
+    }
     const created = appView(one('SELECT * FROM visa_applications WHERE ref = ?', ref), { withDetail: true });
     emit('visa.created', { ref, product: created.product, applicant: created.applicant, travel: created.travel, amount: created.amount, currency: created.currency });
     return { application: created };

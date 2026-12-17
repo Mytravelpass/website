@@ -89,6 +89,20 @@ CREATE TABLE IF NOT EXISTS visa_documents (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Holding pen for a passport photo scanned on the apply form before the application exists yet
+-- (sealed at rest, same as visa_documents). Once the application is created it is handed over into
+-- visa_documents (doc_type 'passport_scan') and this row is deleted; if the customer never finishes
+-- the form, server/lib/maintenance.js sweeps up anything older than a couple of days.
+CREATE TABLE IF NOT EXISTS visa_passport_scans (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  filename TEXT NOT NULL,
+  stored_name TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS messages (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   item_type TEXT NOT NULL,                        -- booking | visa

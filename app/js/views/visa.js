@@ -250,6 +250,7 @@ export async function apply(view, { id }, q) {
       <p class="muted small">In the next step, the supporting documents are to be uploaded and payment completed to submit the application. All visa decisions rest solely with the relevant embassy or immigration authority.</p>
       <button class="btn btn-primary btn-lg block" type="submit">Proceed</button>
     </form></div>`;
+  let passportScanId = null; // set once a passport photo has been scanned on this form (see below)
   $('#vform', view).addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = formData(e.target);
@@ -262,6 +263,7 @@ export async function apply(view, { id }, q) {
           applicant: { fullName: f.fullName, gender: f.gender, birthDate: f.birthDate, nationality: f.nationality, occupation: f.occupation, passportNumber: f.passportNumber, passportExpiry: f.passportExpiry, email: f.email, phone: f.phone, city: f.city },
           travel: { travelDate: f.travelDate, purpose: f.purpose, notes: f.notes },
           university: chosenUni?.name,
+          passportScanId,
         } });
         toast('Application created. Please upload the required documents.', 'success');
         go(`/visa-app/${application.ref}`, { replace: true });
@@ -275,7 +277,8 @@ export async function apply(view, { id }, q) {
     await busy(label, async () => {
       try {
         const up = await prepareUpload(file);
-        const { passport: pd } = await api('/api/visa/scan-passport', { method: 'POST', body: up });
+        const { scanId, passport: pd } = await api('/api/visa/scan-passport', { method: 'POST', body: up });
+        passportScanId = scanId;
         const form = $('#vform', view);
         if (pd.fullName) form.fullName.value = pd.fullName;
         if (pd.gender) form.gender.value = pd.gender;

@@ -66,7 +66,7 @@ const { setSetting } = require('../db');
 
 // Retention: erase what the privacy policy says we no longer keep.
 function applyRetention(now = new Date()) {
-  const out = { visaDocuments: 0, bookings: 0, audit: 0 };
+  const out = { visaDocuments: 0, bookings: 0, audit: 0, passportScans: 0 };
   const cut = (ms) => new Date(now.getTime() - ms).toISOString();
   const visaCut = cut(RETENTION.visaDocumentsMonths * 30.44 * DAY);
   const docs = all(`SELECT d.id, d.stored_name FROM visa_documents d JOIN visa_applications a ON a.id = d.application_id
@@ -75,6 +75,17 @@ function applyRetention(now = new Date()) {
     try { fs.unlinkSync(path.join(config.uploadDir, path.basename(d.stored_name))); } catch {}
     run('DELETE FROM visa_documents WHERE id = ?', d.id);
     out.visaDocuments += 1;
+  }
+  // A passport photo scanned to auto-fill the apply form is handed over into visa_documents as soon as
+  // the application is created (server/routes/visa.js). One left here means the customer scanned a
+  // passport and never finished the form - there is no application for it to belong to, so it is not
+  // covered by the visaDocuments retention above and is swept up on its own after a couple of days.
+  const scanCut = cut(2 * DAY);
+  const scans = all('SELECT id, stored_name FROM visa_passport_scans WHERE created_at < ?', scanCut);
+  for (const s of scans) {
+    try { fs.unlinkSync(path.join(config.uploadDir, path.basename(s.stored_name))); } catch {}
+    run('DELETE FROM visa_passport_scans WHERE id = ?', s.id);
+    out.passportScans += 1;
   }
   // Booking records past six years: keep the reference and amounts for accounts, erase the people.
   const bookCut = cut(RETENTION.bookingRecordsYears * 365.25 * DAY);
@@ -85,7 +96,7 @@ function applyRetention(now = new Date()) {
     if (rows) { run(`UPDATE ${table} SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE created_at < ?`, ...cols.map(() => erase), bookCut); out.bookings += rows; }
   }
   run('DELETE FROM audit_log WHERE at < ?', cut(RETENTION.auditDays * DAY));
-  if (out.visaDocuments || out.bookings) audit(null, 'system.retention', null, out, { actor: 'system', role: 'system' });
+  if (out.visaDocuments || out.bookings || out.passportScans) audit(null, 'system.retention', null, out, { actor: 'system', role: 'system' });
   return out;
 }
 
