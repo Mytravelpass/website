@@ -179,7 +179,7 @@ async function loadApod(el) {
       ? `<img src="${esc(d.hdurl)}" alt="${esc(stripHtml(d.alt) || d.title)}" class="apod-img">`
       : `<p class="small muted mt">See today’s pick on <a href="${esc(d.url || d.permalink)}" target="_blank" rel="noopener">NASA’s site</a>.</p>`;
     const credit = stripHtml(d.copyright) || stripHtml(d.credit);
-    el.innerHTML = `<div class="card">
+    el.innerHTML = `<div class="card apod-card">
       <h3>${esc(d.title)}</h3>
       ${media}
       <p class="mt">${esc(stripHtml(d.explanation))}</p>
