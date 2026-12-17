@@ -27,7 +27,7 @@ function legalPages() {
 const PUBLIC_ROUTES = ['/', '/flights', '/flight/:id', '/hotels', '/hotels/results', '/hotel/:id', '/hotel-rate/:id',
   '/packages', '/packages/build', '/package/:id', '/insurance', '/insurance/buy', '/requirements', '/help', '/legal', '/legal/:slug', '/visa', '/visa/:id', '/visa/:id/university/:u', '/visa/:id/apply',
   '/things-to-do', '/getting-around', '/transport', '/tickets', '/tickets/book', '/excursions', '/attractions', '/cruises', '/events', '/car-rental', '/airport-transfers', '/bus', '/international-bus', '/rail', '/ferry', '/esim',
-  '/news', '/careers', '/careers/:id', '/partners', '/partners/:id'];
+  '/news', '/careers', '/careers/:id', '/partners', '/partners/:id', '/api-partners'];
 const OUT = path.resolve(ROOT, process.argv.slice(2).find((a) => !a.startsWith('--')) || (PUBLIC ? 'dist-site' : 'dist-demo'));
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync(path.join(ROOT, 'app'), OUT, { recursive: true });
@@ -179,6 +179,7 @@ if (PUBLIC) {
     ['travel-news/', '/news', `Travel News and Safe Travel Guide | ${NAME}`, 'The latest travel advisories, airline and visa news, and a guide to travelling abroad safely and respectfully.'],
     ['careers/', '/careers', `Careers | ${NAME}`, 'Open roles at My Travel Pass in customer support, visa processing, reservations, marketing and engineering.'],
     ['partners/', '/partners', `Partner With Us | ${NAME}`, 'Partner with My Travel Pass: individual travel agents, visa and immigration consultants, drivers and transport operators, tour guides, hotels and affiliates worldwide.'],
+    ['api-partners/', '/api-partners', `API Partners | ${NAME}`, 'The free, open third-party data APIs this site uses - OpenStreetMap, World Bank Open Data, USGS, NASA and DB-IP - and the credit each one\u2019s licence asks for.'],
   ];
   { const tc = require(path.join(ROOT, 'server/lib/transport-catalogue.js'));
     const seen = new Set(); // a section and its only category can share one address (eSIM)

@@ -16,6 +16,7 @@ import * as legal from './views/legal.js';
 import * as news from './views/news.js';
 import * as careers from './views/careers.js';
 import * as partners from './views/partners.js';
+import * as apiPartners from './views/api-partners.js';
 import * as trips from './views/trips.js';
 import * as account from './views/account.js';
 import * as pay from './views/pay.js';
@@ -56,6 +57,7 @@ const routes = [
   ['/careers/:id', careers.detail, 'careers'],
   ['/partners', partners.list, 'partners'],
   ['/partners/:id', partners.detail, 'partners'],
+  ['/api-partners', apiPartners.page, 'partners'],
   ['/help', help.page, 'help'],
   ['/legal', legal.index, 'help'],
   ['/legal/:slug', legal.page, 'help'],
