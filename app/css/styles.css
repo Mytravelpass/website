@@ -3432,4 +3432,4 @@ body .why-grid > * { max-width: none; }
    explanation text all run the full card width (owner's request) - the site-wide 75ch reading cap on
    `.card > p` is overridden here so the text isn't narrower than the picture above it. */
 .apod-card > p.mt { max-width: none; }
-.apod-img { width: 100%; height: auto; display: block; margin-top: 10px; background: var(--tone-soft, #F5F5F7); }
+.apod-img { width: 100%; max-height: 380px; object-fit: cover; display: block; margin-top: 10px; background: var(--tone-soft, #F5F5F7); }
