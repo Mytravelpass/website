@@ -160,7 +160,11 @@ export function countryPicture(code, name, { cls = 'country-img' } = {}) {
 // Home panel picture: a large modern-city photo for the service when one is set, otherwise the country picture.
 export function panelPicture(key, code, name) {
   const P = PANEL_PHOTO[key];
-  if (!P) return countryPicture(code, name, { cls: 'ap-img' });
+  if (!P) {
+    const big = countryPhotoUrl(code, 2800);
+    if (!big) return countryPicture(code, name, { cls: 'ap-img' });
+    return `<figure class="ap-img is-photo"><img src="${esc(countryPhotoUrl(code, 1920))}" srcset="${esc(countryPhotoUrl(code, 960))} 960w, ${esc(countryPhotoUrl(code, 1920))} 1920w, ${esc(big)} 2800w" sizes="100vw" alt="${esc(name || code)}" loading="lazy" decoding="async" data-fallback="${esc(countryPictureSrc(code))}"></figure>`;
+  }
   return `<figure class="ap-img is-photo"><img src="${esc(panelPhotoUrl(P.id, 1920))}" srcset="${esc(panelPhotoUrl(P.id, 960))} 960w, ${esc(panelPhotoUrl(P.id, 1920))} 1920w, ${esc(panelPhotoUrl(P.id, 2800))} 2800w" sizes="100vw" alt="${esc(P.alt)}" style="object-position:${P.pos}" loading="lazy" decoding="async" data-fallback="${esc(countryPictureSrc(code))}"></figure>`;
 }
 
