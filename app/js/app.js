@@ -21,6 +21,7 @@ import * as account from './views/account.js';
 import * as pay from './views/pay.js';
 import * as admin from './views/admin.js';
 import * as vendor from './views/vendor.js';
+import * as alerts from './views/alerts.js';
 
 // Hash routes: #/path/:param?query
 const routes = [
@@ -139,6 +140,7 @@ function renderChrome() {
   $('#demo-banner').hidden = !state.config?.demoMode;
   const isStaff = ['staff', 'admin'].includes(state.user?.role);
   $$('[data-staff]').forEach((el) => { el.hidden = !isStaff; });
+  alerts.sync(state.user);
   $('#account-label').textContent = state.user ? state.user.name.split(' ')[0] : 'Log In';
 }
 window.addEventListener('tp:auth', renderChrome);
