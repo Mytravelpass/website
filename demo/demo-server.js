@@ -1,7 +1,7 @@
 // In-browser stand-in for the Travel Pass server, used only by the online demo.
 // It answers the same API calls with sample data and keeps it in this browser.
-import { AIRPORTS, CARRIERS, VISAS, INTEGRATIONS, VISA_GENERAL_NOTES, COORDS } from './demo-data.js';
-import { pkVisaNeeded, pkConveyance, pkCompose, pkVaccines, pkLayoverOk, pkPayPlan, payByOf, HOTEL_CITIES, mockHotelsFor, insDays, insAge, insPremium, insQuote, SAMPLE_PLANS, pkAddDays, pkSplitNights, pkRooms, pkBuild, pkSort, pkInsuranceFits, PK_SCOPES, TOUR_TIERS, TOUR_THEMES, TOUR_DESTINATIONS, TICKET_GROUPS, TRANSPORT_CATEGORIES, TRANSPORT_PRODUCTS, ticketQuote, JOB_POSTINGS, PARTNER_CATEGORIES, IMMIGRATION_TYPES, IMMIGRATION_PROGRAMS, NEWS } from './demo-services.js';
+import { AIRPORTS, CARRIERS, VISAS, VISAS_VERSION, INTEGRATIONS, VISA_GENERAL_NOTES, COORDS } from './demo-data.js';
+import { pkVisaNeeded, pkConveyance, pkCompose, pkVaccines, pkLayoverOk, pkPayPlan, payByOf, HOTEL_CITIES, mockHotelsFor, insDays, insAge, insPremium, insQuote, SAMPLE_PLANS, pkAddDays, pkSplitNights, pkRooms, pkBuild, pkSort, pkInsuranceFits, PK_SCOPES, TOUR_TIERS, TOUR_THEMES, TOUR_DESTINATIONS, TOURS_VERSION, TICKET_GROUPS, TRANSPORT_CATEGORIES, TRANSPORT_PRODUCTS, ticketQuote, JOB_POSTINGS, PARTNER_CATEGORIES, IMMIGRATION_TYPES, IMMIGRATION_PROGRAMS, NEWS } from './demo-services.js';
 
 const KEY = 'tp_demo_db_v2';
 // Contact and company details shown in the footer. The public website build (npm run site) fills these from demo/site.json.
@@ -37,11 +37,11 @@ try { db = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch { db = fres
 // demo data saved by an earlier version: add anything new without losing it
 for (const [k, v] of Object.entries(fresh())) if (db[k] === undefined) db[k] = v;
 { // refresh visa listings whenever the catalogue changes (fees and listings edited in the demo admin are reset)
-  let h = 0; const t = JSON.stringify(VISAS); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
+  const h = VISAS_VERSION; // worked out when the site is built (scripts/demo-gen.js)
   if (db.visaHash !== h) { db.products = VISAS.map((p) => ({ ...p })); db.visaHash = h; }
 }
 { // refresh package destinations and tours whenever the catalogue changes (edits made in the demo admin are reset)
-  let h = 0; const t = JSON.stringify(TOUR_DESTINATIONS); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
+  const h = TOURS_VERSION; // worked out when the site is built (scripts/demo-gen.js)
   if (db.tourHash !== h) { Object.assign(db, tourSeed()); db.tourHash = h; }
 }
 const files = new Map(); // uploaded file data stays in memory only

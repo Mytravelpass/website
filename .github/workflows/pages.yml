@@ -30,6 +30,9 @@ jobs:
       - run: npm test
       - run: node scripts/fetch-news.js
         continue-on-error: true
+      # build tool only (makes the published scripts and styles smaller); the website and server themselves need no packages
+      - run: npm install --no-save --no-package-lock --no-audit --no-fund esbuild@0.28.2
+        continue-on-error: true
       - run: node scripts/build-demo.js --public dist-site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
