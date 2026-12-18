@@ -1,4 +1,5 @@
 import { countryPhotoUrl, PANEL_PHOTO, panelPhotoUrl, photoTint, countryTint } from './landmarks.js';
+import { videoTag } from './videos.js';
 // Visuals for flights and hotels.
 // Airlines: a tail-fin badge with the airline code in a colour close to the airline's own. When the supplier sends
 // an official logo URL (offer.logoUrl or segment.logoUrl), that is shown instead.
@@ -213,7 +214,7 @@ function airlineMarkBadge(code) {
 
 // Home page: a photograph that fills a service card or the hero. `key` is a PANEL_PHOTO entry, otherwise the country's photo is used.
 // `sizes` tells the browser how wide the picture is shown, so a small card never downloads the full-width file.
-export function cardPicture(key, code, alt, { sizes = '100vw', cls = 'svc-img', priority = false, pos = '' } = {}) {
+export function cardPicture(key, code, alt, { sizes = '100vw', cls = 'svc-img', priority = false, pos = '', video = false } = {}) {
   const P = PANEL_PHOTO[key];
   const url = (w) => (P ? panelPhotoUrl(P.id, w) : countryPhotoUrl(code, w));
   if (!P && !countryPhotoUrl(code)) return countryPicture(code, alt, { cls, eager: priority });
@@ -223,5 +224,5 @@ export function cardPicture(key, code, alt, { sizes = '100vw', cls = 'svc-img', 
   const more = P ? `${P.minH ? `;--min-h:${P.minH}` : ''}${P.minHPhone ? `;--min-h-m:${P.minHPhone}` : ''}${P.veil ? `;--veil:${P.veil}` : ''}${P.veilPhone ? `;--veil-m:${P.veilPhone}` : ''}${pan}` : '';
   if (P && P.pan) cls += ' is-pan';
   if (P && P.sizes) sizes = P.sizes;
-  return `<figure class="${cls} is-photo" style="background-color:${tint}${at ? `;--pos:${at}` : ''}${more}"><img src="${esc(url(1280))}" srcset="${[640, 960, 1280, 1920, 2560].map((w) => `${esc(url(w))} ${w}w`).join(', ')}" sizes="${sizes}" alt="${esc(alt)}"${priority ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async" data-fallback="${esc(countryPictureSrc(code))}"></figure>`;
+  return `<figure class="${cls} is-photo" style="background-color:${tint}${at ? `;--pos:${at}` : ''}${more}"><img src="${esc(url(1280))}" srcset="${[640, 960, 1280, 1920, 2560].map((w) => `${esc(url(w))} ${w}w`).join(', ')}" sizes="${sizes}" alt="${esc(alt)}"${priority ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async" data-fallback="${esc(countryPictureSrc(code))}">${video ? videoTag(key) : ''}</figure>`;
 }

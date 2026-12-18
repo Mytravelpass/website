@@ -80,7 +80,7 @@ async function searchPage(view, q, landing) {
       <p>Every fare with its timings, stops, baggage and rules, and the full price shown before you book.</p>
     </div>
   </section>` : `<section class="hero hero-travel hero-home hero-photo${PANEL_PHOTO.hero?.textLeft ? ' hero-left' : ''}">
-    ${cardPicture('hero', 'CH', '', { cls: 'hero-bg', sizes: '100vw', priority: true })}
+    ${cardPicture('hero', 'CH', '', { cls: 'hero-bg', sizes: '100vw', priority: true, video: true })}
     <div class="hero-inner">
       <h1>Your whole trip, in one place</h1>
       <p>Flights, hotels, tours and visas, with the full price before you book.</p>

@@ -2,6 +2,7 @@
 // Each file lives in app/video/ (about 3 MB, 1280px wide, no sound) and plays on top of the panel's picture; if a file is missing or cannot play,
 // the picture underneath simply stays. Add a clip by putting the file in app/video/ and listing it here; tests check every listed file exists.
 export const SERVICE_VIDEOS = {
+  hero: 'video/hero.mp4',
   // hotels: 'video/hotels.mp4',
   // tour: 'video/tour.mp4',
   // imm: 'video/immigration.mp4',

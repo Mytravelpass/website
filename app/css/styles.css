@@ -3722,3 +3722,12 @@ body .hero-photo figure.hero-bg.is-photo.is-pan > img:not(#_):not(#_) { inset: a
   body .hero.hero-home.hero-photo.hero-left .hero-inner { padding-top: 130px !important; padding-bottom: 124px !important; }
   .hero-photo.hero-left .hero-bg::after { background: var(--veil-m, var(--veil)); }
 }
+
+/* Hero clip (19 Dec 2026): a short looping aurora clip (app/video/hero.mp4, free commercial licence, no sound, 1280px wide, ~1.4 MB)
+   plays over the North Cape photograph once the hero is on screen (armVideos in videos.js); the photograph underneath is what
+   paints first and what stays if the clip can't load or play, so the hero never waits on the clip to look right. The clip keeps
+   its own plain centred crop rather than the photograph's hand-placed pan (the pan figures are tuned to the globe-monument photo,
+   not to this clip's framing). The veil (.hero-bg::after) already paints after both, so it stays on top of whichever is visible. */
+.hero-photo .hero-bg video.ap-vid { position: absolute; inset: 0; width: 100% !important; height: 100% !important; max-width: none !important; min-height: 0 !important; object-fit: cover; object-position: 50% 55%; opacity: 0; transition: opacity 1.2s ease; }
+.hero-photo .hero-bg video.ap-vid.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .hero-photo .hero-bg video.ap-vid { display: none; } }
