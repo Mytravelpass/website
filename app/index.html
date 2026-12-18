@@ -17,7 +17,8 @@
        and TLS handshake off the critical path so those pictures start arriving the moment they're asked for. -->
   <link rel="preconnect" href="https://images.unsplash.com">
   <link rel="preconnect" href="https://pics.avs.io">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <!-- The Inter stylesheet is fetched now but applied by js/boot.js, so a slow answer from the font host never holds back the first paint. -->
+  <link rel="preload" as="style" id="font-css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
   <link rel="manifest" href="manifest.webmanifest">
   <script src="js/boot.js"></script>
   <link rel="modulepreload" href="js/app.js">

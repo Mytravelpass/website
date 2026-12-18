@@ -132,6 +132,7 @@ export async function api(path, { method = 'GET', body } = {}) {
     '.topbar .req-btn{margin-left:auto}';
   page = page.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="${csp}">\n  <meta name="referrer" content="strict-origin-when-cross-origin">`);
   page = page.replace('</head>', `  <style>${hide}</style>\n</head>`);
+  page = page.replace(/(<div id="demo-banner"[^>]*?) hidden>/, '$1>'); // shown from the first paint, so nothing moves when the app starts
   page = page.replace(/(<div id="demo-banner"[^>]*>)[\s\S]*?(<\/div>)/, '$1Preview: this website shows sample fares and rates. Online booking is opening soon; nothing is booked or charged yet.$2');
   page = page.replace(/All payments are processed through secure channels;[^<]*/, 'Card payments open with online booking. Card details are never stored on our systems.');
   page = page.replace(/<title>[^<]*<\/title>/, '<title>My Travel Pass | Flights, Hotels, Make Your Tour, Visa &amp; Insurance</title>');
@@ -155,7 +156,36 @@ export async function api(path, { method = 'GET', body } = {}) {
   });
   walk(path.join(OUT, 'js'));
   const index = path.join(OUT, 'index.html');
-  fs.writeFileSync(index, fs.readFileSync(index, 'utf8').replace(/(href="css\/styles\.css|src="js\/app\.js|href="img\/[^"?]+)"/g, `$1?v=${v}"`));
+  let page = fs.readFileSync(index, 'utf8');
+  // The sample-data modules are the largest files and were only discovered after api.js had been read: fetch them at once with the rest.
+  const data = ['js/demo-server.js', 'js/demo-data.js', 'js/demo-services.js'].filter((f) => fs.existsSync(path.join(OUT, f)) && !page.includes(`href="${f}"`));
+  page = page.replace(/(\n[ \t]*<link rel="modulepreload" href="js\/app\.js">)/, (m) => m + data.map((f) => `\n  <link rel="modulepreload" href="${f}" fetchpriority="low">`).join(''));
+  // Preloads must carry the same version as the imports, otherwise the browser downloads every module twice.
+  page = page.replace(/(href="css\/styles\.css|src="js\/app\.js|href="img\/[^"?]+|<link rel="modulepreload" href="js\/[^"?]+\.js)"/g, `$1?v=${v}"`);
+  if (/rel="modulepreload" href="[^"?]+"/.test(page)) throw new Error('build: a modulepreload link has no version and would be downloaded twice');
+  fs.writeFileSync(index, page);
+}
+// Smaller files for visitors: strip comments and spare spaces from the published scripts and styles (the source stays readable).
+// Uses esbuild when it is installed (the publishing workflow installs it); without it the site is built unminified and still works.
+{
+  let esbuild = null;
+  try { esbuild = require('esbuild'); } catch { /* not installed: skip */ }
+  if (esbuild) {
+    let before = 0, after = 0;
+    const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) return walk(p);
+      const css = p.endsWith('.css'); if (!css && !p.endsWith('.js')) return;
+      const src = fs.readFileSync(p, 'utf8');
+      const classic = !css && !/^\s*(import|export)\b/m.test(src); // boot.js and the service worker are plain scripts: keep their top-level names
+      const out = esbuild.transformSync(src, css ? { loader: 'css', minify: true, legalComments: 'none' }
+        : { loader: 'js', format: classic ? undefined : 'esm', minifyWhitespace: true, minifySyntax: true, minifyIdentifiers: !classic, legalComments: 'none', target: 'es2020' }).code;
+      before += src.length; after += out.length; fs.writeFileSync(p, out);
+    });
+    walk(path.join(OUT, 'js')); walk(path.join(OUT, 'css'));
+    if (fs.existsSync(path.join(OUT, 'sw.js'))) { const p = path.join(OUT, 'sw.js'); fs.writeFileSync(p, esbuild.transformSync(fs.readFileSync(p, 'utf8'), { loader: 'js', minifyWhitespace: true, legalComments: 'none' }).code); }
+    console.log(`Minified scripts and styles: ${Math.round(before / 1024)} KB to ${Math.round(after / 1024)} KB`);
+  } else console.log('esbuild is not installed: scripts and styles are published unminified');
 }
 // ---------------- Public website: a page per section for search engines, link previews and AI assistants ----------------
 if (PUBLIC) {

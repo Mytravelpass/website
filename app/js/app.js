@@ -139,7 +139,7 @@ function renderChrome() {
     cp.value = displayCurrency();
     if (!cp.dataset.wired) { cp.dataset.wired = '1'; cp.onchange = () => { try { localStorage.setItem('mtp.currency', cp.value); } catch { /* ignore */ } render(); }; }
   }
-  $('#demo-banner').hidden = !state.config?.demoMode;
+  if (state.config) $('#demo-banner').hidden = !state.config.demoMode; // only once the settings are known: hiding it first and showing it later pushed the whole page down
   const isStaff = ['staff', 'admin'].includes(state.user?.role);
   $$('[data-staff]').forEach((el) => { el.hidden = !isStaff; });
   alerts.sync(state.user);

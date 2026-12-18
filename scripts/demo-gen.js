@@ -27,6 +27,7 @@ function servicesSource() {
   out += plansSrc.replace('const SAMPLE_PLANS', 'export const SAMPLE_PLANS');
   out += `export const PK_RULES = ${JSON.stringify(core.PK_RULES)};\nexport const PK_LABEL = ${JSON.stringify(core.PK_LABEL)};\nexport const PK_SCOPES = ${JSON.stringify(core.PK_SCOPES)};\nconst PAY_WINDOW_MIN = ${core.PAY_WINDOW_MIN};\nconst PK_MAX_LAYOVER_MIN = ${core.PK_MAX_LAYOVER_MIN};\n`;
   ['pkVisaNeeded', 'pkInsuranceFits', 'pkVaccines', 'pkGuide', 'pkAddDays', 'pkSplitNights', 'pkRooms', 'pkStops', 'pkPickFlight', 'pkRateFor', 'pkPickHotel', 'pkTours', 'pkMoney', 'pkItinerary', 'pkBuild', 'pkSort', 'pkConveyance', 'pkCompose', 'pkLayoverOk', 'pkPayPlan', 'payByOf'].forEach((n) => { out += fn(n, core[n].toString()); });
+  out += `export const TOURS_VERSION = ${JSON.stringify(require('crypto').createHash('sha1').update(JSON.stringify(cat.TOUR_DESTINATIONS)).digest('hex').slice(0, 12))};\n`;
   out += `export const TOUR_TIERS = ${JSON.stringify(cat.TOUR_TIERS)};\nexport const TOUR_THEMES = ${JSON.stringify(cat.TOUR_THEMES)};\nexport const TOUR_DESTINATIONS = ${JSON.stringify(cat.TOUR_DESTINATIONS)};\n`;
   // Things to Do and Transport, Careers and Travel News (news is collected at publish time by scripts/fetch-news.js)
   const tc = require(path.join(SRV, 'lib/transport-catalogue'));
@@ -81,6 +82,7 @@ function refreshData(text) {
     if (c) COORDS[a.code] = c.map((n) => Math.round(n * 100) / 100);
   });
   set('COORDS', COORDS);
+  set('VISAS_VERSION', require('crypto').createHash('sha1').update(JSON.stringify(VISAS)).digest('hex').slice(0, 12)); // fingerprint, so the browser does not have to hash the whole catalogue
   set('AIRPORTS', AIRPORTS); set('VISAS', VISAS); set('INTEGRATIONS', merged); set('VISA_GENERAL_NOTES', GENERAL_NOTES);
   return lines.join('\n');
 }
