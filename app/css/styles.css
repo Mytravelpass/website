@@ -3791,3 +3791,18 @@ body .hero.hero-home.hero-photo .hero-inner { position: absolute !important; ins
 body .hero.hero-home.hero-photo { aspect-ratio: 1280 / 518.4 !important; }
 @media (max-width: 480px) { body .hero.hero-home.hero-photo { min-height: 288px !important; } }
 @media (min-width: 481px) and (max-width: 760px) { body .hero.hero-home.hero-photo { min-height: 252px !important; } }
+
+/* Home search bar, shorter (19 Dec 2026, owner's request): same width as before - only the height comes down. Less
+   padding around the card, a smaller gap under the trip-type tabs, and every field (From/To, dates, passengers,
+   the Search button) at one shorter row height instead of the taller sizing the general search-card uses elsewhere
+   on the site. To undo, revert the single commit titled "Home search bar: shorter". */
+.hero-home.hero-photo + .page.page-overlap .search-card { padding: 16px 32px !important; }
+.hero-home.hero-photo + .page.page-overlap .seg { margin-bottom: 2px !important; }
+.hero-home.hero-photo + .page.page-overlap .search-grid { margin-top: 6px !important; padding-top: 0 !important; border-top: 0 !important; }
+.hero-home.hero-photo + .page.page-overlap .search-card label.field { min-height: 56px !important; }
+.hero-home.hero-photo + .page.page-overlap .search-card label.field > input,
+.hero-home.hero-photo + .page.page-overlap .search-card label.field > select { height: 56px !important; padding: 22px 12px 6px 4px !important; }
+.hero-home.hero-photo + .page.page-overlap .search-card .search-grid:has(.od, .dest-btn) .dates label.field > input { height: 56px !important; padding-top: 22px !important; }
+@media (max-width: 640px) { .hero-home.hero-photo + .page.page-overlap .search-card .search-grid:has(.od, .dest-btn) .dates label.field > input { height: 52px !important; padding-top: 19px !important; } }
+.hero-home.hero-photo + .page.page-overlap .field-btn { min-height: 56px !important; padding: 6px 13px !important; }
+.hero-home.hero-photo + .page.page-overlap .search-go { min-height: 56px !important; }
