@@ -132,6 +132,9 @@ export async function api(path, { method = 'GET', body } = {}) {
     '.topbar .req-btn{margin-left:auto}';
   page = page.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="${csp}">\n  <meta name="referrer" content="strict-origin-when-cross-origin">`);
   page = page.replace('</head>', `  <style>${hide}</style>\n</head>`);
+  // Links to pages the public website does not have are taken out of the page itself, not only hidden: search engines and AI assistants read the HTML, not the styles.
+  page = page.replace(/\n[ \t]*<a href="#\/(?:trips|admin|visa\?tab=mine)"[^>]*>[\s\S]*?<\/a>/g, '');
+  if (/href="#\/(?:trips|admin)"/.test(page)) throw new Error('enquiry mode: a link to My Bookings or Admin is still in the public page');
   page = page.replace(/(<div id="demo-banner"[^>]*?) hidden>/, '$1>'); // shown from the first paint, so nothing moves when the app starts
   page = page.replace(/(<div id="demo-banner"[^>]*>)[\s\S]*?(<\/div>)/, '$1Preview: this website shows sample fares and rates. Online booking is opening soon; nothing is booked or charged yet.$2');
   page = page.replace(/All payments are processed through secure channels;[^<]*/, 'Card payments open with online booking. Card details are never stored on our systems.');
@@ -206,6 +209,7 @@ if (PUBLIC) {
     ['travel-insurance/', '/insurance', `Travel Insurance | ${NAME}`, 'Travel insurance plans with emergency medical cover, repatriation and travel disruption, including cover for Schengen visas.'],
     ['travel-requirements/', '/requirements', `Travel Requirements | ${NAME}`, 'Check passport, visa and health requirements for your journey with the official IATA Travel Centre.'],
     ...legalPages().map((p) => [`legal/${p.slug}/`, `/legal/${p.slug}`, `${p.title} | ${NAME}`, p.summary]),
+    ['legal/', '/legal', `Legal and Policies | ${NAME}`, 'Terms, privacy, refunds, cancellations and the other policies that apply to bookings, visas and payments.'],
     ['help/', '/help', `Help Centre | ${NAME}`, 'Answers about booking, payment, price holds, visas, tours, cancellations and safety.'],
     ['travel-news/', '/news', `Travel News and Safe Travel Guide | ${NAME}`, 'The latest travel advisories, airline and visa news, and a guide to travelling abroad safely and respectfully.'],
     ['careers/', '/careers', `Careers | ${NAME}`, 'Open roles at My Travel Pass in customer support, visa processing, reservations, marketing and engineering.'],
