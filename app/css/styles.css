@@ -3782,3 +3782,12 @@ body .hero.hero-home.hero-photo .hero-inner { position: absolute !important; ins
 .hero-home.hero-photo + .page.page-overlap .swap { background: none !important; border: 1px solid var(--sep); }
 .hero-home.hero-photo + .page.page-overlap .search-go { border-radius: 0 !important; }
 @media (max-width: 759px) { .hero-home.hero-photo + .page.page-overlap .od, .hero-home.hero-photo + .page.page-overlap .dates, .hero-home.hero-photo + .page.page-overlap .pax-btn { border-right: 0; } }
+
+/* Hero clip, a little taller (19 Dec 2026, owner's request): the hero box is 1.2x its previous height (1280/432 to
+   1280/518.4), showing more of the clip's own frame above the aurora/mountain band, same bottom-anchored crop
+   (object-position 50% 100% unchanged) and the search card still starts in its own normal spot after the hero ends,
+   not overlapping it. Phone min-heights scale by the same 1.2x. To undo, revert the single commit titled
+   "Hero clip: 1.2x taller". */
+body .hero.hero-home.hero-photo { aspect-ratio: 1280 / 518.4 !important; }
+@media (max-width: 480px) { body .hero.hero-home.hero-photo { min-height: 288px !important; } }
+@media (min-width: 481px) and (max-width: 760px) { body .hero.hero-home.hero-photo { min-height: 252px !important; } }
