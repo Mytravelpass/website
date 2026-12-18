@@ -92,6 +92,9 @@ export function countryPhotoUrl(code, width = 1280) {
 // Home-page panels: one photograph per service, chosen to match what the service actually is rather than a generic
 // city skyline (Unsplash License, free commercial use). `pos` is the crop focus (object-position) so the subject stays in frame.
 export const PANEL_PHOTO = {
+  // Home hero on trial (19 Dec 2026): North Cape, Norway, the cliff with the globe monument at the northern edge of Europe. `minH` keeps the picture large enough
+  // that the monument sits below the title at every width; `veil` is stronger than for the night sky because this sky is pale. Remove this entry to go back to the Swiss night sky.
+  hero:   { id: '1734536358089-4f0ca8fdc4c9', pos: '74% 0%', alt: '', minH: '1000px', minHPhone: '860px', veil: 'linear-gradient(180deg, rgba(6, 20, 40, .66) 0%, rgba(6, 20, 40, .5) 42%, rgba(6, 20, 40, .16) 72%, rgba(6, 20, 40, .3) 100%)' },
   hotels: { id: '1561501900-3701fa6a0864', pos: '50% 60%', alt: 'A resort hotel with an infinity pool and sun loungers at sunset' },
   imm:    { id: '1629671119816-f39d021f1037', pos: '50% 38%', alt: 'A domed government building at the end of a tree-lined avenue' },
   crz:    { id: '1554254648-2d58a1bc3fd5', pos: '50% 58%', alt: 'A cruise ship at sea under a golden sunset' },
@@ -104,6 +107,7 @@ export function panelPhotoUrl(id, width) { return `https://images.unsplash.com/p
 // The average colour of each photograph above (sampled in December 2026). A picture's box is filled with it while the photo loads,
 // so a slow or blocked photo shows as its own colour, never as an empty grey box. A new photo needs an entry here (a missing one falls back to grey).
 export const PHOTO_TINT = {
+  '1734536358089-4f0ca8fdc4c9':'8c9392',
   '1629671119816-f39d021f1037':'6e7473',
   '1655722724451-0df658a2ab23':'8b9da9',
   '1655722723123-c68bdb4f3ce0':'686a75',
