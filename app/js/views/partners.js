@@ -1,3 +1,4 @@
+import * as botcheck from '../botcheck.js';
 import { icon } from '../icons.js';
 import { api, state } from '../api.js';
 import { $, $$, esc, toast, busy, loading, empty, errorBox, prepareUpload, crumbs } from '../ui.js';
@@ -79,6 +80,7 @@ export async function detail(view, { id: slug }) {
   const form = $('#apply-form', view);
   const collect = () => ({ name: form.name.value.trim(), businessName: form.businessName.value.trim(), country: form.country.value.trim(), city: form.city.value.trim(), email: form.email.value.trim(), phone: form.phone.value.trim(), website: form.website.value.trim(), yearsExperience: form.yearsExperience.value.trim(), message: form.message.value.trim() });
   form.addEventListener('input', (e) => { if (e.target.name !== 'document') sessionStorage.setItem(draftKey, JSON.stringify(collect())); });
+  botcheck.mount(form);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const data = collect();
@@ -87,13 +89,13 @@ export async function detail(view, { id: slug }) {
     if (missing) { missing.focus(); return toast('Please complete all mandatory fields.', 'error'); }
     await busy(e.submitter, async () => {
       try {
-        const body = { categorySlug: c.slug, ...data };
+        const body = { categorySlug: c.slug, ...data, botToken: botcheck.token(form) };
         if (form.document.files[0]) body.document = await prepareUpload(form.document.files[0]);
         await api('/api/partners/applications', { method: 'POST', body });
         sessionStorage.removeItem(draftKey);
         toast('Application received. Thank you for your interest.', 'success');
         go('/partners');
-      } catch (err) { toast(err.message, 'error'); }
+      } catch (err) { botcheck.reset(form); toast(err.message, 'error'); }
     });
   });
 }

@@ -16,6 +16,9 @@ Last updated 17 December 2026.
 | Database backup system | Daily encrypted backup into `data/backups`, 14 daily and 8 weekly kept (`server/lib/maintenance.js`). **Copies must still be taken off the server** (see pending). |
 | Backup restoration testing | Weekly automatic restore test of the newest backup; result stored in settings (`backup.lastRestoreTest`). `scripts/restore-backup.js` restores. |
 | Data retention and deletion | Visa documents deleted 12 months after closure; booking and payment records kept 6 years and then personal details erased; audit log 2 years. Matches the Privacy Policy page (a test checks this). |
+| Bot protection | Cloudflare Turnstile check on sign-up, sign-in and the partner and job application forms (`server/lib/botcheck.js`, `app/js/botcheck.js`). Off until the site key and secret are entered in Admin › Integrations › Security. |
+| Off-server backup copies | Each daily encrypted backup is copied to S3-compatible storage (`server/lib/offsite.js`); the result is stored in settings (`backup.lastOffsite`). Off until storage keys are entered in Admin › Integrations › Security. |
+| Error reporting | Server errors, failed backups and failed off-server copies are sent to a Sentry-format service (`server/lib/monitor.js`): the error and route only, never customer details. Off until a DSN is entered. `/api/health` is there for an uptime monitor. |
 | 11 customer-facing legal pages | `app/js/views/legal.js`, footer links, one SEO page each. |
 
 ## Pending: needs a decision, a document or an outside party
@@ -23,7 +26,8 @@ Last updated 17 December 2026.
 - **Data breach response procedure**: a written procedure with named people and notification steps.
 - **Payment security compliance assessment**: PCI DSS self-assessment questionnaire with the payment provider; cards are entered on the bank's page, so it is the lightest type, but it still has to be completed and kept.
 - **Vulnerability and penetration testing**: needs an outside tester before launch.
-- **Off-server backup copies**: a second location (for example cloud storage) and the `ENCRYPTION_KEY` kept somewhere safe and separate. Without the key, backups and data cannot be read.
+- **Off-server backup copies**: the code is built; a storage bucket still has to be created and its keys entered in Admin › Integrations › Security. The `ENCRYPTION_KEY` must be kept somewhere safe and separate. Without the key, backups and data cannot be read.
+- **Bot protection and error reporting accounts**: a Cloudflare Turnstile site and an error-tracking project have to be created and their keys entered; an uptime monitor has to be pointed at `/api/health`.
 - **Admin screens** for the audit log, staff permissions, backup status and restore-test result.
 - **Complaints channel**: the Customer Complaints Policy describes handling by booking reference. A complaint form and status page inside the account are not built; the project rule forbids email, phone, WhatsApp and message threads.
 - **Supplier agreements, staff confidentiality agreements, IP ownership agreements**: contracts, not website pages.

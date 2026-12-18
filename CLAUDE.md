@@ -135,6 +135,9 @@
   `parse()` (both in `server/db.js`); never `json()` for passports, CNICs or contacts, and never search them with SQL `LIKE` (filter after `parse()`; `tests/security.test.js` checks the writes).
   Uploaded files go through `saveUpload`/`sendUpload` (encrypted). `ENCRYPTION_KEY` is required in production and must be backed up. Staff routes call `requireStaff`, which also writes the audit log.
   Staff and admin need two-step verification in production. Backups, retention and the weekly restore test run from `server/lib/maintenance.js`.
+- Protection behind the scenes (Dec 2026, Admin › Integrations › Security; all three are off until their keys are entered): bot protection (`server/lib/botcheck.js`; call `await botcheck.check(ctx)` first in any new public POST route,
+  and `botcheck.mount(form)` / `token(form)` / `reset(form)` from `app/js/botcheck.js` in its form; the server adds Cloudflare to the security policy only while it is on), off-server copies of the daily backup
+  (`server/lib/offsite.js`, S3-compatible), and error reporting (`server/lib/monitor.js`: error and route only, never request bodies or customer details). `tests/protection.test.js` covers all three.
 - Accounts (Admin › Accounts, `app/js/views/admin.js`, administrators and staff given the Accounts area): calculations for the owner, nothing is paid or filed from it. `GET /api/admin/accounts`
   returns sales rows (flights, hotels, tours), the hand-recorded payments (`account_payments` table) and the tax setting (`salesTax`: rate and whether it applies to the service charge
   or the whole price); all the arithmetic is in `app/js/accounts-calc.js` (tested in `tests/accounts.test.js`, tax is worked out from inside the price because the site shows one all-in price).

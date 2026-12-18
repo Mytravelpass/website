@@ -141,6 +141,36 @@ const SCHEMA = [
     ],
   },
   {
+    id: 'botcheck', group: 'Security', title: 'Bot protection', icon: 'lock',
+    description: 'Stops automated sign-ups, password guessing and junk partner or job applications. When on, sign-up, sign-in and the two application forms show a Cloudflare Turnstile check (free). Off by default.',
+    fields: [
+      F('provider', 'Status', { type: 'select', env: 'BOTCHECK_PROVIDER', def: 'none', options: [['none', 'Off'], ['turnstile', 'Cloudflare Turnstile']] }),
+      F('siteKey', 'Site key', { env: 'TURNSTILE_SITE_KEY', help: 'Cloudflare dashboard › Turnstile › your site. The site key is public.' }),
+      F('secretKey', 'Secret key', { type: 'secret', env: 'TURNSTILE_SECRET_KEY' }),
+    ],
+    testable: true,
+  },
+  {
+    id: 'backup_storage', group: 'Security', title: 'Off-server backups', icon: 'lock',
+    description: 'Copies each daily backup to storage outside this server, so the data survives if the server is lost. Backups are encrypted before they leave; keep ENCRYPTION_KEY somewhere safe and separate, because nothing can be read without it. Works with Amazon S3, Cloudflare R2, Backblaze B2 and Wasabi. Off by default.',
+    fields: [
+      F('provider', 'Status', { type: 'select', env: 'BACKUP_STORAGE', def: 'none', options: [['none', 'Off'], ['s3', 'S3-compatible storage']] }),
+      F('endpoint', 'Endpoint URL (optional for Amazon S3)', { env: 'BACKUP_S3_ENDPOINT', help: 'For example https://<account>.r2.cloudflarestorage.com. Leave empty for Amazon S3.' }),
+      F('region', 'Region', { env: 'BACKUP_S3_REGION', def: 'auto', help: 'For Amazon S3 use the bucket region, such as ap-south-1. For Cloudflare R2 leave as auto.' }),
+      F('bucket', 'Bucket', { env: 'BACKUP_S3_BUCKET' }),
+      F('prefix', 'Folder (optional)', { env: 'BACKUP_S3_PREFIX', def: 'backups' }),
+      F('accessKeyId', 'Access key ID', { env: 'BACKUP_S3_ACCESS_KEY_ID' }),
+      F('secretAccessKey', 'Secret access key', { type: 'secret', env: 'BACKUP_S3_SECRET_ACCESS_KEY' }),
+    ],
+    testable: true,
+  },
+  {
+    id: 'monitoring', group: 'Security', title: 'Error reporting', icon: 'sliders',
+    description: 'Tells you when the site breaks. Server errors are sent to an error-tracking service (Sentry, or any service that accepts its format). Only the error and the page address are sent, never customer details. For "is the site up" checks, point an uptime monitor at /api/health. Off by default.',
+    fields: [F('dsn', 'DSN', { type: 'secret', env: 'ERROR_REPORTING_DSN', help: 'From your error-tracking project settings, under Client Keys (DSN).' })],
+    testable: true,
+  },
+  {
     id: 'webhooks', group: 'Developers', title: 'Webhooks', icon: 'sliders',
     description: 'Send every booking, payment and visa event to another system (CRM, accounting, Zapier, your own software). Requests are signed with X-Signature (HMAC-SHA256).',
     fields: [F('url', 'Webhook URL', { env: 'WEBHOOK_URL' }), F('secret', 'Signing secret', { type: 'secret', env: 'WEBHOOK_SECRET' })],

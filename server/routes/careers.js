@@ -33,7 +33,8 @@ module.exports = (r) => {
   });
 
   // Public: no login required to apply for a job
-  r.post('/api/careers/applications', (ctx) => {
+  r.post('/api/careers/applications', async (ctx) => {
+    await require('../lib/botcheck').check(ctx);
     const b = ctx.body;
     const posting = one('SELECT * FROM job_postings WHERE id = ? AND active = 1', Number(b.postingId));
     if (!posting) fail(404, 'This role is no longer open.');
