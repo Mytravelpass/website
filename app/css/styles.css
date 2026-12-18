@@ -3677,3 +3677,8 @@ body .ap-copy h2:not(#_), body .svc h2:not(#_), body .ap-why h2:not(#_), body .h
 main .section-head h2:not(#_), body .section-head h2:not(#_), body .results-head h1:not(#_), body .results-head h2:not(#_), main .page > h2:not(#_) { letter-spacing: 0 !important; }
 body .svc-cap strong:not(#_), body .why-grid h4:not(#_), body .how-three h3:not(#_), body .trust strong:not(#_) { letter-spacing: 0 !important; }
 @media (min-width: 1101px) { body .subnav a:not(#_), body .nav-more-btn:not(#_) { font-weight: 500; } body .subnav a.active:not(#_), body .nav-more-btn.active:not(#_) { font-weight: 600; } }
+/* Inter Tight only where type is large (32px and up). Smaller headings and names are Inter 600: at these sizes the tight face crowds its letters. */
+body .trust strong:not(#_), body .how-three h3:not(#_), body .why-grid h4:not(#_), body .ap-why .why-grid h4:not(#_), body .footer-col h5:not(#_), body .footer-reg strong:not(#_),
+main .section-head h2:not(#_), body .section-head h2:not(#_), body .results-head h1:not(#_), body .results-head h2:not(#_), body .svc-card:not(.svc-lg) .svc-cap strong:not(#_), body .how-three li:not(#_)::before { font-family: var(--font-body) !important; letter-spacing: -.01em !important; }
+@media (max-width: 1100px) { body .svc-lg .svc-cap strong:not(#_) { font-family: var(--font-body) !important; letter-spacing: -.01em !important; } }
+h3, h4, h5, legend { font-family: var(--font-body); }
