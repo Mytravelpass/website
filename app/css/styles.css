@@ -3690,3 +3690,10 @@ h3, h4, h5, legend { font-family: var(--font-body); }
 body .svc-card figure.svc-img.is-photo > img:not(#_) { object-position: var(--pos, 50% 50%) !important; }
 body .hero-photo figure.hero-bg.is-photo > img:not(#_) { object-position: var(--pos, 50% 60%) !important; }
 body .svc-card:not(.svc-lg) .svc-cap { left: 20px; right: 20px; bottom: 18px; }
+/* ============ HERO PHOTOGRAPH NOT CUT (19 Dec 2026): the search box used to sit on top of the mountains, so only the tip of the peak showed above it.
+   The hero is taller, the title sits in the sky, the whole range shows below it, and the search box only touches the snow at the foot of the picture. ============ */
+body .hero.hero-home.hero-photo .hero-inner { padding-top: 64px !important; padding-bottom: 320px !important; }
+body .hero-photo figure.hero-bg.is-photo > img:not(#_) { object-position: 50% 74% !important; }
+.hero-photo + .page.page-overlap { margin-top: -72px !important; }
+@media (max-width: 1100px) { body .hero.hero-home.hero-photo .hero-inner { padding-top: 64px !important; padding-bottom: 260px !important; } }
+@media (max-width: 640px) { body .hero.hero-home.hero-photo .hero-inner { padding-top: 40px !important; padding-bottom: 190px !important; } .hero-photo + .page.page-overlap { margin-top: -40px !important; } }
