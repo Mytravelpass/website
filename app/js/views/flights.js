@@ -32,7 +32,7 @@ const SERVICE_CARDS = [
   ['Visa', 'A checklist for every country.', '#/visa', 'imm', 'GB', false],
   ['Travel Insurance', 'Cover the embassy accepts.', '#/insurance', 'ins', 'CH', false],
   ['Transfers', 'A car waiting at arrivals.', '#/airport-transfers', 'trf', 'AE', false],
-  ['Cruises', 'Full board, cabin to shore.', '#/cruises', '', 'NO', false],
+  ['Cruises', 'Full board, cabin to shore.', '#/cruises', 'crz', 'NO', false],
 ];
 const serviceCard = ([name, line, href, key, code, large]) => `<a class="svc-card${large ? ' svc-lg' : ''}" href="${href}">${cardPicture(key, code, '', { sizes: large ? '(max-width: 640px) 100vw, 50vw' : '(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 25vw' })}<span class="svc-cap"><strong>${name}</strong><small>${line}</small></span></a>`;
 // Facts that are true today and need no live supplier: who the company is, how prices work, how much the visa section covers.
