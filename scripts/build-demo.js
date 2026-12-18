@@ -161,7 +161,8 @@ export async function api(path, { method = 'GET', body } = {}) {
   const data = ['js/demo-server.js', 'js/demo-data.js', 'js/demo-services.js'].filter((f) => fs.existsSync(path.join(OUT, f)) && !page.includes(`href="${f}"`));
   page = page.replace(/(\n[ \t]*<link rel="modulepreload" href="js\/app\.js">)/, (m) => m + data.map((f) => `\n  <link rel="modulepreload" href="${f}" fetchpriority="low">`).join(''));
   // Preloads must carry the same version as the imports, otherwise the browser downloads every module twice.
-  page = page.replace(/(href="css\/styles\.css|src="js\/app\.js|href="img\/[^"?]+|<link rel="modulepreload" href="js\/[^"?]+\.js)"/g, `$1?v=${v}"`);
+  page = page.replace(/(href="css\/styles\.css|src="js\/app\.js|src="js\/boot\.js|href="img\/[^"?]+|<link rel="modulepreload" href="js\/[^"?]+\.js)"/g, `$1?v=${v}"`);
+  if (!/src="js\/boot\.js\?v=/.test(page)) throw new Error('build: js/boot.js has no version; a returning visitor would run the old copy against the new page');
   if (/rel="modulepreload" href="[^"?]+"/.test(page)) throw new Error('build: a modulepreload link has no version and would be downloaded twice');
   fs.writeFileSync(index, page);
 }
