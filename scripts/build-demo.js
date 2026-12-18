@@ -136,6 +136,9 @@ export async function api(path, { method = 'GET', body } = {}) {
   page = page.replace(/\n[ \t]*<a href="#\/(?:trips|admin|visa\?tab=mine)"[^>]*>[\s\S]*?<\/a>/g, '');
   if (/href="#\/(?:trips|admin)"/.test(page)) throw new Error('enquiry mode: a link to My Bookings or Admin is still in the public page');
   page = page.replace(/(<div id="demo-banner"[^>]*?) hidden>/, '$1>'); // shown from the first paint, so nothing moves when the app starts
+  // The preview notice sits above the footer on every page, not across the top: it is always there, but it is not the first line a visitor reads.
+  { const m = page.match(/\n[ \t]*<div id="demo-banner"[\s\S]*?<\/div>/); if (!m || !page.includes('<footer class="site-footer">')) throw new Error('enquiry mode: preview notice or footer not found');
+    page = page.replace(m[0], '').replace('<footer class="site-footer">', `${m[0].trim().replace('class="demo-banner"', 'class="demo-banner demo-banner-foot"')}\n  <footer class="site-footer">`); }
   page = page.replace(/(<div id="demo-banner"[^>]*>)[\s\S]*?(<\/div>)/, '$1Preview: this website shows sample fares and rates. Online booking is opening soon; nothing is booked or charged yet.$2');
   page = page.replace(/All payments are processed through secure channels;[^<]*/, 'Card payments open with online booking. Card details are never stored on our systems.');
   page = page.replace(/<title>[^<]*<\/title>/, '<title>My Travel Pass | Flights, Hotels, Make Your Tour, Visa &amp; Insurance</title>');

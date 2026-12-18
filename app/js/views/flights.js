@@ -1,6 +1,6 @@
 import { icon } from '../icons.js';
-import { airlineMark, countryPicture, panelPicture } from '../art.js';
-import { videoTag, armVideos } from '../videos.js';
+import { airlineMark, countryPicture, cardPicture } from '../art.js';
+import { armVideos } from '../videos.js';
 import { api, state } from '../api.js';
 import { routeText, $, $$, esc, money, time, date, duration, dayDiff, todayISO, toast, sheet, busy, loading, empty, errorBox, formData, countryOptions, crumbs, progress, countdown, enhanceDateFields } from '../ui.js';
 import { go, needLogin } from '../nav.js';
@@ -23,8 +23,28 @@ function defaultSearch() {
 }
 
 // ---------------- Home / search ----------------
-// Full-width home panel: one headline, one line, buttons, one picture
-const band = (cls, key, h, sub, href, cta, alt, code, name, cap, priority = false) => `<section class="ap-band ${cls}" aria-labelledby="ap-${key}"><div class="ap-in"><div class="ap-copy"><h2 id="ap-${key}">${h.replace(". ", ".<br>")}</h2><p>${sub}</p><div class="ap-cta"><a class="pill pill-main" href="${href}">${cta}</a>${alt ? `<a class="pill pill-alt" href="${alt[1]}">${alt[0]}</a>` : ''}</div></div><a class="ap-pic" href="${href}" aria-label="${esc(cap[0])}: ${esc(cap[1])}">${panelPicture(key, code, name, priority)}${videoTag(key)}<span class="ap-cap"><strong>${esc(cap[0])}</strong><small>${esc(cap[1])}</small></span></a></div></section>`;
+
+// Home page (18 Dec 2026 redesign): photo hero and search box, a strip of facts about the company, one grid of service cards, popular visas, three promises.
+// [name, benefit line, link, PANEL_PHOTO key, country code for the fallback picture, large?]
+const SERVICE_CARDS = [
+  ['Hotels', 'Every room with its cancellation terms and the full price, up front.', '#/hotels', 'hotels', 'US', true],
+  ['Make Your Tour', 'Pick each flight, hotel and excursion. One plan, one price.', '#/packages', 'tour', 'FR', true],
+  ['Visa', 'A checklist for every country.', '#/visa', 'imm', 'GB', false],
+  ['Travel Insurance', 'Cover the embassy accepts.', '#/insurance', 'ins', 'CH', false],
+  ['Transfers', 'A car waiting at arrivals.', '#/airport-transfers', 'trf', 'AE', false],
+  ['Cruises', 'Full board, cabin to shore.', '#/cruises', '', 'NO', false],
+];
+const serviceCard = ([name, line, href, key, code, large]) => `<a class="svc-card${large ? ' svc-lg' : ''}" href="${href}">${cardPicture(key, code, '', { sizes: large ? '(max-width: 640px) 100vw, 50vw' : '(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 25vw' })}<span class="svc-cap"><strong>${name}</strong><small>${line}</small></span></a>`;
+// Facts that are true today and need no live supplier: who the company is, how prices work, how much the visa section covers.
+const trustStrip = () => {
+  const ag = state.config?.agency || {};
+  const items = [
+    ag.name && ['Registered company', [ag.name, ag.licence].filter(Boolean).join(' · ')],
+    ['Full price before you book', 'Taxes and charges included. Nothing is added at payment.'],
+    ['Visa checklists by country', '<span id="trust-visas">Documents, fees and processing times.</span>'],
+  ].filter(Boolean);
+  return `<section class="trust" aria-label="About My Travel Pass"><ul class="ap-in">${items.map(([h, t], n) => `<li><strong>${esc(h)}</strong><span>${n === 2 ? t : esc(t)}</span></li>`).join('')}</ul></section>`;
+};
 
 // The home page (`/`): the search box with the panels for every section below it.
 export const home = (view, _p, q) => searchPage(view, q, false);
@@ -58,11 +78,11 @@ async function searchPage(view, q, landing) {
       <h1>Flights</h1>
       <p>Every fare with its timings, stops, baggage and rules, and the full price shown before you book.</p>
     </div>
-  </section>` : `<section class="hero hero-travel hero-home">
+  </section>` : `<section class="hero hero-travel hero-home hero-photo">
+    ${cardPicture('', 'MV', '', { cls: 'hero-bg', sizes: '100vw', priority: true, pos: '50% 62%' })}
     <div class="hero-inner">
-      <span class="overline">Flight Reservation Service</span>
       <h1>Your whole trip, in one place</h1>
-      <p>Flights, hotels, tours, visas and more, with the full price shown before you book.</p>
+      <p>Flights, hotels, tours and visas, with the full price before you book.</p>
     </div>
   </section>`}
   <div class="page page-overlap">
@@ -104,28 +124,23 @@ async function searchPage(view, q, landing) {
     </section>` : ''}
 
   </div>
-  ${landing ? '' : `${band('ap-hotel', 'hotels', 'Hotels. Every room, every rule.', 'See each room with its cancellation terms and the full price for your stay.', '#/hotels', 'Search Hotels', null, 'US', 'United States', ['Hotels', 'Browse hotels and rooms'], true)}
-  ${band('ap-tour', 'tour', 'Make Your Tour. Your plan, one price.', 'Choose every flight, hotel and excursion. Get a day-by-day itinerary.', '#/packages', 'Start a Tour', null, 'FR', 'France', ['Make Your Tour', 'Plan your own tour'])}
-  ${agentBand()}
+  ${landing ? '' : `${trustStrip()}
+  <section class="svc" aria-labelledby="svc-head"><div class="ap-in">
+    <h2 id="svc-head">Everything for the trip.</h2>
+    <div class="svc-grid">${SERVICE_CARDS.map(serviceCard).join('')}</div></div></section>
   <section class="ap-band ap-visa" id="home-dest" aria-labelledby="dest-head" hidden>
-    <div class="ap-in"><div class="ap-copy"><h2 id="dest-head">Going somewhere?<br>Start with the visa.</h2><p>Documents, fees and timings for the countries people ask about most.</p>
+    <div class="ap-in"><div class="ap-copy"><h2 id="dest-head">Know exactly what to submit.</h2><p>A document checklist, fee and processing time for every country.</p>
       <div class="ap-cta"><a class="pill pill-main" href="#/visa">See All Visas</a><a class="pill pill-alt" href="#/visa?tab=student">Student Visas</a></div></div>
       <div class="pv-grid" id="pv-grid"></div></div>
   </section>
-  ${band('ap-imm', 'imm', 'Immigration. Live, work or settle abroad.', 'Routes set out country by country, with investment levels and timelines.', '#/visa?tab=immigration', 'See Programmes', null, 'GB', 'United Kingdom', ['Immigration', 'See immigration programmes'])}
-  ${band('ap-ins', 'ins', 'Travel Insurance. Cover that meets the rules.', 'Medical, repatriation and disruption cover, with a certificate for the embassy.', '#/insurance', 'View Plans', null, 'CH', 'Switzerland', ['Travel Insurance', 'Compare insurance plans'])}
-  ${band('ap-trf', 'trf', 'Transfers. A car waiting at arrivals.', 'Private airport transfers and car rental, priced per vehicle.', '#/airport-transfers', 'Find a Transfer', ['Car Rental', '#/car-rental'], 'AE', 'United Arab Emirates', ['Transfers', 'Book an airport transfer'])}
-  ${band('ap-crz', 'crz', 'Cruises. To the edge of the world.', 'Full-board cabins and shore excursions, from the fjords to the North Cape.', '#/cruises', 'See Cruises', null, 'NO', 'Norway', ['Cruises', 'See cruise itineraries'])}
+  ${agentBand()}
   <nav class="ap-more" aria-label="More to book"><div class="ap-in"><h2>More to book.</h2>
-    <p><a href="#/excursions">Excursions</a><a href="#/attractions">Attractions</a><a href="#/events">Events</a><a href="#/esim">eSIM</a><a href="#/cruises">Cruises</a><a href="#/ferry">Ferry</a><a href="#/rail">Rail</a><a href="#/bus">Buses</a><a href="#/news">Travel News</a></p></div></nav>
+    <p><a href="#/visa?tab=immigration">Immigration</a><a href="#/excursions">Excursions</a><a href="#/attractions">Attractions</a><a href="#/events">Events</a><a href="#/esim">eSIM</a><a href="#/ferry">Ferry</a><a href="#/rail">Rail</a><a href="#/bus">Buses</a><a href="#/car-rental">Car Rental</a><a href="#/news">Travel News</a></p></div></nav>
   <section class="ap-why" aria-labelledby="why-head"><div class="ap-in"><h2 id="why-head">Why My Travel Pass.</h2>
-    <div class="why-grid">
-      <div><h4>Prices Locked In</h4><p>Once paid, everything is booked at the prices shown straight away, so they cannot rise afterwards.</p></div>
-      <div><h4>Full Price Up Front</h4><p>Every total includes taxes and charges and is shown before you book. Nothing is added at payment.</p></div>
-      <div><h4>One Place for the Whole Trip</h4><p>Flights, hotels, tours, visas, insurance, transfers and more, all arranged here.</p></div>
-      <div><h4>Visas Prepared Properly</h4><p>A checklist for each country says exactly what every document must show.</p></div>
-      <div><h4>Tours Made Your Way</h4><p>No fixed packages. You choose every flight, hotel and excursion.</p></div>
-      <div><h4>Every Rule Shown First</h4><p>Baggage, change, refund and cancellation terms appear before you choose.</p></div>
+    <div class="why-grid why-three">
+      <div><span class="why-ic">${icon('lock')}</span><h4>Prices locked once paid</h4><p>Everything is booked at the price shown as soon as you pay, so it cannot rise afterwards.</p></div>
+      <div><span class="why-ic">${icon('check')}</span><h4>Nothing added at payment</h4><p>Every total includes taxes and charges and is shown before you book.</p></div>
+      <div><span class="why-ic">${icon('doc')}</span><h4>Every rule shown first</h4><p>Baggage, change, refund and cancellation terms appear before you choose.</p></div>
     </div></div></section>
     <section class="ap-more ap-pay" aria-labelledby="pay-mc-title"><div class="ap-in"><h2 id="pay-mc-title">Ways to pay.</h2>
       <div class="pay-ways">${[ 'Visa', 'Mastercard', 'Debit cards', 'Credit cards', 'Bank transfer' ].map((m) => `<span>${m}</span>`).join('')}</div>
@@ -138,6 +153,7 @@ async function searchPage(view, q, landing) {
     const by = new Map();
     for (const p of products || []) { const c = by.get(p.country); if (!c) by.set(p.country, { ...p }); else if (p.fee < c.fee) c.fee = p.fee; }
     const picks = [...by.values()].slice(0, 8); const grid = $('#pv-grid', view);
+    const tv = $('#trust-visas', view); if (tv && by.size > 20) tv.textContent = `Documents, fees and processing times for ${by.size} countries and territories.`;
     if (!grid || !picks.length) return;
     grid.innerHTML = picks.map((p) => `<a class="pv-card" href="#/visa?country=${encodeURIComponent(p.country)}">${countryPicture(p.countryCode, p.country, { cls: 'pv-img', eager: true })}<span class="pv-body"><strong>${esc(p.country)}</strong><small>Visa from ${money(p.fee, p.currency)}</small></span></a>`).join('');
     $('#home-dest', view).hidden = false;
@@ -357,7 +373,7 @@ export async function results(view, _p, params, alive) {
     const total = (o) => o.slices.reduce((s, x) => s + x.durationMin, 0);
     list = [...list].sort(sort === 'price' ? (a, b) => a.price.total - b.price.total : sort === 'time' ? (a, b) => total(a) - total(b) : (a, b) => a.slices[0].departAt.localeCompare(b.slices[0].departAt));
     $('#list', view).innerHTML = list.length
-      ? `<p class="muted small">${list.length} result${list.length > 1 ? 's' : ''} found. All fares are inclusive of applicable taxes and charges.</p>${list.map((o) => offerCard(o)).join('')}`
+      ? `<p class="muted small">${list.length} result${list.length > 1 ? 's' : ''} found. All fares are inclusive of applicable taxes and charges.${state.config?.enquiryMode ? ' These are sample fares while online booking is being set up.' : ''}</p>${list.map((o) => offerCard(o)).join('')}`
       : empty('No Flights Available', direct ? 'No non-stop flights are available. Please include connecting flights.' : 'No flights are available for the selected criteria. Please revise the dates or select an alternative airport.', '<a class="btn btn-primary" href="#/">Modify Search</a>');
   };
   draw();

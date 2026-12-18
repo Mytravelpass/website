@@ -225,7 +225,7 @@ export async function results(view, _p, params, alive) {
     let list = hotels.filter((h) => (!free || h.freeCancellation) && (!starSet.size || starSet.has(h.stars >= 5 ? '5' : h.stars === 4 ? '4' : '3')));
     list = [...list].sort(sort === 'stars' ? (a, b) => b.stars - a.stars || a.minPrice - b.minPrice : sort === 'dist' ? (a, b) => (a.distanceMeters ?? 1e9) - (b.distanceMeters ?? 1e9) : (a, b) => a.minPrice - b.minPrice);
     $('#hlist', view).innerHTML = list.length
-      ? `<p class="muted small">${list.length} propert${list.length > 1 ? 'ies' : 'y'} found. All rates are inclusive of applicable taxes and charges.</p>${list.map((h) => hotelCard(h, nights)).join('')}`
+      ? `<p class="muted small">${list.length} propert${list.length > 1 ? 'ies' : 'y'} found. All rates are inclusive of applicable taxes and charges.${state.config?.enquiryMode ? ' These are sample rates while online booking is being set up.' : ''}</p>${list.map((h) => hotelCard(h, nights)).join('')}`
       : empty('No Hotels Available', hotels.length ? 'No hotels match the selected filters. Please revise the filters.' : 'No availability was found for the selected dates. Please revise the dates or submit a Hotel Reservation Request.', 'hotel');
   };
   draw();
