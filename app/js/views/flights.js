@@ -27,16 +27,6 @@ function defaultSearch() {
 const band = (cls, key, h, sub, href, cta, alt, code, name, cap, priority = false) => `<section class="ap-band ${cls}" aria-labelledby="ap-${key}"><div class="ap-in"><div class="ap-copy"><h2 id="ap-${key}">${h.replace(". ", ".<br>")}</h2><p>${sub}</p><div class="ap-cta"><a class="pill pill-main" href="${href}">${cta}</a>${alt ? `<a class="pill pill-alt" href="${alt[1]}">${alt[0]}</a>` : ''}</div></div><a class="ap-pic" href="${href}" aria-label="${esc(cap[0])}: ${esc(cap[1])}">${panelPicture(key, code, name, priority)}${videoTag(key)}<span class="ap-cap"><strong>${esc(cap[0])}</strong><small>${esc(cap[1])}</small></span></a></div></section>`;
 
 // The home page (`/`): the search box with the panels for every section below it.
-// Every service on the first screen of the home page: one round icon and a name each, in the section's own colour (no boxes of small text).
-const SERVICES = [
-  ['Flights', '#/flights', 'plane', '#DCEBFB', '#1D5FA8'], ['Visa', '#/visa', 'passport', '#D9F2E9', '#12775B'], ['Hotels', '#/hotels', 'hotel', '#FBEFC9', '#8A6100'],
-  ['Tours', '#/packages', 'suitcase', '#D3F3EE', '#0F7A6E'], ['Immigration', '#/visa?tab=immigration', 'globe', '#E7E2FA', '#5B45B5'], ['Insurance', '#/insurance', 'shield', '#D8EEF6', '#0E6C8C'],
-  ['Transfers', '#/getting-around', 'car', '#FCF1B8', '#7A6400'], ['Excursions', '#/things-to-do', 'compass', '#E2F3D3', '#3F7A1A'], ['eSIM', '#/esim', 'sim', '#E0E7FC', '#3552B8'],
-  ['Cruises', '#/cruises', 'cruise', '#DDE6F5', '#24468C'], ['Rail', '#/rail', 'train', '#E3E8EE', '#46576B'], ['Buses', '#/bus', 'bus', '#DFF2E1', '#2B7A3A'],
-];
-const servicesRail = () => `<nav class="svc-rail" aria-label="All services">${SERVICES.map(([name, href, ic, t, ti]) =>
-  `<a href="${href}" style="--t:${t};--ti:${ti}"><span class="svc-ic">${icon(ic)}</span><span class="svc-name">${name}</span></a>`).join('')}</nav>`;
-
 export const home = (view, _p, q) => searchPage(view, q, false);
 // The Flights section (`/flights` without a search): the same search box on its own, with a section title.
 export const landing = (view, _p, q) => searchPage(view, q, true);
@@ -76,7 +66,6 @@ async function searchPage(view, q, landing) {
     </div>
   </section>`}
   <div class="page page-overlap">
-    ${landing ? '' : servicesRail()}
     <form class="card search-card" id="search" novalidate>
       <div class="seg" role="radiogroup" aria-label="Trip type">
         <label><input type="radio" name="trip" value="return" ${s.trip === 'return' ? 'checked' : ''}><span>Return</span></label>
