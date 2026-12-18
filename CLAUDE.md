@@ -157,4 +157,7 @@
 - Home and Flights are two pages (18 Dec 2026, owner's decision): `/` is the home page (`flights.home`: search box plus the panels, tab `home`, no menu item lit) and `#/flights` without a search is the
   Flights section (`flights.landing`: the same search box under a left-aligned "Flights" title, no panels; the public build writes it as `/flights/`). Both come from `searchPage()` in `app/js/views/flights.js`.
   The Flights menu links, "Modify Search" and the flight breadcrumbs go to `#/flights`; the logo goes home. To undo, revert the single commit titled "Home and Flights as two pages".
+- All services on the home page (18 Dec 2026, owner's request): `servicesRail()` in `app/js/views/flights.js` puts a row of twelve round icons with names (`.svc-rail`, list `SERVICES`) between the home title
+  and the search box: 12 across on desktop, 6 on tablets, 4 on phones. Each takes its section colour (icon and hairline; the circle is the tint at 22%). It is not on the Flights page. A new section
+  needs an entry there. To undo, revert the single commit titled "All services on the home page".
 
