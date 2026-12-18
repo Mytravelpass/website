@@ -197,7 +197,7 @@ if (PUBLIC) {
   const NAME = 'My Travel Pass';
   const pages = [
     ['', '/', `${NAME} | Flights, Hotels, Make Your Tour, Visa and Insurance`, 'Book flights and hotels, make your own tour step by step, apply for visas and buy travel insurance, with the full price shown before you book.'],
-    ['flights/', '/', `Flights | ${NAME}`, 'Compare fares on all major airlines, with timings, stops, baggage and fare rules shown before you book.'],
+    ['flights/', '/flights', `Flights | ${NAME}`, 'Compare fares on all major airlines, with timings, stops, baggage and fare rules shown before you book.'],
     ['hotels/', '/hotels', `Hotels | ${NAME}`, 'Hotels worldwide with room types, cancellation terms and the full price for your stay shown up front.'],
     ['make-your-tour/', '/packages', `Make Your Tour | ${NAME}`, 'Build your own tour step by step: flights, hotels, excursions, a private guide and transport, with a day-by-day itinerary and one full price.'],
     ['visa/', '/visa', `Visa Applications | ${NAME}`, 'Visa applications with a clear document checklist, processing times and fees for each country.'],

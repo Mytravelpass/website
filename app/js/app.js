@@ -26,7 +26,7 @@ import * as alerts from './views/alerts.js';
 
 // Hash routes: #/path/:param?query
 const routes = [
-  ['/', flights.home, 'flights'],
+  ['/', flights.home, 'home'], // the home page belongs to no section: nothing is lit in the menu
   ['/flights', flights.results, 'flights'],
   ['/flight/:id', flights.review, 'flights'],
   ['/booking/:ref', trips.booking, 'trips'],
@@ -97,7 +97,7 @@ async function render() {
   if (path.startsWith('/pay/visa/')) m.tab = 'visa';
   $$('.tabbar a, .topnav a').forEach((a) => a.classList.toggle('active', a.dataset.tab === m.tab));
   const here = raw === '/' || raw.startsWith('/?') ? '/' : raw;
-  const section = { flights: '/', hotels: '/hotels', packages: '/packages', insurance: '/insurance', activities: '/things-to-do', transport: '/getting-around', esim: '/esim', cruises: '/cruises', rail: '/rail', buses: '/bus', requirements: '/requirements', news: '/news', careers: '/careers', partners: '/partners', trips: '/trips' }[m.tab];
+  const section = { flights: '/flights', hotels: '/hotels', packages: '/packages', insurance: '/insurance', activities: '/things-to-do', transport: '/getting-around', esim: '/esim', cruises: '/cruises', rail: '/rail', buses: '/bus', requirements: '/requirements', news: '/news', careers: '/careers', partners: '/partners', trips: '/trips' }[m.tab];
   $$('.subnav a').forEach((a) => a.classList.toggle('active', !!a.dataset.sub && (a.dataset.sub === here || a.dataset.sub === section || (a.dataset.sub === '/visa' && /^\/visa(\/|$)/.test(path) && !raw.includes('tab=mine')))));
   // a title for each screen, for the browser tab, bookmarks and history
   {

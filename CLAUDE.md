@@ -154,3 +154,7 @@
   The catalogue fingerprints (`VISAS_VERSION`, `TOURS_VERSION`) are written by `scripts/demo-gen.js`, not hashed in the browser. Nothing may move after the first paint: the preview banner is in the
   page from the start, `main#view` is at least one screen tall, and `renderChrome` leaves the banner alone until the settings have arrived. The Inter stylesheet is only preloaded in `index.html`
   and applied by `js/boot.js`, so the font host cannot hold back the first paint. Measure with a gzip server and "Slow 4G" throttling before and after any change to loading.
+- Home and Flights are two pages (18 Dec 2026, owner's decision): `/` is the home page (`flights.home`: search box plus the panels, tab `home`, no menu item lit) and `#/flights` without a search is the
+  Flights section (`flights.landing`: the same search box under a left-aligned "Flights" title, no panels; the public build writes it as `/flights/`). Both come from `searchPage()` in `app/js/views/flights.js`.
+  The Flights menu links, "Modify Search" and the flight breadcrumbs go to `#/flights`; the logo goes home. To undo, revert the single commit titled "Home and Flights as two pages".
+
