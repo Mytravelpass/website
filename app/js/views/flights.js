@@ -29,10 +29,10 @@ function defaultSearch() {
 // [name, benefit line, link, PANEL_PHOTO key, country code for the fallback picture, large?]
 const SERVICE_CARDS = [
   ['Hotels', 'Every room with its cancellation terms and the full price, up front.', '#/hotels', 'hotels', 'US', true],
-  ['Make Your Tour', 'Pick each flight, hotel and excursion. One plan, one price.', '#/packages', 'tour', 'FR', true],
-  ['Visa', 'A checklist for every country.', '#/visa', 'imm', 'GB', false],
+  ['Make Your Tour', 'Pick each flight, hotel, excursion and transfer. One plan, one price.', '#/packages', 'tour', 'FR', true],
+  ['Visa', 'Visit visas, student visas and immigration — a checklist for every country.', '#/visa', 'imm', 'GB', false],
   ['Travel Insurance', 'Cover the embassy accepts.', '#/insurance', 'ins', 'CH', false],
-  ['Transfers', 'A car waiting at arrivals.', '#/airport-transfers', 'trf', 'AE', false],
+  ['Transfers', 'Airport pickup and drop-off, or a car of your own to rent.', '#/airport-transfers', 'trf', 'AE', false],
   ['Cruises', 'Full board, cabin to shore.', '#/cruises', 'crz', 'NO', false],
 ];
 const serviceCard = ([name, line, href, key, code, large]) => `<a class="svc-card${large ? ' svc-lg' : ''}" href="${href}">${cardPicture(key, code, '', { sizes: large ? '(max-width: 640px) 100vw, 50vw' : '(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 25vw' })}<span class="svc-cap"><strong>${name}</strong><small>${line}</small></span></a>`;
