@@ -6,7 +6,6 @@ import { api, state } from '../api.js';
 import { routeText, $, $$, esc, money, time, date, duration, dayDiff, todayISO, toast, sheet, busy, loading, empty, errorBox, formData, countryOptions, crumbs, progress, countdown, enhanceDateFields } from '../ui.js';
 import { go, needLogin } from '../nav.js';
 import { agentBand } from './partners.js';
-import { addRecent, getRecents, clearRecents } from '../recents.js';
 import { region, abroad } from '../region.js';
 
 const SEARCH_KEY = 'tp_search';
@@ -36,16 +35,6 @@ const SERVICE_CARDS = [
   ['Cruises', 'Full board, cabin to shore.', '#/cruises', 'crz', 'NO', false],
 ];
 const serviceCard = ([name, line, href, key, code, large]) => `<a class="svc-card${large ? ' svc-lg' : ''}" href="${href}">${cardPicture(key, code, '', { sizes: large ? '(max-width: 640px) 100vw, 50vw' : '(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 25vw' })}<span class="svc-cap"><strong>${name}</strong><small>${line}</small></span></a>`;
-// Facts that are true today and need no live supplier: who the company is, how prices work, how much the visa section covers.
-const trustStrip = () => {
-  const ag = state.config?.agency || {};
-  const items = [
-    ag.name && ['Registered company', [ag.name, ag.licence].filter(Boolean).join(' · ')],
-    ['Full price before you book', 'Taxes and charges included. Nothing is added at payment.'],
-    ['Visa checklists by country', '<span id="trust-visas">Documents, fees and processing times.</span>'],
-  ].filter(Boolean);
-  return `<section class="trust" aria-label="About My Travel Pass"><ul class="ap-in">${items.map(([h, t], n) => `<li><strong>${esc(h)}</strong><span>${n === 2 ? t : esc(t)}</span></li>`).join('')}</ul></section>`;
-};
 
 // The home page (`/`): the search box with the panels for every section below it.
 export const home = (view, _p, q) => searchPage(view, q, false);
@@ -116,16 +105,8 @@ async function searchPage(view, q, landing) {
       </div>`}
     </form>
 
-    ${getRecents('flights').length ? `<section class="section">
-      <div class="section-head"><h2>Recently Searched.</h2><button type="button" class="link small" id="clear-recent">Clear</button></div>
-      <div class="routes">${getRecents('flights').map((r, i) => `<button type="button" class="route" data-recent="${i}" aria-label="Search ${esc(r.label)}">
-        <span class="r-main"><span class="r-cities">${esc(r.label)}</span><span class="r-codes">${esc(r.sub)}</span></span>
-        <span class="r-go">${icon('clock', 'sm')}<span aria-hidden="true">→</span></span>
-      </button>`).join('')}</div>
-    </section>` : ''}
-
   </div>
-  ${landing ? '' : `${trustStrip()}
+  ${landing ? '' : `
   <section class="svc" aria-labelledby="svc-head"><div class="ap-in">
     <h2 id="svc-head">Everything for the trip.</h2>
     <div class="svc-grid">${SERVICE_CARDS.map(serviceCard).join('')}</div></div></section>
@@ -220,9 +201,6 @@ async function searchPage(view, q, landing) {
   $$('[data-leg-remove]', view).forEach((b) => { b.onclick = () => { s.legs.splice(Number(b.dataset.legRemove), 1); redraw(); }; });
   $('[data-pax]', view).onclick = () => paxSheet(s, () => { paxLabel(); save(); });
 
-  $$('[data-recent]', view).forEach((b) => { b.onclick = () => go(getRecents('flights')[Number(b.dataset.recent)].href); });
-  $('#clear-recent', view)?.addEventListener('click', () => { clearRecents('flights'); searchPage(view, null, landing); });
-
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     if (s.trip === 'multi') {
@@ -232,13 +210,11 @@ async function searchPage(view, q, landing) {
       if (order >= 0) return toast(`Segment ${order + 1} cannot depart before segment ${order}.`, 'error');
       save();
       const q = new URLSearchParams({ legs: s.legs.map((l) => `${l.origin.code}.${l.destination.code}.${l.date}`).join('~'), adults: s.adults, children: s.children, infants: s.infants, cabin: s.cabin });
-      addRecent('flights', { label: `${s.legs[0].origin.city} → ${s.legs[s.legs.length - 1].destination.city}`, sub: `${s.legs.length} flights · ${date(s.legs[0].date)}`, href: `#/flights?${q}` });
       return go(`/flights?${q}`);
     }
     if (s.origin.code === s.destination.code) return toast('Origin and destination cannot be the same.', 'error');
     if (!s.departDate) return toast('Please select a departure date.', 'error');
     save();
-    addRecent('flights', { label: `${s.origin.city} → ${s.destination.city}`, sub: `${date(s.departDate)} · ${s.adults + s.children + s.infants} pax`, href: `#/flights?${simpleQuery(s)}` });
     go(`/flights?${simpleQuery(s)}`);
   });
   enhanceDateFields(view); // redraw() above re-renders this screen directly, without going through the router
