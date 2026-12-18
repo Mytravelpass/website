@@ -3761,3 +3761,7 @@ body .hero.hero-home.hero-photo .hero-inner { position: absolute !important; ins
 @media (min-width: 1280px) {
   .hero-home.hero-photo + .page.page-overlap .search-grid:not(.multi-foot):not(.ins-grid) { grid-template-columns: minmax(0, 1.75fr) minmax(0, 2.7fr) minmax(0, 1.35fr) auto !important; grid-template-areas: "od dates pax go" !important; }
 }
+/* the search card on the home page runs the full width of the page, edge to edge like the clip above it, rather
+   than sitting inside the site's usual column with a gutter down each side */
+.hero-home.hero-photo + .page.page-overlap { padding-left: 0 !important; padding-right: 0 !important; }
+.hero-home.hero-photo + .page.page-overlap > .search-card { border-radius: 0 !important; }
