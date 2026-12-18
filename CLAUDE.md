@@ -176,4 +176,9 @@
   opened by click or keyboard, closed on Escape, outside click and every navigation in `app.js`); narrower screens show all links in the row as before. Home page adds "How it works." (`.how-three`, a real three-step sequence;
   step three says "opening soon" in preview mode). The home hero photograph is the Swiss night sky (`CH`), chosen because the title sits on calm dark sky. Footer: company name first, 15px links, ways to pay on the base line.
   To undo, revert the single commit titled "Type system and finish".
+- Home hero photograph (19 Dec 2026, owner's choices; supersedes "the Swiss night sky" above): `PANEL_PHOTO.hero` in `app/js/landmarks.js` is North Cape, Norway, framed for the ground and the water, not the sky.
+  The picture is placed by hand (`pan`: width, left and top per breakpoint; `.is-pan` in the last layers of styles.css) so the cliff and sea fill the hero, the globe monument stands at the upper right and only a strip of sky remains.
+  With `textLeft` the title is left-aligned over the water on desktop and tablet (`.hero-left`) and centred below the monument on phones. The hero is tall enough to show the picture; the search box overlaps only its foot.
+  When changing the photo, re-measure with a stand-in image at 360 to 1920 wide: no gap at any edge, the subject never behind the title. Remove `PANEL_PHOTO.hero` to fall back to the Swiss night sky (`CH`), centred.
+  Service card photos (`SERVICE_CARDS`): small cards are 3:2 so photographs are not cut; Hotels, Visa and Cruises photos were chosen on 18 and 19 Dec (the Visa photo by the owner).
 

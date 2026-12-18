@@ -220,7 +220,7 @@ export function cardPicture(key, code, alt, { sizes = '100vw', cls = 'svc-img', 
   const tint = P ? photoTint(P.id) : countryTint(code);
   const at = pos || (P && P.pos) || '';
   const pan = P && P.pan ? ['d', 't', 'm'].map((k) => `;--pw-${k}:${P.pan[k][0]};--px-${k}:${P.pan[k][1]};--pt-${k}:${P.pan[k][2]}`).join('') : '';
-  const more = P ? `${P.minH ? `;--min-h:${P.minH}` : ''}${P.minHPhone ? `;--min-h-m:${P.minHPhone}` : ''}${P.veil ? `;--veil:${P.veil}` : ''}${pan}` : '';
+  const more = P ? `${P.minH ? `;--min-h:${P.minH}` : ''}${P.minHPhone ? `;--min-h-m:${P.minHPhone}` : ''}${P.veil ? `;--veil:${P.veil}` : ''}${P.veilPhone ? `;--veil-m:${P.veilPhone}` : ''}${pan}` : '';
   if (P && P.pan) cls += ' is-pan';
   if (P && P.sizes) sizes = P.sizes;
   return `<figure class="${cls} is-photo" style="background-color:${tint}${at ? `;--pos:${at}` : ''}${more}"><img src="${esc(url(1280))}" srcset="${[640, 960, 1280, 1920, 2560].map((w) => `${esc(url(w))} ${w}w`).join(', ')}" sizes="${sizes}" alt="${esc(alt)}"${priority ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async" data-fallback="${esc(countryPictureSrc(code))}"></figure>`;

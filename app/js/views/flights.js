@@ -1,4 +1,5 @@
 import { icon } from '../icons.js';
+import { PANEL_PHOTO } from '../landmarks.js';
 import { airlineMark, countryPicture, cardPicture } from '../art.js';
 import { armVideos } from '../videos.js';
 import { api, state } from '../api.js';
@@ -78,7 +79,7 @@ async function searchPage(view, q, landing) {
       <h1>Flights</h1>
       <p>Every fare with its timings, stops, baggage and rules, and the full price shown before you book.</p>
     </div>
-  </section>` : `<section class="hero hero-travel hero-home hero-photo">
+  </section>` : `<section class="hero hero-travel hero-home hero-photo${PANEL_PHOTO.hero?.textLeft ? ' hero-left' : ''}">
     ${cardPicture('hero', 'CH', '', { cls: 'hero-bg', sizes: '100vw', priority: true })}
     <div class="hero-inner">
       <h1>Your whole trip, in one place</h1>
