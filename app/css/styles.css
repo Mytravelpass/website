@@ -3509,11 +3509,11 @@ html:has(#view[data-route="/"]), html:has(.subnav a.active[data-sub="/flights"])
 html:not(#_):not(#_) { --tone-deep: #0A2342; --hair-tone: color-mix(in srgb, var(--tone-ink) 10%, transparent); }
 /* The wash behind the title is a breath of the section colour */
 main:not(#_), main:not(#_):has(> .hero) { background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 30%, #FFFFFF) 0px, rgba(255, 255, 255, 0) 360px) transparent !important; }
-/* Finer display type: large titles are lighter in weight and a little tighter */
-body .hero h1, body .hero.hero-home h1 { font-weight: 500 !important; letter-spacing: -.035em !important; }
-body .ap-copy h2, body .ap-why h2, body .ap-more h2 { font-weight: 500; letter-spacing: -.035em; }
+/* Finer display type: large titles are lighter in weight (tracking is unchanged: tighter fails the type check on phones) */
+body .hero h1, body .hero.hero-home h1 { font-weight: 500 !important; }
+body .ap-copy h2, body .ap-why h2, body .ap-more h2 { font-weight: 500; }
 body .ap-pic .ap-cap strong, body .ap-pic strong { font-weight: 500; letter-spacing: -.02em; }
-main .section-head h2 { font-weight: 500; letter-spacing: -.02em; }
+main .section-head h2 { font-weight: 500; }
 body .hero p, body .ap-copy p { color: #55637A; }
 /* Figures line up and read as figures */
 .price, .offer .price, .offer-foot .price, .sticky-total strong, .facts strong, td.num, .fare, .near-day strong { font-variant-numeric: tabular-nums lining-nums; }

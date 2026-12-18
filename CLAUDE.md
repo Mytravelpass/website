@@ -159,7 +159,7 @@
   The Flights menu links, "Modify Search" and the flight breadcrumbs go to `#/flights`; the logo goes home. To undo, revert the single commit titled "Home and Flights as two pages".
 - Quiet luxury look (18 Dec 2026, owner's choice; the "QUIET LUXURY" layer at the END of `app/css/styles.css`, which replaces the colour and spacing figures in the notes above where they differ):
   the layout is unchanged. Every title, selected filter, step number and country code is navy (`--tone-deep` is #0A2342 for all sections); the section colour stays only in the faint title wash (30%, gone by 360px),
-  the icons and the menu line. Large titles are weight 500 and tighter. Home panels alternate white and one neutral (#F6F7F9), not a tint per section. Hairlines are lighter (`--hair-tone` 10%).
+  the icons and the menu line. Large titles are weight 500 (tracking unchanged). Home panels alternate white and one neutral (#F6F7F9), not a tint per section. Hairlines are lighter (`--hair-tone` 10%).
   More air: taller title areas, sections 80px apart on desktop (64 tablet, 48 phone), home panels 136px (96, 64). Coral buttons, square corners, white ground and Inter are unchanged.
   To undo, revert the single commit titled "Quiet luxury look". Add new styles after this layer.
 
