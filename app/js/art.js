@@ -219,5 +219,6 @@ export function cardPicture(key, code, alt, { sizes = '100vw', cls = 'svc-img', 
   if (!P && !countryPhotoUrl(code)) return countryPicture(code, alt, { cls, eager: priority });
   const tint = P ? photoTint(P.id) : countryTint(code);
   const at = pos || (P && P.pos) || '';
-  return `<figure class="${cls} is-photo" style="background-color:${tint}${at ? `;--pos:${at}` : ''}"><img src="${esc(url(1280))}" srcset="${[640, 960, 1280, 1920, 2560].map((w) => `${esc(url(w))} ${w}w`).join(', ')}" sizes="${sizes}" alt="${esc(alt)}"${priority ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async" data-fallback="${esc(countryPictureSrc(code))}"></figure>`;
+  const more = P ? `${P.minH ? `;--min-h:${P.minH}` : ''}${P.minHPhone ? `;--min-h-m:${P.minHPhone}` : ''}${P.veil ? `;--veil:${P.veil}` : ''}` : '';
+  return `<figure class="${cls} is-photo" style="background-color:${tint}${at ? `;--pos:${at}` : ''}${more}"><img src="${esc(url(1280))}" srcset="${[640, 960, 1280, 1920, 2560].map((w) => `${esc(url(w))} ${w}w`).join(', ')}" sizes="${sizes}" alt="${esc(alt)}"${priority ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async" data-fallback="${esc(countryPictureSrc(code))}"></figure>`;
 }

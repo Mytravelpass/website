@@ -3697,3 +3697,9 @@ body .hero-photo figure.hero-bg.is-photo > img:not(#_) { object-position: 50% 74
 .hero-photo + .page.page-overlap { margin-top: -72px !important; }
 @media (max-width: 1100px) { body .hero.hero-home.hero-photo .hero-inner { padding-top: 64px !important; padding-bottom: 260px !important; } }
 @media (max-width: 640px) { body .hero.hero-home.hero-photo .hero-inner { padding-top: 40px !important; padding-bottom: 190px !important; } .hero-photo + .page.page-overlap { margin-top: -40px !important; } }
+
+/* Hero photograph per picture (19 Dec 2026): its own focus point, its own veil, and a minimum picture height so the subject stays below the title at every width.
+   Without these values (the Swiss night sky fallback) the earlier figures apply. */
+body .hero-photo figure.hero-bg.is-photo > img:not(#_) { object-position: var(--pos, 50% 74%) !important; min-height: var(--min-h, 0px); }
+.hero-photo .hero-bg::after { background: var(--veil, linear-gradient(180deg, rgba(6, 20, 40, .46) 0%, rgba(6, 20, 40, .28) 55%, rgba(6, 20, 40, .5) 100%)); }
+@media (max-width: 640px) { body .hero-photo figure.hero-bg.is-photo > img:not(#_) { min-height: var(--min-h-m, var(--min-h, 0px)); } }
