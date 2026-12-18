@@ -3703,3 +3703,8 @@ body .hero-photo figure.hero-bg.is-photo > img:not(#_) { object-position: 50% 74
 body .hero-photo figure.hero-bg.is-photo > img:not(#_) { object-position: var(--pos, 50% 74%) !important; min-height: var(--min-h, 0px); }
 .hero-photo .hero-bg::after { background: var(--veil, linear-gradient(180deg, rgba(6, 20, 40, .46) 0%, rgba(6, 20, 40, .28) 55%, rgba(6, 20, 40, .5) 100%)); }
 @media (max-width: 640px) { body .hero-photo figure.hero-bg.is-photo > img:not(#_) { min-height: var(--min-h-m, var(--min-h, 0px)); } }
+
+/* Hero photograph placed by hand (`pan` in PANEL_PHOTO.hero): the picture is enlarged and shifted so its subject stands centred under the title, instead of wherever "cover" happens to put it. */
+body .hero-photo figure.hero-bg.is-photo.is-pan > img:not(#_):not(#_) { inset: auto !important; left: var(--px-d) !important; top: var(--pt-d) !important; width: var(--pw-d) !important; max-width: none !important; height: auto !important; min-height: 0 !important; object-fit: fill !important; }
+@media (max-width: 1100px) { body .hero-photo figure.hero-bg.is-photo.is-pan > img:not(#_):not(#_) { left: var(--px-t) !important; top: var(--pt-t) !important; width: var(--pw-t) !important; } }
+@media (max-width: 640px) { body .hero-photo figure.hero-bg.is-photo.is-pan > img:not(#_):not(#_) { left: var(--px-m) !important; top: var(--pt-m) !important; width: var(--pw-m) !important; } }

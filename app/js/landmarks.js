@@ -94,7 +94,11 @@ export function countryPhotoUrl(code, width = 1280) {
 export const PANEL_PHOTO = {
   // Home hero on trial (19 Dec 2026): North Cape, Norway, the cliff with the globe monument at the northern edge of Europe. `minH` keeps the picture large enough
   // that the monument sits below the title at every width; `veil` is stronger than for the night sky because this sky is pale. Remove this entry to go back to the Swiss night sky.
-  hero:   { id: '1734536358089-4f0ca8fdc4c9', pos: '74% 0%', alt: '', minH: '1000px', minHPhone: '860px', veil: 'linear-gradient(180deg, rgba(6, 20, 40, .66) 0%, rgba(6, 20, 40, .5) 42%, rgba(6, 20, 40, .16) 72%, rgba(6, 20, 40, .3) 100%)' },
+  hero:   { id: '1734536358089-4f0ca8fdc4c9', pos: '74% 0%', alt: '', sizes: '(max-width: 640px) 320vw, (max-width: 1100px) 240vw, 160vw',
+    // `pan` places the picture by hand so the globe monument stands centred under the title at every width: [picture width, left offset, top] for desktop, tablet and phone.
+    // The monument is at 66% across and 33% down the photograph; the top is "where the monument should start, minus how far down the enlarged picture it is".
+    pan: { d: ['160%', '-55.6%', 'calc(342px - 33vw)'], t: ['240%', '-108.4%', 'calc(272px - 49.5vw)'], m: ['320%', '-161.2%', 'calc(212px - 65.9vw)'] },
+    veil: 'linear-gradient(180deg, rgba(6, 20, 40, .66) 0%, rgba(6, 20, 40, .5) 42%, rgba(6, 20, 40, .16) 72%, rgba(6, 20, 40, .3) 100%)' },
   hotels: { id: '1561501900-3701fa6a0864', pos: '50% 60%', alt: 'A resort hotel with an infinity pool and sun loungers at sunset' },
   imm:    { id: '1629671119816-f39d021f1037', pos: '50% 38%', alt: 'A domed government building at the end of a tree-lined avenue' },
   crz:    { id: '1554254648-2d58a1bc3fd5', pos: '50% 58%', alt: 'A cruise ship at sea under a golden sunset' },
