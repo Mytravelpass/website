@@ -3723,11 +3723,13 @@ body .hero-photo figure.hero-bg.is-photo.is-pan > img:not(#_):not(#_) { inset: a
   .hero-photo.hero-left .hero-bg::after { background: var(--veil-m, var(--veil)); }
 }
 
-/* Hero clip (19 Dec 2026): a short looping aurora clip (app/video/hero.mp4, free commercial licence, no sound, 1280px wide, ~1.4 MB)
-   plays over the North Cape photograph once the hero is on screen (armVideos in videos.js); the photograph underneath is what
-   paints first and what stays if the clip can't load or play, so the hero never waits on the clip to look right. The clip keeps
-   its own plain centred crop rather than the photograph's hand-placed pan (the pan figures are tuned to the globe-monument photo,
-   not to this clip's framing). The veil (.hero-bg::after) already paints after both, so it stays on top of whichever is visible. */
-.hero-photo .hero-bg video.ap-vid { position: absolute; inset: 0; width: 100% !important; height: 100% !important; max-width: none !important; min-height: 0 !important; object-fit: cover; object-position: 50% 55%; opacity: 0; transition: opacity 1.2s ease; }
-.hero-photo .hero-bg video.ap-vid.on { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .hero-photo .hero-bg video.ap-vid { display: none; } }
+/* Hero clip (19 Dec 2026, owner's choice): the clip (app/video/hero.mp4, free commercial licence, no sound, 1280px wide, ~1.4 MB)
+   IS the hero picture now - there is no photo underneath it (cardPicture's `video: 'only'`), so nothing to fade over and nothing
+   else to fall back to. `poster` (app/img/hero-poster.jpg, a frame of the clip itself) is what paints first and what a visitor
+   on reduced motion or a data saver sees permanently (armVideos in videos.js keeps a `data-only` clip in place rather than
+   removing it, for exactly that reason), so the hero is never a blank box. Cropped from the bottom of the frame, not centred,
+   per the owner's request. The veil (.hero-bg::after) still paints after it, keeping the title readable. */
+.hero-photo .hero-bg video.ap-vid { position: absolute; inset: 0; width: 100% !important; height: 100% !important; max-width: none !important; min-height: 0 !important; object-fit: cover; object-position: 50% 100%; }
+.hero-photo .hero-bg video.ap-vid:not([data-only]) { opacity: 0; transition: opacity 1.2s ease; }
+.hero-photo .hero-bg video.ap-vid:not([data-only]).on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .hero-photo .hero-bg video.ap-vid:not([data-only]) { display: none; } }

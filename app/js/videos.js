@@ -11,16 +11,24 @@ export const SERVICE_VIDEOS = {
   // crz: 'video/cruises.mp4',
 };
 
-export const videoTag = (key) => SERVICE_VIDEOS[key]
-  ? `<video class="ap-vid" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture><source src="${SERVICE_VIDEOS[key]}" type="video/mp4"></video>`
-  : '';
+// `poster`: a still frame shown before the clip can play (and if it never can); for a clip that IS the picture
+// (no photo underneath, `only: true`), this is what a visitor on a calm-motion or data-saver setting sees permanently,
+// so it must be a frame of the clip itself, not left blank.
+export function videoTag(key, { poster = '', only = false } = {}) {
+  if (!SERVICE_VIDEOS[key]) return '';
+  const posterAttr = poster ? ` poster="${poster}"` : '';
+  const onlyAttr = only ? ' data-only="1"' : '';
+  return `<video class="ap-vid" muted loop playsinline preload="none"${posterAttr}${onlyAttr} aria-hidden="true" tabindex="-1" disablepictureinpicture><source src="${SERVICE_VIDEOS[key]}" type="video/mp4"></video>`;
+}
 
 // Play a clip only while its panel is on screen; skip them for people who asked for less motion or are saving data.
+// A clip with no photo underneath (`data-only`) is kept in place either way: its `poster` frame is the picture
+// for those visitors, so removing the element would leave nothing there at all.
 export function armVideos(root) {
   const vids = [...root.querySelectorAll('video.ap-vid')];
   if (!vids.length) return;
   const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
-  if (calm || !('IntersectionObserver' in window)) { vids.forEach((v) => v.remove()); return; }
+  if (calm || !('IntersectionObserver' in window)) { vids.forEach((v) => { if (!v.dataset.only) v.remove(); }); return; }
   const io = new IntersectionObserver((es) => es.forEach((e) => {
     const v = e.target;
     if (e.isIntersecting) { if (v.preload === 'none') v.preload = 'auto'; v.play().then(() => v.classList.add('on')).catch(() => {}); } else v.pause();

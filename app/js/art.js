@@ -214,15 +214,20 @@ function airlineMarkBadge(code) {
 
 // Home page: a photograph that fills a service card or the hero. `key` is a PANEL_PHOTO entry, otherwise the country's photo is used.
 // `sizes` tells the browser how wide the picture is shown, so a small card never downloads the full-width file.
-export function cardPicture(key, code, alt, { sizes = '100vw', cls = 'svc-img', priority = false, pos = '', video = false } = {}) {
+export function cardPicture(key, code, alt, { sizes = '100vw', cls = 'svc-img', priority = false, pos = '', video = false, poster = '' } = {}) {
   const P = PANEL_PHOTO[key];
   const url = (w) => (P ? panelPhotoUrl(P.id, w) : countryPhotoUrl(code, w));
   if (!P && !countryPhotoUrl(code)) return countryPicture(code, alt, { cls, eager: priority });
   const tint = P ? photoTint(P.id) : countryTint(code);
   const at = pos || (P && P.pos) || '';
   const pan = P && P.pan ? ['d', 't', 'm'].map((k) => `;--pw-${k}:${P.pan[k][0]};--px-${k}:${P.pan[k][1]};--pt-${k}:${P.pan[k][2]}`).join('') : '';
-  const more = P ? `${P.minH ? `;--min-h:${P.minH}` : ''}${P.minHPhone ? `;--min-h-m:${P.minHPhone}` : ''}${P.veil ? `;--veil:${P.veil}` : ''}${P.veilPhone ? `;--veil-m:${P.veilPhone}` : ''}${pan}` : '';
+  const veil = P ? `${P.veil ? `;--veil:${P.veil}` : ''}${P.veilPhone ? `;--veil-m:${P.veilPhone}` : ''}` : '';
+  // The clip stands in for the picture entirely (no photo underneath): skip the photo markup and its pan/min-height
+  // figures (both are tuned to the photo's own composition, not the clip's), but keep the veil, which is still
+  // doing the same job of keeping the title readable whatever is behind it.
+  if (video === 'only') return `<figure class="${cls}" style="background-color:${tint}${veil}">${videoTag(key, { poster, only: true })}</figure>`;
+  const more = P ? `${P.minH ? `;--min-h:${P.minH}` : ''}${P.minHPhone ? `;--min-h-m:${P.minHPhone}` : ''}${veil}${pan}` : '';
   if (P && P.pan) cls += ' is-pan';
   if (P && P.sizes) sizes = P.sizes;
-  return `<figure class="${cls} is-photo" style="background-color:${tint}${at ? `;--pos:${at}` : ''}${more}"><img src="${esc(url(1280))}" srcset="${[640, 960, 1280, 1920, 2560].map((w) => `${esc(url(w))} ${w}w`).join(', ')}" sizes="${sizes}" alt="${esc(alt)}"${priority ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async" data-fallback="${esc(countryPictureSrc(code))}">${video ? videoTag(key) : ''}</figure>`;
+  return `<figure class="${cls} is-photo" style="background-color:${tint}${at ? `;--pos:${at}` : ''}${more}"><img src="${esc(url(1280))}" srcset="${[640, 960, 1280, 1920, 2560].map((w) => `${esc(url(w))} ${w}w`).join(', ')}" sizes="${sizes}" alt="${esc(alt)}"${priority ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async" data-fallback="${esc(countryPictureSrc(code))}">${video === true ? videoTag(key) : ''}</figure>`;
 }
