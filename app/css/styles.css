@@ -3734,20 +3734,30 @@ body .hero-photo figure.hero-bg.is-photo.is-pan > img:not(#_):not(#_) { inset: a
 .hero-photo .hero-bg video.ap-vid:not([data-only]).on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .hero-photo .hero-bg video.ap-vid:not([data-only]) { display: none; } }
 
-/* Hero clip, full frame (19 Dec 2026, owner's correction): the hero box is now shaped to the clip's own 16:9 frame
-   (app/video/hero.mp4 is 1280x720) instead of a short, wide band the clip had to be cropped to fill - so the whole
-   frame shows, nothing cut off any edge, on every width. The title/search text moves to an overlay inside that box
-   (it used to set the box's height itself, via a lot of top/bottom padding, which is why the box was shaped for text
-   rather than for the clip). The flight search card no longer overlaps the clip (the old "pull card up over the
-   photo" page-overlap trick is off for this hero) - it starts in its own normal spot right after the frame ends,
-   and its fields run in one left-to-right row again on wide screens, like the rest of the site's search bars, rather
-   than the two-row layout the search grid falls back to at this width elsewhere on the site. */
-body .hero.hero-home.hero-photo { height: auto !important; aspect-ratio: 16 / 9 !important; min-height: 0 !important; overflow: visible !important; }
-body .hero.hero-home.hero-photo .hero-inner { position: absolute !important; inset: 0 !important; display: flex !important; flex-direction: column !important; justify-content: center !important; padding: 20px 24px !important; }
-body .hero.hero-home.hero-photo.hero-left .hero-inner { justify-content: center !important; padding: 20px 56px !important; }
-.hero-photo .hero-bg video.ap-vid { object-fit: contain !important; object-position: 50% 50% !important; }
+/* Hero clip (19 Dec 2026, owner's correction): the full-16:9-frame version made the hero too tall - mostly empty
+   starry sky above the aurora. The hero box is now a shorter band, shaped to show the bottom of the clip's own frame
+   (app/video/hero.mp4, 1280x720) down from a line just above where the right-hand mountain peak reaches (about
+   y=311px of the 720px frame) - 1280/432 crops the top 288px and keeps the bottom 432px, which is the aurora and
+   both mountains with a little sky to spare above the peak, never any more of the empty sky above that. The crop is
+   anchored to the bottom (object-position 50% 100%) so that bottom edge is exactly what full-frame mode showed -
+   only the top is cut. The title/search text overlays that box rather than setting its height (it used to, via a
+   lot of top/bottom padding, which is why the box was shaped for text rather than for the clip). The flight search
+   card no longer overlaps the clip (the old "pull card up over the photo" page-overlap trick is off for this hero)
+   - it starts in its own normal spot right after the frame ends, and its fields run in one left-to-right row again
+   on wide screens, like the rest of the site's search bars, rather than the two-row layout the search grid falls
+   back to at this width elsewhere on the site. */
+body .hero.hero-home.hero-photo { width: 100% !important; height: auto !important; aspect-ratio: 1280 / 432 !important; min-height: 0 !important; overflow: hidden !important; }
+body .hero.hero-home.hero-photo .hero-inner { position: absolute !important; inset: 0 !important; display: flex !important; flex-direction: column !important; justify-content: center !important; align-items: center !important; padding: 20px 24px !important; }
+@media (min-width: 641px) {
+  body .hero.hero-home.hero-photo.hero-left .hero-inner { align-items: flex-start !important; padding: 20px 56px !important; }
+}
+.hero-photo .hero-bg video.ap-vid { object-fit: cover !important; object-position: 50% 100% !important; }
 .hero-photo + .page.page-overlap { margin-top: 0 !important; padding-top: 40px !important; }
 @media (max-width: 640px) { .hero-photo + .page.page-overlap { padding-top: 24px !important; } }
+/* the crop is too short on a phone for the title and line of text to fit at this width without a taller box - a
+   taller box here just shows a little more of the sky above the mountain, which is harmless */
+@media (max-width: 480px) { body .hero.hero-home.hero-photo { min-height: 240px !important; } }
+@media (min-width: 481px) and (max-width: 760px) { body .hero.hero-home.hero-photo { min-height: 210px !important; } }
 @media (min-width: 1280px) {
   .hero-home.hero-photo + .page.page-overlap .search-grid:not(.multi-foot):not(.ins-grid) { grid-template-columns: minmax(0, 1.75fr) minmax(0, 2.7fr) minmax(0, 1.35fr) auto !important; grid-template-areas: "od dates pax go" !important; }
 }
