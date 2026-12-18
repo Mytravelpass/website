@@ -53,7 +53,7 @@ export async function list(view, _p, q) {
     ...k.bookings.map((data) => ({ kind: 'package', data, at: data.createdAt })),
     ...tk.bookings.map((data) => ({ kind: 'transport', data, at: data.createdAt })),
   ].filter((x) => filter === 'all' || x.kind === filter).sort((a, b) => b.at.localeCompare(a.at));
-  const action = { all: ['Search Flights', '#/'], flight: ['Search Flights', '#/'], hotel: ['Search Hotels', '#/hotels'], package: ['Make Your Tour', '#/packages'], insurance: ['View Insurance Plans', '#/insurance'], transport: ['See Things to Do', '#/things-to-do'] }[filter];
+  const action = { all: ['Search Flights', '#/flights'], flight: ['Search Flights', '#/flights'], hotel: ['Search Hotels', '#/hotels'], package: ['Make Your Tour', '#/packages'], insurance: ['View Insurance Plans', '#/insurance'], transport: ['See Things to Do', '#/things-to-do'] }[filter];
   queueMicrotask(() => $$('[data-payby]', el).forEach((t) => countdown(t, t.dataset.payby, () => { t.closest('.trip-clock').textContent = 'Payment time has passed'; })));
   el.innerHTML = items.length ? items.map(card).join('')
     : empty('No Bookings on Record', filter === 'all' ? 'Flight, hotel, tour and travel insurance bookings made through this service will be listed here.' : `No ${KIND_LABEL[filter].toLowerCase()} bookings have been made from this account.`, `<a class="btn btn-primary" href="${action[1]}">${action[0]}</a>`, 'suitcase');

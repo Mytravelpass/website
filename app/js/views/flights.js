@@ -26,7 +26,12 @@ function defaultSearch() {
 // Full-width home panel: one headline, one line, buttons, one picture
 const band = (cls, key, h, sub, href, cta, alt, code, name, cap, priority = false) => `<section class="ap-band ${cls}" aria-labelledby="ap-${key}"><div class="ap-in"><div class="ap-copy"><h2 id="ap-${key}">${h.replace(". ", ".<br>")}</h2><p>${sub}</p><div class="ap-cta"><a class="pill pill-main" href="${href}">${cta}</a>${alt ? `<a class="pill pill-alt" href="${alt[1]}">${alt[0]}</a>` : ''}</div></div><a class="ap-pic" href="${href}" aria-label="${esc(cap[0])}: ${esc(cap[1])}">${panelPicture(key, code, name, priority)}${videoTag(key)}<span class="ap-cap"><strong>${esc(cap[0])}</strong><small>${esc(cap[1])}</small></span></a></div></section>`;
 
-export async function home(view, _p, q) {
+// The home page (`/`): the search box with the panels for every section below it.
+export const home = (view, _p, q) => searchPage(view, q, false);
+// The Flights section (`/flights` without a search): the same search box on its own, with a section title.
+export const landing = (view, _p, q) => searchPage(view, q, true);
+
+async function searchPage(view, q, landing) {
   const s = { ...defaultSearch(), ...(savedSearch() || {}) };
   const want = q?.get?.('trip');
   // links like #/?trip=multi open the form on that trip type (only on navigation, not on redraws)
@@ -47,13 +52,19 @@ export async function home(view, _p, q) {
     </div>`;
 
   view.innerHTML = `
-  <section class="hero hero-travel hero-home">
+  ${landing ? `<section class="hero hero-travel">
+    <div class="hero-inner">
+      <span class="overline">Flight Reservation Service</span>
+      <h1>Flights</h1>
+      <p>Every fare with its timings, stops, baggage and rules, and the full price shown before you book.</p>
+    </div>
+  </section>` : `<section class="hero hero-travel hero-home">
     <div class="hero-inner">
       <span class="overline">Flight Reservation Service</span>
       <h1>Your whole trip, in one place</h1>
       <p>Flights, hotels, tours, visas and more, with the full price shown before you book.</p>
     </div>
-  </section>
+  </section>`}
   <div class="page page-overlap">
     <form class="card search-card" id="search" novalidate>
       <div class="seg" role="radiogroup" aria-label="Trip type">
@@ -93,7 +104,7 @@ export async function home(view, _p, q) {
     </section>` : ''}
 
   </div>
-  ${band('ap-hotel', 'hotels', 'Hotels. Every room, every rule.', 'See each room with its cancellation terms and the full price for your stay.', '#/hotels', 'Search Hotels', null, 'US', 'United States', ['Hotels', 'Browse hotels and rooms'], true)}
+  ${landing ? '' : `${band('ap-hotel', 'hotels', 'Hotels. Every room, every rule.', 'See each room with its cancellation terms and the full price for your stay.', '#/hotels', 'Search Hotels', null, 'US', 'United States', ['Hotels', 'Browse hotels and rooms'], true)}
   ${band('ap-tour', 'tour', 'Make Your Tour. Your plan, one price.', 'Choose every flight, hotel and excursion. Get a day-by-day itinerary.', '#/packages', 'Start a Tour', null, 'FR', 'France', ['Make Your Tour', 'Plan your own tour'])}
   ${agentBand()}
   <section class="ap-band ap-visa" id="home-dest" aria-labelledby="dest-head" hidden>
@@ -118,12 +129,12 @@ export async function home(view, _p, q) {
     </div></div></section>
     <section class="ap-more ap-pay" aria-labelledby="pay-mc-title"><div class="ap-in"><h2 id="pay-mc-title">Ways to pay.</h2>
       <div class="pay-ways">${[ 'Visa', 'Mastercard', 'Debit cards', 'Credit cards', 'Bank transfer' ].map((m) => `<span>${m}</span>`).join('')}</div>
-      ${state.config?.enquiryMode ? '<p class="ap-note">Card payments open with online booking.</p>' : ''}</div></section>`;
+      ${state.config?.enquiryMode ? '<p class="ap-note">Card payments open with online booking.</p>' : ''}</div></section>`}`;
 
   armVideos(view);
 
   // Popular visas: one photo card per country, with the lowest fee for that country
-  api('/api/visa/products').then(({ products }) => {
+  if (!landing) api('/api/visa/products').then(({ products }) => {
     const by = new Map();
     for (const p of products || []) { const c = by.get(p.country); if (!c) by.set(p.country, { ...p }); else if (p.fee < c.fee) c.fee = p.fee; }
     const picks = [...by.values()].slice(0, 8); const grid = $('#pv-grid', view);
@@ -139,7 +150,7 @@ export async function home(view, _p, q) {
   };
   paxLabel();
   const save = () => { try { sessionStorage.setItem(SEARCH_KEY, JSON.stringify(s)); } catch {} };
-  const redraw = () => { save(); home(view); };
+  const redraw = () => { save(); searchPage(view, null, landing); };
 
   form.addEventListener('change', (e) => {
     const t = e.target;
@@ -187,7 +198,7 @@ export async function home(view, _p, q) {
   $('[data-pax]', view).onclick = () => paxSheet(s, () => { paxLabel(); save(); });
 
   $$('[data-recent]', view).forEach((b) => { b.onclick = () => go(getRecents('flights')[Number(b.dataset.recent)].href); });
-  $('#clear-recent', view)?.addEventListener('click', () => { clearRecents('flights'); home(view); });
+  $('#clear-recent', view)?.addEventListener('click', () => { clearRecents('flights'); searchPage(view, null, landing); });
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -300,16 +311,16 @@ export function offerCard(o, { link = true } = {}) {
 }
 
 export async function results(view, _p, params, alive) {
-  if (!params.get('origin') && !params.get('legs') && !params.toString()) return go('/', { replace: true }); // opened without a search
+  if (!params.get('origin') && !params.get('legs')) return landing(view, _p, params); // opened without a search: the Flights section page
   const q = queryFrom(params);
   const key = params.toString();
   const pax = q.adults + q.children + q.infants;
   view.innerHTML = `<div class="page">
-    ${crumbs([['Flights', '#/'], ['Search Results']])}
+    ${crumbs([['Flights', '#/flights'], ['Search Results']])}
     <div class="results-head">
-      <a href="#/" class="back" aria-label="Change search">‹</a>
+      <a href="#/flights" class="back" aria-label="Change search">‹</a>
       <div><h2>${q.legs ? esc(q.legs.map((l) => l.origin).concat(q.legs[q.legs.length - 1].destination).join(' → ')) : `${esc(q.origin)} ${q.returnDate ? '⇄' : '→'} ${esc(q.destination)}`}</h2><small>${q.legs ? `${q.legs.length} flights · ${date(q.legs[0].date)} – ${date(q.legs[q.legs.length - 1].date)}` : `${date(q.departDate)}${q.returnDate ? ' – ' + date(q.returnDate) : ''}`} · ${pax} passenger${pax > 1 ? 's' : ''} · ${CABIN_LABEL[q.cabin] || q.cabin}</small></div>
-      <a href="#/" class="btn btn-ghost btn-sm">Modify Search</a>
+      <a href="#/flights" class="btn btn-ghost btn-sm">Modify Search</a>
     </div>
     ${progress('flight', 1)}
     <div class="chips sticky-chips" id="sort">
@@ -410,7 +421,7 @@ export async function review(view, { id }, _q, alive) {
   try { d = await api(`/api/flights/offers/${encodeURIComponent(id)}/price`, { method: 'POST' }); }
   catch (e) {
     if (!alive()) return;
-    view.innerHTML = `<div class="page">${empty('Fare No Longer Available', e.message, '<a class="btn btn-primary" href="#/">New Search</a>')}</div>`;
+    view.innerHTML = `<div class="page">${empty('Fare No Longer Available', e.message, '<a class="btn btn-primary" href="#/flights">New Search</a>')}</div>`;
     return;
   }
   if (!alive()) return;
@@ -424,7 +435,7 @@ export async function review(view, { id }, _q, alive) {
   const contact = { name: dc.name || u?.name || '', email: dc.email || u?.email || '', phone: dc.phone || u?.phone || '' };
 
   view.innerHTML = `<div class="page narrow">
-    ${crumbs([['Flights', '#/'], ['Search Results', 'javascript:history.back()'], ['Itinerary Review']])}
+    ${crumbs([['Flights', '#/flights'], ['Search Results', 'javascript:history.back()'], ['Itinerary Review']])}
     <div class="results-head"><a href="javascript:history.back()" class="back" aria-label="Back">‹</a><div><h2>Itinerary Review</h2><small>${esc(routeText(offer.slices))}</small></div></div>
     ${progress('flight', 2)}
     ${priceChanged ? '<div class="alert alert-warn">Please note: the airline has revised this fare. The updated amount is shown below.</div>' : ''}
