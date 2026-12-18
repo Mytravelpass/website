@@ -103,7 +103,10 @@ function applyRetention(now = new Date()) {
 function start() {
   if (process.env.NODE_ENV === 'test' || process.env.MAINTENANCE === '0') return;
   const daily = () => {
-    try { backupNow(); } catch (e) { console.error('[backup]', e.message); }
+    try {
+      const file = backupNow();
+      require('./offsite').upload(file).catch((e) => { console.error('[offsite backup]', e.message); require('./monitor').capture(e, 'offsite backup'); });
+    } catch (e) { console.error('[backup]', e.message); require('./monitor').capture(e, 'backup'); }
     try { applyRetention(); } catch (e) { console.error('[retention]', e.message); }
     if (new Date().getUTCDay() === 0) try { verifyLatestBackup(); } catch (e) { console.error('[restore-test]', e.message); } // weekly restore test
   };

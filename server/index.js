@@ -66,6 +66,7 @@ router.get('/api/config', () => ({
   hotelDemo: H.info().demo,
   paymentMethods: P.enabled().map((m) => m.info()),
   airlineLogoUrl: require('./lib/integrations').get('flights').airlineLogoUrl || '', // licensed airline-logo service, if set
+  botCheck: require('./lib/botcheck').publicInfo(), // the public site key for the security check on sign-up, sign-in and application forms (null when off)
   fx: require('./lib/settings-fx')(), // approximate display rates for the currency selector (charged in PKR)
   passportScan: require('./providers/documents').isEnabled(), // lets the visa form offer "scan passport to auto-fill"
 }));
@@ -113,9 +114,10 @@ function serveStatic(req, res, pathname) {
 const isHttps = config.appUrl.startsWith('https');
 function securityHeaders(res) {
   const logoHost = (() => { try { const u = require('./lib/integrations').get('flights').airlineLogoUrl; return u ? new URL(u.replace('{code}', 'EK')).origin : ''; } catch { return ''; } })();
-  const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+  const bot = require('./lib/botcheck').enabled() ? ' https://challenges.cloudflare.com' : ''; // the Turnstile check loads its script and a frame from Cloudflare, only while bot protection is on
+  const csp = "default-src 'self'; script-src 'self'" + bot + "; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
     "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://images.unsplash.com https://tile.openstreetmap.org https://assets.science.nasa.gov" + (logoHost ? ` ${logoHost}` : '') +
-    "; connect-src 'self' https://api.worldbank.org https://earthquake.usgs.gov https://science.nasa.gov https://date.nager.at https://en.wikipedia.org; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'self'; upgrade-insecure-requests";
+    "; connect-src 'self' https://api.worldbank.org https://earthquake.usgs.gov https://science.nasa.gov https://date.nager.at https://en.wikipedia.org" + (bot ? `; frame-src${bot}` : '') + "; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'self'; upgrade-insecure-requests";
   res.setHeader('Content-Security-Policy', csp);
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -172,7 +174,7 @@ const server = http.createServer(async (req, res) => {
     sendJson(res, 200, result ?? { ok: true }, extraHeaders);
   } catch (err) {
     const status = err.status || err.statusCode || 500;
-    if (status >= 500) console.error(`[${req.method} ${url.pathname}]`, err);
+    if (status >= 500) { console.error(`[${req.method} ${url.pathname}]`, err); require('./lib/monitor').capture(err, `${req.method} ${url.pathname}`); }
     if (res.headersSent) return res.end();
     sendJson(res, status, { error: status >= 500 && !err.status ? 'An unexpected error has occurred. Please try again.' : err.message });
   }
@@ -185,8 +187,8 @@ server.keepAliveTimeout = 65 * 1000;
 server.maxHeadersCount = 100;
 
 // Unexpected errors are logged and the server keeps running for everyone else.
-process.on('unhandledRejection', (err) => console.error('[unhandledRejection]', err));
-process.on('uncaughtException', (err) => console.error('[uncaughtException]', err));
+process.on('unhandledRejection', (err) => { console.error('[unhandledRejection]', err); require('./lib/monitor').capture(err, 'unhandledRejection'); });
+process.on('uncaughtException', (err) => { console.error('[uncaughtException]', err); require('./lib/monitor').capture(err, 'uncaughtException'); });
 
 // Graceful shutdown: finish in-flight requests before exiting (e.g. during a deploy).
 for (const sig of ['SIGTERM', 'SIGINT']) {

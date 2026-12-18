@@ -441,6 +441,7 @@ const GROUP_INTRO = {
   Hotels: 'Connect a hotel supplier such as Hotelbeds. Hotel Reservation Requests (quotations by your staff) work without any supplier.',
   Payments: 'Choose how customers pay online: card or bank transfer.',
   Messaging: 'Send booking and visa updates to customers automatically.',
+  Security: 'Protection that runs behind the scenes. Each one stays off until its keys are entered here.',
   Developers: 'Push events to any other system: CRM, accounting, Zapier or your own software.',
 };
 

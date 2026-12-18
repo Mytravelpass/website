@@ -1,3 +1,4 @@
+import * as botcheck from '../botcheck.js';
 import { icon } from '../icons.js';
 import { api, state } from '../api.js';
 import { $, $$, esc, toast, busy, loading, empty, errorBox, prepareUpload, crumbs } from '../ui.js';
@@ -64,6 +65,7 @@ export async function detail(view, { id }) {
   const form = $('#apply-form', view);
   const collect = () => ({ name: form.name.value.trim(), email: form.email.value.trim(), phone: form.phone.value.trim(), coverNote: form.coverNote.value.trim() });
   form.addEventListener('input', (e) => { if (e.target.name !== 'resume') sessionStorage.setItem(draftKey, JSON.stringify(collect())); });
+  botcheck.mount(form);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const data = collect();
@@ -72,13 +74,13 @@ export async function detail(view, { id }) {
     if (missing) { missing.focus(); return toast('Please complete all mandatory fields.', 'error'); }
     await busy(e.submitter, async () => {
       try {
-        const body = { postingId: p.id, ...data };
+        const body = { postingId: p.id, ...data, botToken: botcheck.token(form) };
         if (form.resume.files[0]) body.resume = await prepareUpload(form.resume.files[0]);
         await api('/api/careers/applications', { method: 'POST', body });
         sessionStorage.removeItem(draftKey);
         toast('Application received. Thank you for applying.', 'success');
         go('/careers');
-      } catch (err) { toast(err.message, 'error'); }
+      } catch (err) { botcheck.reset(form); toast(err.message, 'error'); }
     });
   });
 }

@@ -2,6 +2,7 @@ import { icon } from '../icons.js';
 import { api, state, login as doLogin, register as doRegister, logout, setToken } from '../api.js';
 import { $, esc, toast, busy, formData, confirmSheet, sheet, crumbs } from '../ui.js';
 import { go, authChanged } from '../nav.js';
+import * as botcheck from '../botcheck.js';
 
 export async function login(view, _p, q) {
   const next = q.get('next') || '/';
@@ -23,17 +24,20 @@ export async function login(view, _p, q) {
       <p class="center">${mode === 'login' ? 'Not yet registered?' : 'Already registered?'} <button class="link" id="switch">${mode === 'login' ? 'Register now' : 'Log in'}</button></p>
     </div>`;
     $('#switch', view).onclick = () => { mode = mode === 'login' ? 'register' : 'login'; draw(); };
+    botcheck.mount($('#auth', view));
     $('#auth', view).addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = formData(e.target);
+      const botToken = botcheck.token(e.target);
       await busy(e.submitter, async () => {
         try {
-          if (mode === 'login') await doLogin(f.email, f.password, f.code); else await doRegister(f);
+          if (mode === 'login') await doLogin(f.email, f.password, f.code, botToken); else await doRegister({ ...f, botToken });
           authChanged();
           toast(`Welcome, ${state.user.name}.`, 'success');
           go(next, { replace: true });
         } catch (err) {
           if (err.mfaRequired) { needCode = true; saved = f; draw(); const form = $('#auth', view); form.email.value = saved.email; form.password.value = saved.password; form.code.focus(); }
+          else botcheck.reset(e.target);
           toast(err.message, 'error');
         }
       });

@@ -90,6 +90,12 @@ module.exports = (r) => {
         const res = await N.sendText(phone, `${config.appName}: your SMS/WhatsApp integration is working.`);
         if (res.skipped) fail(400, 'Choose Twilio, add the SID, token and sender number, and use a valid phone number');
         message = `Test message sent to ${phone}.`;
+      } else if (id === 'botcheck') {
+        message = await require('../lib/botcheck').ping();
+      } else if (id === 'backup_storage') {
+        message = await require('../lib/offsite').ping();
+      } else if (id === 'monitoring') {
+        message = await require('../lib/monitor').ping();
       } else if (id === 'document_ocr') {
         message = await require('../providers/documents').ping();
       } else if (id === 'webhooks') {

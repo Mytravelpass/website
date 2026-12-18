@@ -9,6 +9,7 @@ const { sendEmail } = require('../lib/notify');
 const { audit } = require('../lib/audit');
 const totp = require('../lib/totp');
 const vault = require('../lib/vault');
+const botcheck = require('../lib/botcheck');
 
 const CODE_TTL_MS = 15 * 60000; // 15 minutes
 
@@ -34,6 +35,7 @@ function cookie(ctx, token, maxAge) {
 module.exports = (r) => {
   r.post('/api/auth/register', async (ctx) => {
     A.rateLimit(`reg:${ctx.ip}`, 10, 15 * 60000);
+    await botcheck.check(ctx);
     const b = ctx.body;
     const name = str(b.name, 'Name', { min: 2, max: 80 });
     const email = String(b.email || '').trim().toLowerCase();
@@ -76,6 +78,7 @@ module.exports = (r) => {
 
   r.post('/api/auth/login', async (ctx) => {
     A.rateLimit(`login:${ctx.ip}`, 20, 15 * 60000);
+    await botcheck.check(ctx);
     const email = String(ctx.body.email || '').trim().toLowerCase();
     const user = one('SELECT * FROM users WHERE email = ?', email);
     if (!user || !(await A.verifyPassword(String(ctx.body.password || ''), user.password_hash))) {

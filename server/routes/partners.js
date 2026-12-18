@@ -48,8 +48,9 @@ module.exports = (r) => {
   });
 
   // Public: no login required to apply
-  r.post('/api/partners/applications', (ctx) => {
+  r.post('/api/partners/applications', async (ctx) => {
     rateLimit(`partner-apply:${ctx.ip}`, 10, 60 * 60000); // at most 10 submissions/hour per IP - each one costs staff review time
+    await require('../lib/botcheck').check(ctx);
     const b = ctx.body;
     const category = one('SELECT * FROM partner_categories WHERE slug = ? AND active = 1', b.categorySlug);
     if (!category) fail(404, 'This partner category is no longer open.');
