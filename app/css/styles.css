@@ -3761,7 +3761,24 @@ body .hero.hero-home.hero-photo .hero-inner { position: absolute !important; ins
 @media (min-width: 1280px) {
   .hero-home.hero-photo + .page.page-overlap .search-grid:not(.multi-foot):not(.ins-grid) { grid-template-columns: minmax(0, 1.75fr) minmax(0, 2.7fr) minmax(0, 1.35fr) auto !important; grid-template-areas: "od dates pax go" !important; }
 }
-/* the search card on the home page runs the full width of the page, edge to edge like the clip above it, rather
-   than sitting inside the site's usual column with a gutter down each side */
-.hero-home.hero-photo + .page.page-overlap { padding-left: 0 !important; padding-right: 0 !important; }
-.hero-home.hero-photo + .page.page-overlap > .search-card { border-radius: 0 !important; }
+
+/* Sleeker home search bar (19 Dec 2026, owner's request): the boxed grey fields read as plain/clunky next to the
+   clip above them. On the home page only, the fields lose their own background and sit in one flat bar, divided by
+   hairlines instead of separate grey boxes; the trip-type switch becomes plain text with an underline on the
+   selected one instead of a bordered pill group. Everything else about the form (markup, validation, the fields
+   inside) is unchanged - this is a skin, scoped to the home hero's search card only. */
+.hero-home.hero-photo + .page.page-overlap .search-card { padding: 28px 32px !important; }
+.hero-home.hero-photo + .page.page-overlap .seg { background: none !important; border: 0 !important; gap: 28px !important; }
+.hero-home.hero-photo + .page.page-overlap .seg label { padding: 0 !important; background: none !important; }
+.hero-home.hero-photo + .page.page-overlap .seg span { display: inline-block; padding: 0 0 8px !important; border-bottom: 2px solid transparent; color: var(--label-2); font-weight: 600; transition: color .15s var(--ease), border-color .15s var(--ease); }
+.hero-home.hero-photo + .page.page-overlap .seg input:checked + span { color: var(--navy); border-bottom-color: var(--accent, #E5472A); }
+.hero-home.hero-photo + .page.page-overlap .search-grid { margin-top: 24px !important; border-top: 1px solid var(--sep) !important; padding-top: 4px !important; }
+.hero-home.hero-photo + .page.page-overlap .field-btn, .hero-home.hero-photo + .page.page-overlap .dates input, .hero-home.hero-photo + .page.page-overlap .dates .field { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding-left: 4px !important; }
+.hero-home.hero-photo + .page.page-overlap .field-btn:hover { background: var(--fill-2) !important; }
+.hero-home.hero-photo + .page.page-overlap .od { border-right: 1px solid var(--sep); }
+.hero-home.hero-photo + .page.page-overlap .dates { border-right: 1px solid var(--sep); padding-left: 16px; }
+.hero-home.hero-photo + .page.page-overlap .dates .field + .field { border-left: 1px solid var(--sep); }
+.hero-home.hero-photo + .page.page-overlap .pax-btn { border-right: 1px solid var(--sep); padding-left: 16px !important; }
+.hero-home.hero-photo + .page.page-overlap .swap { background: none !important; border: 1px solid var(--sep); }
+.hero-home.hero-photo + .page.page-overlap .search-go { border-radius: 0 !important; }
+@media (max-width: 759px) { .hero-home.hero-photo + .page.page-overlap .od, .hero-home.hero-photo + .page.page-overlap .dates, .hero-home.hero-photo + .page.page-overlap .pax-btn { border-right: 0; } }
