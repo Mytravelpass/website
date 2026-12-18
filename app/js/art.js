@@ -153,12 +153,12 @@ export function countryPictureSrc(code) {
 // `eager`: for a small, known-visible set of photos (the Popular Visas grid, filled in right after the home
 // page itself has rendered) - loaded as soon as they're added to the page instead of waiting on scroll
 // position, so the whole row of photos appears together rather than one by one as the visitor scrolls to them.
-export function countryPicture(code, name, { cls = 'country-img', eager = false } = {}) {
+export function countryPicture(code, name, { cls = 'country-img', eager = false, sizes = '(max-width: 700px) 100vw, 720px' } = {}) {
   const photo = countryPhotoUrl(code);
   const loadAttr = eager ? '' : ' loading="lazy"';
   if (!photo) return `<figure class="${cls}"><img src="${esc(countryPictureSrc(code))}" alt="${esc(name || code)}"${loadAttr}></figure>`;
   // a real photograph; if it cannot load, the illustration takes its place
-  return `<figure class="${cls} is-photo" style="background-color:${countryTint(code)}"><img src="${esc(photo)}" srcset="${esc(countryPhotoUrl(code, 640))} 640w, ${esc(photo)} 1280w" sizes="(max-width: 700px) 100vw, 720px" alt="${esc(name || code)}"${loadAttr} decoding="async" data-fallback="${esc(countryPictureSrc(code))}"></figure>`;
+  return `<figure class="${cls} is-photo" style="background-color:${countryTint(code)}"><img src="${esc(photo)}" srcset="${esc(countryPhotoUrl(code, 480))} 480w, ${esc(countryPhotoUrl(code, 640))} 640w, ${esc(countryPhotoUrl(code, 960))} 960w, ${esc(photo)} 1280w" sizes="${sizes}" alt="${esc(name || code)}"${loadAttr} decoding="async" data-fallback="${esc(countryPictureSrc(code))}"></figure>`;
 }
 
 // Home panel picture: a large modern-city photo for the service when one is set, otherwise the country picture.
