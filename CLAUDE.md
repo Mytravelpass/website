@@ -162,4 +162,12 @@
   the icons and the menu line. Large titles are weight 500 (tracking unchanged). Home panels alternate white and one neutral (#F6F7F9), not a tint per section. Hairlines are lighter (`--hair-tone` 10%).
   More air: taller title areas, sections 80px apart on desktop (64 tablet, 48 phone), home panels 136px (96, 64). Coral buttons, square corners, white ground and Inter are unchanged.
   To undo, revert the single commit titled "Quiet luxury look". Add new styles after this layer.
+- Home page redesign (18 Dec 2026, owner's request; the "HOME REDESIGN" layer at the END of `app/css/styles.css`; it replaces the home-page panel list in the "Apple-style" note above):
+  photo hero (`.hero-photo`: one destination photograph under a navy veil, white title, the search box overlapping its lower edge), a facts strip (`trustStrip()`, `.trust`: registered company with the SECP CUIN
+  from `agency`, full price before booking, visa checklists with the country count taken from the catalogue; only facts that are true today, no reviews, partner logos or awards until they are real),
+  one services grid (`SERVICE_CARDS`, `.svc-grid`: two large photo cards and four smaller ones, the whole card is the link), Popular Visas, the agent partner band, "More to book." links (Immigration lives here now),
+  "Why My Travel Pass." with three promises (`.why-three`) and "Ways to pay.". The full-width service panels (`band()`) are gone on purpose. Sections are white, divided by space.
+  Photographs: every photo box is filled with that photo's own average colour while it loads (`PHOTO_TINT` in `app/js/landmarks.js`; a new photo needs an entry), and `cardPicture()` in `art.js` gives `sizes` so small cards do not download full-width files.
+  The preview notice sits above the footer in the public build (`demo-banner-foot`, moved by `enquiryMode()`), not across the top; flight and hotel results say the fares are samples.
+  To undo, revert the single commit titled "Home page redesign".
 

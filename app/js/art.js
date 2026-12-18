@@ -1,4 +1,4 @@
-import { countryPhotoUrl, PANEL_PHOTO, panelPhotoUrl } from './landmarks.js';
+import { countryPhotoUrl, PANEL_PHOTO, panelPhotoUrl, photoTint, countryTint } from './landmarks.js';
 // Visuals for flights and hotels.
 // Airlines: a tail-fin badge with the airline code in a colour close to the airline's own. When the supplier sends
 // an official logo URL (offer.logoUrl or segment.logoUrl), that is shown instead.
@@ -158,7 +158,7 @@ export function countryPicture(code, name, { cls = 'country-img', eager = false 
   const loadAttr = eager ? '' : ' loading="lazy"';
   if (!photo) return `<figure class="${cls}"><img src="${esc(countryPictureSrc(code))}" alt="${esc(name || code)}"${loadAttr}></figure>`;
   // a real photograph; if it cannot load, the illustration takes its place
-  return `<figure class="${cls} is-photo"><img src="${esc(photo)}" srcset="${esc(countryPhotoUrl(code, 640))} 640w, ${esc(photo)} 1280w" sizes="(max-width: 700px) 100vw, 720px" alt="${esc(name || code)}"${loadAttr} decoding="async" data-fallback="${esc(countryPictureSrc(code))}"></figure>`;
+  return `<figure class="${cls} is-photo" style="background-color:${countryTint(code)}"><img src="${esc(photo)}" srcset="${esc(countryPhotoUrl(code, 640))} 640w, ${esc(photo)} 1280w" sizes="(max-width: 700px) 100vw, 720px" alt="${esc(name || code)}"${loadAttr} decoding="async" data-fallback="${esc(countryPictureSrc(code))}"></figure>`;
 }
 
 // Home panel picture: a large modern-city photo for the service when one is set, otherwise the country picture.
@@ -173,9 +173,9 @@ export function panelPicture(key, code, name, priority = false) {
   if (!P) {
     const big = countryPhotoUrl(code, 2800);
     if (!big) return countryPicture(code, name, { cls: 'ap-img', eager: true });
-    return `<figure class="ap-img is-photo"><img src="${esc(countryPhotoUrl(code, 1920))}" srcset="${esc(countryPhotoUrl(code, 960))} 960w, ${esc(countryPhotoUrl(code, 1920))} 1920w, ${esc(big)} 2800w" sizes="100vw" alt="${esc(name || code)}" decoding="async"${fp} data-fallback="${esc(countryPictureSrc(code))}"></figure>`;
+    return `<figure class="ap-img is-photo" style="background-color:${countryTint(code)}"><img src="${esc(countryPhotoUrl(code, 1920))}" srcset="${esc(countryPhotoUrl(code, 960))} 960w, ${esc(countryPhotoUrl(code, 1920))} 1920w, ${esc(big)} 2800w" sizes="100vw" alt="${esc(name || code)}" decoding="async"${fp} data-fallback="${esc(countryPictureSrc(code))}"></figure>`;
   }
-  return `<figure class="ap-img is-photo"><img src="${esc(panelPhotoUrl(P.id, 1920))}" srcset="${esc(panelPhotoUrl(P.id, 960))} 960w, ${esc(panelPhotoUrl(P.id, 1920))} 1920w, ${esc(panelPhotoUrl(P.id, 2800))} 2800w" sizes="100vw" alt="${esc(P.alt)}" style="object-position:${P.pos}" decoding="async"${fp} data-fallback="${esc(countryPictureSrc(code))}"></figure>`;
+  return `<figure class="ap-img is-photo" style="background-color:${photoTint(P.id)}"><img src="${esc(panelPhotoUrl(P.id, 1920))}" srcset="${esc(panelPhotoUrl(P.id, 960))} 960w, ${esc(panelPhotoUrl(P.id, 1920))} 1920w, ${esc(panelPhotoUrl(P.id, 2800))} 2800w" sizes="100vw" alt="${esc(P.alt)}" style="object-position:${P.pos}" decoding="async"${fp} data-fallback="${esc(countryPictureSrc(code))}"></figure>`;
 }
 
 // Excursions: a scene that matches what the excursion is (desert, water, mountains, culture, city)
@@ -209,4 +209,15 @@ if (typeof document !== 'undefined' && !window.__airLogoFallback) {
 function airlineMarkBadge(code) {
   const c = String(code || '').toUpperCase().slice(0, 3), col = AIRLINE_COLOURS[c] || `hsl(${hash(c) % 360} 55% 32%)`;
   return `<span class="air-mark" style="--air:${col}"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M27 4 L36 4 L22 36 L9 36 Z" fill="rgba(255,255,255,.16)"/></svg><b>${esc(c)}</b></span>`;
+}
+
+// Home page: a photograph that fills a service card or the hero. `key` is a PANEL_PHOTO entry, otherwise the country's photo is used.
+// `sizes` tells the browser how wide the picture is shown, so a small card never downloads the full-width file.
+export function cardPicture(key, code, alt, { sizes = '100vw', cls = 'svc-img', priority = false, pos = '' } = {}) {
+  const P = PANEL_PHOTO[key];
+  const url = (w) => (P ? panelPhotoUrl(P.id, w) : countryPhotoUrl(code, w));
+  if (!P && !countryPhotoUrl(code)) return countryPicture(code, alt, { cls, eager: priority });
+  const tint = P ? photoTint(P.id) : countryTint(code);
+  const at = pos || (P && P.pos) || '';
+  return `<figure class="${cls} is-photo" style="background-color:${tint}"><img src="${esc(url(1280))}" srcset="${[640, 960, 1280, 1920, 2560].map((w) => `${esc(url(w))} ${w}w`).join(', ')}" sizes="${sizes}" alt="${esc(alt)}"${at ? ` style="object-position:${at}"` : ''}${priority ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async" data-fallback="${esc(countryPictureSrc(code))}"></figure>`;
 }
