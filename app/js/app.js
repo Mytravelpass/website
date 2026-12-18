@@ -106,6 +106,7 @@ async function render() {
     // a section page (e.g. /visa/turkey/) keeps its own title on the screen it was made for
     if (document.documentElement.dataset.route !== path) document.title = t && path !== '/' ? `${t} | ${app}` : `${app} | Flights, Hotels, Make Your Tour, Visa and Insurance`;
   }
+  { const mb = $('#nav-more-btn'); if (mb) { mb.setAttribute('aria-expanded', 'false'); if (document.activeElement?.closest?.('#nav-more-menu')) document.activeElement.blur(); mb.classList.toggle('active', !!$('#nav-more-menu a.active')); } } // the More menu closes on every move and is lit when one of its sections is open
   const view = $('#view');
   view.dataset.route = path;
   let redirect = null;
@@ -237,3 +238,14 @@ async function start() {
 }
 
 start();
+
+// The "More" menu in the desktop header: opens on click or keyboard, closes on Escape, on a click elsewhere and on every move to another screen.
+{
+  const btn = document.getElementById('nav-more-btn');
+  if (btn) {
+    const set = (open) => btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.addEventListener('click', (e) => { e.stopPropagation(); set(btn.getAttribute('aria-expanded') !== 'true'); });
+    document.addEventListener('click', (e) => { if (!e.target.closest?.('#nav-more-menu')) set(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') { set(false); btn.focus(); } });
+  }
+}

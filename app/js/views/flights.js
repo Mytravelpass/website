@@ -79,7 +79,7 @@ async function searchPage(view, q, landing) {
       <p>Every fare with its timings, stops, baggage and rules, and the full price shown before you book.</p>
     </div>
   </section>` : `<section class="hero hero-travel hero-home hero-photo">
-    ${cardPicture('', 'MV', '', { cls: 'hero-bg', sizes: '100vw', priority: true, pos: '50% 62%' })}
+    ${cardPicture('', 'CH', '', { cls: 'hero-bg', sizes: '100vw', priority: true, pos: '50% 78%' })}
     <div class="hero-inner">
       <h1>Your whole trip, in one place</h1>
       <p>Flights, hotels, tours and visas, with the full price before you book.</p>
@@ -128,6 +128,12 @@ async function searchPage(view, q, landing) {
   <section class="svc" aria-labelledby="svc-head"><div class="ap-in">
     <h2 id="svc-head">Everything for the trip.</h2>
     <div class="svc-grid">${SERVICE_CARDS.map(serviceCard).join('')}</div></div></section>
+  <section class="how" aria-labelledby="how-head"><div class="ap-in"><h2 id="how-head">How it works.</h2>
+    <ol class="how-three">
+      <li><h3>Search</h3><p>Flights, hotels, tours and visas in one place, with every option listed.</p></li>
+      <li><h3>See the full price</h3><p>Taxes, charges and every rule are shown before you choose.</p></li>
+      <li><h3>Pay once${state.config?.enquiryMode ? ' <small>(opening soon)</small>' : ''}</h3><p>We book everything at the price shown as soon as payment arrives.</p></li>
+    </ol></div></section>
   <section class="ap-band ap-visa" id="home-dest" aria-labelledby="dest-head" hidden>
     <div class="ap-in"><div class="ap-copy"><h2 id="dest-head">Know exactly what to submit.</h2><p>A document checklist, fee and processing time for every country.</p>
       <div class="ap-cta"><a class="pill pill-main" href="#/visa">See All Visas</a><a class="pill pill-alt" href="#/visa?tab=student">Student Visas</a></div></div>
@@ -155,7 +161,7 @@ async function searchPage(view, q, landing) {
     const picks = [...by.values()].slice(0, 8); const grid = $('#pv-grid', view);
     const tv = $('#trust-visas', view); if (tv && by.size > 20) tv.textContent = `Documents, fees and processing times for ${by.size} countries and territories.`;
     if (!grid || !picks.length) return;
-    grid.innerHTML = picks.map((p) => `<a class="pv-card" href="#/visa?country=${encodeURIComponent(p.country)}">${countryPicture(p.countryCode, p.country, { cls: 'pv-img', eager: true })}<span class="pv-body"><strong>${esc(p.country)}</strong><small>Visa from ${money(p.fee, p.currency)}</small></span></a>`).join('');
+    grid.innerHTML = picks.map((p) => `<a class="pv-card" href="#/visa?country=${encodeURIComponent(p.country)}">${countryPicture(p.countryCode, p.country, { cls: 'pv-img', eager: true, sizes: '(max-width: 640px) 50vw, (max-width: 1100px) 50vw, 25vw' })}<span class="pv-body"><strong>${esc(p.country)}</strong><small>Visa from ${money(p.fee, p.currency)}</small></span></a>`).join('');
     $('#home-dest', view).hidden = false;
   }).catch(() => {});
 
