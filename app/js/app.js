@@ -127,6 +127,11 @@ async function render() {
   } else {
     await paint();
   }
+  // Every screen has one main heading for screen readers and search engines: detail screens title themselves with an h2 in the results head.
+  if (id === renderId && !view.querySelector('h1')) {
+    const h = view.querySelector('.results-head h2');
+    if (h) { h.setAttribute('role', 'heading'); h.setAttribute('aria-level', '1'); }
+  }
   if (redirect) return go(redirect, { replace: true });
   if (id === renderId) { enhanceDateFields(view); window.scrollTo(0, 0); }
 }
