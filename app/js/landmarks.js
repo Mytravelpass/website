@@ -93,7 +93,7 @@ export function countryPhotoUrl(code, width = 1280) {
 // city skyline (Unsplash License, free commercial use). `pos` is the crop focus (object-position) so the subject stays in frame.
 export const PANEL_PHOTO = {
   hotels: { id: '1561501900-3701fa6a0864', pos: '50% 60%', alt: 'A resort hotel with an infinity pool and sun loungers at sunset' },
-  imm:    { id: '1655722724451-0df658a2ab23', pos: '50% 55%', alt: 'A passport standing on stamped visa pages and a world map' },
+  imm:    { id: '1629671119816-f39d021f1037', pos: '50% 38%', alt: 'A domed government building at the end of a tree-lined avenue' },
   crz:    { id: '1554254648-2d58a1bc3fd5', pos: '50% 58%', alt: 'A cruise ship at sea under a golden sunset' },
   ins:    { id: '1772305436753-e308844ecda2', pos: '50% 42%', alt: 'A smiling family of four laughing together on a beach' },
   tour:   { id: '1502228362178-086346ac6862', pos: '50% 60%', alt: 'City skyline at sunset, reflected in the water' },
@@ -104,6 +104,7 @@ export function panelPhotoUrl(id, width) { return `https://images.unsplash.com/p
 // The average colour of each photograph above (sampled in December 2026). A picture's box is filled with it while the photo loads,
 // so a slow or blocked photo shows as its own colour, never as an empty grey box. A new photo needs an entry here (a missing one falls back to grey).
 export const PHOTO_TINT = {
+  '1629671119816-f39d021f1037':'6e7473',
   '1655722724451-0df658a2ab23':'8b9da9',
   '1655722723123-c68bdb4f3ce0':'686a75',
   '1532188142562-df556b861e6a':'413c37', '1554254648-2d58a1bc3fd5':'ba8258',
