@@ -90,9 +90,12 @@ async function staleWhileRevalidate(request, cacheName) {
   return cached || (await network) || fetch(request);
 }
 
+// A page is always checked with the server before it is shown (`cache: 'no-cache'` = ask "has this changed?", a tiny
+// answer when it has not). Without it the browser kept showing its saved copy of a page for up to 10 minutes after
+// a new version was published, with the old clip and old layout, which looked as if nothing had been uploaded.
 async function networkFirstNavigation(request) {
   try {
-    const res = await fetch(request);
+    const res = await fetch(request, { cache: 'no-cache' });
     if (res && res.ok) (await caches.open(SHELL_CACHE)).put(request, res.clone());
     return res;
   } catch {
