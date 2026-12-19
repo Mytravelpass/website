@@ -1,14 +1,25 @@
-// Short looping clips for the home-page service panels. Free for commercial use, no credit required (Pexels License).
-// Each file lives in app/video/ (about 3 MB, 1280px wide, no sound) and plays on top of the panel's picture; if a file is missing or cannot play,
-// the picture underneath simply stays. Add a clip by putting the file in app/video/ and listing it here; tests check every listed file exists.
+// Short looping clips for the home page. Each file lives in app/video/ (no sound) and plays in the panel's picture box; if a file is
+// missing or cannot play, the poster or picture underneath simply stays. Add a clip by putting the file in app/video/ and listing
+// it here; tests check every listed file exists and is under 6 MB.
+// `hero` is the home trailer (19 Dec 2026): five clips the owner supplied (an underground train arriving, Trafalgar Square,
+// a shopping street in Japan, snow in a Canadian village, two hands meeting over city lights), cut to the hero frame, cross-faded,
+// 15 seconds, looping without a seam, with no captions. Four are Mixkit clips (free licence, no credit required); the owner is to
+// confirm the licence of the fifth (the hands). A street-name sign in the snow clip is blurred so no wording is readable.
 export const SERVICE_VIDEOS = {
-  hero: 'video/hero.mp4',
+  hero: 'video/hero-trailer.mp4',
   // hotels: 'video/hotels.mp4',
   // tour: 'video/tour.mp4',
   // imm: 'video/immigration.mp4',
   // ins: 'video/insurance.mp4',
   // trf: 'video/transfers.mp4',
   // crz: 'video/cruises.mp4',
+};
+
+// A second cut of the same clip for phones (480px wide and under), where the picture box is close to 2:1 and not the wide
+// strip of the computer version: the browser picks one file by the `media` of its <source> when the clip loads, so a phone
+// never downloads the wide file. Same length, same scenes, same first frame as the wide one.
+export const PHONE_VIDEOS = {
+  hero: 'video/hero-trailer-phone.mp4',
 };
 
 // `poster`: a still frame shown before the clip can play (and if it never can); for a clip that IS the picture
@@ -18,7 +29,8 @@ export function videoTag(key, { poster = '', only = false } = {}) {
   if (!SERVICE_VIDEOS[key]) return '';
   const posterAttr = poster ? ` poster="${poster}"` : '';
   const onlyAttr = only ? ' data-only="1"' : '';
-  return `<video class="ap-vid" muted loop playsinline preload="none"${posterAttr}${onlyAttr} aria-hidden="true" tabindex="-1" disablepictureinpicture><source src="${SERVICE_VIDEOS[key]}" type="video/mp4"></video>`;
+  const phone = PHONE_VIDEOS[key] ? `<source src="${PHONE_VIDEOS[key]}" type="video/mp4" media="(max-width: 480px)">` : '';
+  return `<video class="ap-vid" muted loop playsinline preload="none"${posterAttr}${onlyAttr} aria-hidden="true" tabindex="-1" disablepictureinpicture>${phone}<source src="${SERVICE_VIDEOS[key]}" type="video/mp4"></video>`;
 }
 
 // Play a clip only while its panel is on screen; skip them for people who asked for less motion or are saving data.
