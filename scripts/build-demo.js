@@ -202,7 +202,7 @@ if (PUBLIC) {
   const slug = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const NAME = 'My Travel Pass';
   const pages = [
-    ['', '/', `${NAME} | Flights, Hotels, Make Your Tour, Visa and Insurance`, 'Book flights and hotels, make your own tour step by step, apply for visas and buy travel insurance, with the full price shown before you book.'],
+    ['', '/', `${NAME} | Flights, Hotels, Make Your Tour, Visa and Insurance`, 'Bring your passport; the rest is ours. Book flights and hotels, make your own tour, apply for visas and buy travel insurance, with the full price shown before you book.'],
     ['flights/', '/flights', `Flights | ${NAME}`, 'Compare fares on all major airlines, with timings, stops, baggage and fare rules shown before you book.'],
     ['hotels/', '/hotels', `Hotels | ${NAME}`, 'Hotels worldwide with room types, cancellation terms and the full price for your stay shown up front.'],
     ['make-your-tour/', '/packages', `Make Your Tour | ${NAME}`, 'Build your own tour step by step: flights, hotels, excursions, a private guide and transport, with a day-by-day itinerary and one full price.'],
@@ -252,7 +252,7 @@ if (PUBLIC) {
       ${(v.notes || []).length ? `<h2>Good to know</h2><ul>${v.notes.map((n) => `<li>${escA(n)}</li>`).join('')}</ul>` : ''}` : '';
     // The visa index lists every country page, so crawlers can reach all of them from one place.
     const countries = dir === 'visa/' ? `<h2>Visas by country</h2><ul>${Object.entries(visaByDir).map(([d, x]) => `<li><a href="/${d}">${escA(x.country)}: ${escA(x.type)}</a></li>`).join('')}</ul>` : '';
-    return `<main id="view" tabindex="-1"><div class="page seo-static"><h1 class="page-title">${escA(dir ? title.split(' | ')[0] : 'Your whole trip, in one place')}</h1><p>${escA(desc)}</p>${facts}${countries}
+    return `<main id="view" tabindex="-1"><div class="page seo-static"><h1 class="page-title">${escA(dir ? title.split(' | ')[0] : 'Bring your passport.')}</h1><p>${escA(desc)}</p>${facts}${countries}
       <nav aria-label="Explore ${NAME}"><h2>Explore ${NAME}</h2><ul>${MAIN_LINKS.filter((d) => d !== dir).map((d) => `<li><a href="/${d}">${escA(label(d))}</a></li>`).join('')}</ul></nav></div></main>`;
   };
   const visaService = (dir) => visaByDir[dir] ? `\n  <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Service', name: `${visaByDir[dir].country} ${visaByDir[dir].type}`, serviceType: 'Visa application assistance', description: visaByDir[dir].description, provider: { '@type': 'TravelAgency', name: NAME, url: domain + '/' }, url: domain + '/' + dir }).replace(/</g, '\\u003c')}</script>` : '';

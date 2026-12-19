@@ -210,3 +210,12 @@
 - Nothing is written on the home clip (19 Dec 2026, owner's request; the "Hero trailer, clean frame" layer at the END of `app/css/styles.css`; it replaces the notes above
   about the title over the hero picture, the navy shade and `textLeft`): the title and its line sit under the picture on the white page, on the left edge of the search box,
   at the page-title sizes (56 / 44 / 34px). The picture box is `figure.hero-bg` (1280/388.8; 216px minimum on phones). To undo, revert the single commit titled "Hero title under the trailer".
+- Voice (19 Dec 2026, owner's decision): the slogan is "Bring your passport." with the second line "The rest is ours." It is the home page title and the theme of every text on the site:
+  the customer brings one small thing (a passport, documents, a choice) and we do the work. Write in that voice: "you" for the customer, "we" for the company, the customer's part first and
+  short, then what we do, in plain confident sentences ("Choose the room. We show the full price and confirm it with the hotel."). No exclamation marks, no "dreams", "seamless" or
+  "hassle-free", and no list of adjectives. Promise our work (we check, prepare, submit, book, follow through), never a result that someone else decides: a visa, an admission or an
+  immigration case is decided by the authority or university, so never write that we get, secure or guarantee one. Every sentence must be true of what the section really does today.
+  The legal pages keep their formal register and are not written in this voice. Texts changed for it: home page (title, cards, "How it works.", visa band, "Why My Travel Pass."),
+  the intro lines of Flights, Hotels, Visa, Student Visas, Immigration, Travel Insurance and Make Your Tour, the footer line, the page descriptions and the app description.
+  To undo, revert the single commit titled "Bring your passport: slogan and voice".
+

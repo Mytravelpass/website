@@ -27,11 +27,11 @@ function defaultSearch() {
 // Home page (18 Dec 2026 redesign): photo hero and search box, a strip of facts about the company, one grid of service cards, popular visas, three promises.
 // [name, benefit line, link, PANEL_PHOTO key, country code for the fallback picture, large?]
 const SERVICE_CARDS = [
-  ['Hotels', 'Every room with its cancellation terms and the full price, up front.', '#/hotels', 'hotels', 'US', true],
-  ['Make Your Tour', 'Pick each flight, hotel, excursion and transfer. One plan, one price.', '#/packages', 'tour', 'FR', true],
-  ['Visa', 'Visit visas, student visas and immigration — a checklist for every country.', '#/visa', 'imm', 'GB', false],
+  ['Hotels', 'You choose the room. We show the full price and confirm it with the hotel.', '#/hotels', 'hotels', 'US', true],
+  ['Make Your Tour', 'You pick each flight, hotel and excursion. We book all of it at one price.', '#/packages', 'tour', 'FR', true],
+  ['Visa', 'Bring the documents. We check each one and prepare the file.', '#/visa', 'imm', 'GB', false],
   ['Travel Insurance', 'Cover the embassy accepts.', '#/insurance', 'ins', 'CH', false],
-  ['Transfers', 'Airport pickup and drop-off, or a car of your own to rent.', '#/airport-transfers', 'trf', 'AE', false],
+  ['Transfers', 'A car arranged before you land, or one of your own to rent.', '#/airport-transfers', 'trf', 'AE', false],
   ['Cruises', 'Full board, cabin to shore.', '#/cruises', 'crz', 'NO', false],
 ];
 const serviceCard = ([name, line, href, key, code, large]) => `<a class="svc-card${large ? ' svc-lg' : ''}" href="${href}">${cardPicture(key, code, '', { sizes: large ? '(max-width: 640px) 100vw, 50vw' : '(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 25vw' })}<span class="svc-cap"><strong>${name}</strong><small>${line}</small></span></a>`;
@@ -66,13 +66,13 @@ async function searchPage(view, q, landing) {
     <div class="hero-inner">
       <span class="overline">Flight Reservation Service</span>
       <h1>Flights</h1>
-      <p>Every fare with its timings, stops, baggage and rules, and the full price shown before you book.</p>
+      <p>Choose your fare. We show its timings, stops, baggage and rules, and the full price, before you book.</p>
     </div>
   </section>` : `<section class="hero hero-travel hero-home hero-photo${PANEL_PHOTO.hero?.textLeft ? ' hero-left' : ''}">
     ${cardPicture('hero', 'CH', '', { cls: 'hero-bg', sizes: '100vw', priority: true, video: 'only', poster: 'img/hero-trailer-poster.jpg' })}
     <div class="hero-inner">
-      <h1>Your whole trip, in one place</h1>
-      <p>Flights, hotels, tours and visas, with the full price before you book.</p>
+      <h1>Bring your passport.</h1>
+      <p>The rest is ours: flights, hotels, tours, visas and insurance, with the full price before you book.</p>
     </div>
   </section>`}
   <div class="page page-overlap">
@@ -108,16 +108,16 @@ async function searchPage(view, q, landing) {
   </div>
   ${landing ? '' : `
   <section class="svc" aria-labelledby="svc-head"><div class="ap-in">
-    <h2 id="svc-head">Everything for the trip.</h2>
+    <h2 id="svc-head">What we take care of.</h2>
     <div class="svc-grid">${SERVICE_CARDS.map(serviceCard).join('')}</div></div></section>
   <section class="how" aria-labelledby="how-head"><div class="ap-in"><h2 id="how-head">How it works.</h2>
     <ol class="how-three">
-      <li><h3>Search</h3><p>Flights, hotels, tours and visas in one place, with every option listed.</p></li>
-      <li><h3>See the full price</h3><p>Taxes, charges and every rule are shown before you choose.</p></li>
-      <li><h3>Pay once${state.config?.enquiryMode ? ' <small>(opening soon)</small>' : ''}</h3><p>We book everything at the price shown as soon as payment arrives.</p></li>
+      <li><h3>Bring your passport</h3><p>Tell us where you are going. Flights, hotels, tours and visas are all here, with every option listed.</p></li>
+      <li><h3>See the full price</h3><p>We show taxes, charges and every rule before you choose. Nothing is added later.</p></li>
+      <li><h3>Leave the rest to us${state.config?.enquiryMode ? ' <small>(opening soon)</small>' : ''}</h3><p>Pay once. We book everything at the price shown and follow each booking and file through to the end.</p></li>
     </ol></div></section>
   <section class="ap-band ap-visa" id="home-dest" aria-labelledby="dest-head" hidden>
-    <div class="ap-in"><div class="ap-copy"><h2 id="dest-head">Know exactly what to submit.</h2><p>A document checklist, fee and processing time for every country.</p>
+    <div class="ap-in"><div class="ap-copy"><h2 id="dest-head">You bring the documents.</h2><p>We give you the exact checklist, fee and processing time for every country, and check each document you send.</p>
       <div class="ap-cta"><a class="pill pill-main" href="#/visa">See All Visas</a><a class="pill pill-alt" href="#/visa?tab=student">Student Visas</a></div></div>
       <div class="pv-grid" id="pv-grid"></div></div>
   </section>
@@ -126,9 +126,9 @@ async function searchPage(view, q, landing) {
     <p><a href="#/visa?tab=immigration">Immigration</a><a href="#/excursions">Excursions</a><a href="#/attractions">Attractions</a><a href="#/events">Events</a><a href="#/esim">eSIM</a><a href="#/ferry">Ferry</a><a href="#/rail">Rail</a><a href="#/bus">Buses</a><a href="#/car-rental">Car Rental</a><a href="#/news">Travel News</a></p></div></nav>
   <section class="ap-why" aria-labelledby="why-head"><div class="ap-in"><h2 id="why-head">Why My Travel Pass.</h2>
     <div class="why-grid why-three">
-      <div><span class="why-ic">${icon('lock')}</span><h4>Prices locked once paid</h4><p>Everything is booked at the price shown as soon as you pay, so it cannot rise afterwards.</p></div>
-      <div><span class="why-ic">${icon('check')}</span><h4>Nothing added at payment</h4><p>Every total includes taxes and charges and is shown before you book.</p></div>
-      <div><span class="why-ic">${icon('doc')}</span><h4>Every rule shown first</h4><p>Baggage, change, refund and cancellation terms appear before you choose.</p></div>
+      <div><span class="why-ic">${icon('lock')}</span><h4>Prices locked once paid</h4><p>We book everything at the price shown as soon as you pay, so it cannot rise afterwards.</p></div>
+      <div><span class="why-ic">${icon('check')}</span><h4>Nothing added at payment</h4><p>Every total we show includes taxes and charges, before you book.</p></div>
+      <div><span class="why-ic">${icon('doc')}</span><h4>Every rule shown first</h4><p>We show baggage, change, refund and cancellation terms before you choose.</p></div>
     </div></div></section>
     <section class="ap-more ap-pay" aria-labelledby="pay-mc-title"><div class="ap-in"><h2 id="pay-mc-title">Ways to pay.</h2>
       <div class="pay-ways">${[ 'Visa', 'Mastercard', 'Debit cards', 'Credit cards', 'Bank transfer' ].map((m) => `<span>${m}</span>`).join('')}</div>

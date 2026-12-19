@@ -31,10 +31,10 @@ const uniMark = (name) => `<span class="air-mark" style="--air:hsl(${uniHash(nam
 export async function list(view, _p, q) {
   const tab = ['mine', 'immigration', 'student'].includes(q?.get('tab')) ? q.get('tab') : 'browse';
   const hero = tab === 'immigration'
-    ? { overline: 'Immigration', h1: 'Immigration', p: 'Routes to live, work or settle long-term abroad, country by country.' }
+    ? { overline: 'Immigration', h1: 'Immigration', p: 'Tell us where you want to live. We set out each route to work or settle there and what it asks of you, country by country.' }
     : tab === 'student'
-      ? { overline: 'Student Visas', h1: 'Student Visas', p: 'Study abroad: what each country asks for, and what every document in your file must show.' }
-      : { overline: 'Visa Facilitation', h1: 'Visa', p: 'Review visa requirements, submit supporting documents and track the status of your application.' };
+      ? { overline: 'Student Visas', h1: 'Student Visas', p: 'Study abroad: bring your documents. We show what each country asks for and what every document in your file must show.' }
+      : { overline: 'Visa Facilitation', h1: 'Visa', p: 'Bring your documents. We show exactly what your country asks for, check each one and prepare your application.' };
   view.innerHTML = `<section class="hero hero-sm hero-travel"><div class="hero-inner"><span class="overline">${esc(hero.overline)}</span><h1>${esc(hero.h1)}</h1><p>${esc(hero.p)}</p>
     <div class="seg seg-hero"><a class="${tab === 'browse' ? 'on' : ''}" href="#/visa">Visit Visas</a><a class="${tab === 'student' ? 'on' : ''}" href="#/visa?tab=student">Student Visas</a><a class="${tab === 'mine' ? 'on' : ''}" href="#/visa?tab=mine">Application Status</a><a class="${tab === 'immigration' ? 'on' : ''}" href="#/visa?tab=immigration">Immigration</a></div></div></section>
     <div class="${tab === 'immigration' ? 'page' : 'page page-overlap'}" id="vbody">${loading()}</div>`;

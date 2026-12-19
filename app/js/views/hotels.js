@@ -31,7 +31,7 @@ export async function home(view) {
     <div class="hero-inner">
       <span class="overline">Hotel Reservation Service</span>
       <h1>Search and Reserve Hotels</h1>
-      <p>Search hotel availability, compare room rates and reserve accommodation worldwide.</p>
+      <p>Choose the room. We show its rate, meal plan and cancellation terms in full, and confirm it with the hotel.</p>
     </div>
   </section>
   <div class="page page-overlap">

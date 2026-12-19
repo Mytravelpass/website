@@ -39,7 +39,7 @@ export async function home(view) {
   <section class="hero hero-travel"><div class="hero-inner">
     <span class="overline">Tour Planner</span>
     <h1>Make Your Tour</h1>
-    <p>Build your trip step by step: destination, visa, flights, hotels, excursions and how you get around. See the full itinerary and price before you book.</p>
+    <p>Choose each step: destination, visa, flights, hotels, excursions and how you get around. We show the full itinerary and price, then book all of it.</p>
   </div></section>
   <div class="page page-overlap">
     <form class="card search-card tb-form" id="tb-form" novalidate>

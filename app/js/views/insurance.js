@@ -31,7 +31,7 @@ export async function home(view) {
     <div class="hero-inner">
       <span class="overline">Travel Insurance Service</span>
       <h1>Travel Insurance</h1>
-      <p>Obtain cover for emergency medical expenses, repatriation and travel disruption, including cover that meets Schengen visa requirements.</p>
+      <p>Choose a plan. We issue cover for emergency medical expenses, repatriation and travel disruption, including cover that meets Schengen visa requirements.</p>
     </div>
   </section>
   <div class="page page-overlap">

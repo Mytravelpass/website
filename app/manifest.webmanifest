@@ -1,7 +1,7 @@
 {
   "name": "My Travel Pass",
   "short_name": "MyTravelPass",
-  "description": "Flights, hotels, your own tour, visas, travel insurance, things to do and transport, with the full price shown before you book.",
+  "description": "Bring your passport; the rest is ours. Flights, hotels, your own tour, visas, travel insurance, things to do and transport, with the full price shown before you book.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

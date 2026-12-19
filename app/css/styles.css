@@ -4074,7 +4074,7 @@ body .hero.hero-home.hero-photo:not(#_) figure.hero-bg { position: relative !imp
 body .hero.hero-home.hero-photo:not(#_) .hero-bg::after { content: none !important; }
 body .hero.hero-home.hero-photo:not(#_) .hero-inner { position: static !important; inset: auto !important; display: block !important; max-width: none !important; margin: 0 !important; padding: 32px 24px 0 !important; text-align: left !important; }
 body .hero.hero-home.hero-photo:not(#_) h1 { color: #0A2342 !important; font-size: 56px !important; line-height: 1.08 !important; max-width: none !important; margin: 0 !important; text-align: left !important; text-shadow: none !important; }
-body .hero.hero-home.hero-photo:not(#_) p { color: var(--ink-2, #44546C) !important; opacity: 1 !important; max-width: 40em !important; margin: 8px 0 0 !important; text-align: left !important; text-shadow: none !important; }
+body .hero.hero-home.hero-photo:not(#_) p { color: var(--ink-2, #44546C) !important; opacity: 1 !important; max-width: 60em !important; text-wrap: pretty; margin: 8px 0 0 !important; text-align: left !important; text-shadow: none !important; }
 body .hero-photo:not(#_) + .page.page-overlap { padding-top: 28px !important; }
 @media (max-width: 960px) { body .hero.hero-home.hero-photo:not(#_) h1 { font-size: 44px !important; } }
 @media (max-width: 640px) {
