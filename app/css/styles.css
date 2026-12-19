@@ -4057,3 +4057,28 @@ body .site-footer .footer-notice { max-width: none !important; margin-left: 0; m
 .legal-body .legal-no { position: absolute; left: 0; top: 0; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 .legal-body .legal-issued { margin: 0 0 4px; padding: 12px 0; border-top: 1px solid var(--line, #e5e8ee); border-bottom: 1px solid var(--line, #e5e8ee); font-size: 15px; line-height: 1.55; color: var(--ink-2); }
 @media (max-width: 640px) { .legal-body .legal-clause { padding-left: 2.75em; } }
+
+/* Hero trailer, clean frame (19 Dec 2026, owner's request: no text in the viewing frame). The home clip is now a
+   trailer cut from five clips (app/video/hero-trailer.mp4 for the wide frame, hero-trailer-phone.mp4 for phones,
+   see videos.js) and nothing is written on it: the title and its line sit under the picture, as plain navy text on
+   the white page, on the same left edge as the search box below, at the page-title sizes every other section uses
+   (56px computer, 44px tablet, 34px phone). The markup is unchanged (the title is still inside the hero section);
+   only the layout is: the picture box (figure.hero-bg) carries the frame's shape that the section used to carry
+   (1280/388.8, with the same phone minimum heights), the text block flows after it, and the navy veil is gone
+   because there is no text on the picture to protect. To undo, revert the single commit titled
+   "Hero title under the trailer". */
+body .hero.hero-home.hero-photo:not(#_) { display: block !important; aspect-ratio: auto !important; height: auto !important; min-height: 0 !important; overflow: visible !important; padding: 0 !important; background: #FFFFFF !important; }
+body .hero.hero-home.hero-photo:not(#_) figure.hero-bg { position: relative !important; inset: auto !important; display: block !important; width: 100% !important; height: auto !important; aspect-ratio: 1280 / 388.8 !important; overflow: hidden !important; }
+@media (max-width: 480px) { body .hero.hero-home.hero-photo:not(#_) figure.hero-bg { min-height: 216px !important; } }
+@media (min-width: 481px) and (max-width: 760px) { body .hero.hero-home.hero-photo:not(#_) figure.hero-bg { min-height: 189px !important; } }
+body .hero.hero-home.hero-photo:not(#_) .hero-bg::after { content: none !important; }
+body .hero.hero-home.hero-photo:not(#_) .hero-inner { position: static !important; inset: auto !important; display: block !important; max-width: none !important; margin: 0 !important; padding: 32px 24px 0 !important; text-align: left !important; }
+body .hero.hero-home.hero-photo:not(#_) h1 { color: #0A2342 !important; font-size: 56px !important; line-height: 1.08 !important; max-width: none !important; margin: 0 !important; text-align: left !important; text-shadow: none !important; }
+body .hero.hero-home.hero-photo:not(#_) p { color: var(--ink-2, #44546C) !important; opacity: 1 !important; max-width: 40em !important; margin: 8px 0 0 !important; text-align: left !important; text-shadow: none !important; }
+body .hero-photo:not(#_) + .page.page-overlap { padding-top: 28px !important; }
+@media (max-width: 960px) { body .hero.hero-home.hero-photo:not(#_) h1 { font-size: 44px !important; } }
+@media (max-width: 640px) {
+  body .hero.hero-home.hero-photo:not(#_) .hero-inner { padding: 24px 16px 0 !important; }
+  body .hero.hero-home.hero-photo:not(#_) h1 { font-size: 34px !important; }
+  body .hero-photo:not(#_) + .page.page-overlap { padding-top: 20px !important; }
+}

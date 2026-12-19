@@ -201,3 +201,12 @@
   instead of breaking the name; on phones plan cards put the price beside the name and the price note on its own line; everything tapped on a phone is at least 44px; the Make Your Tour step strip shows numbers
   only on phones (names hidden for sighted users, kept for screen readers) and the current step is navy with white text at every width; tour option cards on phones keep name and description in the wide column.
   A new `.tb-steps` child or card type listed in the "WHITE GROUND" background rule needs its own `!important` background if it must be dark. To undo, revert the single commit titled "Inspection fixes: spacing, alignment and text".
+- Home trailer (19 Dec 2026, owner's request): the home clip is a 15-second trailer cut from five clips the owner supplied, in two files chosen by the browser
+  (`app/js/videos.js`: `SERVICE_VIDEOS.hero` = `video/hero-trailer.mp4`, 1600x486 for the wide frame; `PHONE_VIDEOS.hero` = `video/hero-trailer-phone.mp4`, 864x432,
+  used at 480px and under through the `media` of its `<source>`). Both have the same scenes and the same first frame as the poster (`app/img/hero-trailer-poster.jpg`,
+  2.42:1 so its bottom part is the wide frame and its middle is the phone frame). No captions and no sound. When replacing a clip: keep each scene's subject inside
+  both frames, keep wording on signs out of the picture or blurred, keep the first and last frames the same picture (the loop), keep each file under 6 MB, and give the
+  files new names so browsers do not show a cached old clip. To undo, revert the single commit titled "Home hero trailer".
+- Nothing is written on the home clip (19 Dec 2026, owner's request; the "Hero trailer, clean frame" layer at the END of `app/css/styles.css`; it replaces the notes above
+  about the title over the hero picture, the navy shade and `textLeft`): the title and its line sit under the picture on the white page, on the left edge of the search box,
+  at the page-title sizes (56 / 44 / 34px). The picture box is `figure.hero-bg` (1280/388.8; 216px minimum on phones). To undo, revert the single commit titled "Hero title under the trailer".
