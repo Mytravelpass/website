@@ -4,7 +4,7 @@
 // Usage: node scripts/checks/modes.js [shots]
 const { chromium } = require('playwright');
 (async () => { const b = await chromium.launch(); const shots = process.argv[2] === 'shots';
-  for (const w of [320, 360, 390, 430, 700, 760, 820, 1000, 1001, 1100, 1280, 1440, 1920]) { const ctx = await b.newContext({ viewport: { width: w, height: 900 }, isMobile: w < 600, deviceScaleFactor: shots ? 1.5 : 1 }); const bad = [];
+  for (const w of [320, 360, 390, 430, 700, 760, 820, 960, 961, 980, 1000, 1001, 1100, 1280, 1440, 1920]) { const ctx = await b.newContext({ viewport: { width: w, height: 900 }, isMobile: w < 600, deviceScaleFactor: shots ? 1.5 : 1 }); const bad = [];
     for (const mode of [0, 1, 2]) { const p = await ctx.newPage(); await p.goto('http://localhost:8911/#/', { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(1300);
       await p.locator('.search-card .seg label').nth(mode).click(); await p.waitForTimeout(600);
       const o = await p.evaluate(() => { const out = []; const c = document.createElement('canvas').getContext('2d'); const card = document.querySelector('main .search-card');

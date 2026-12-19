@@ -1027,7 +1027,7 @@ html, body { background: #FFFFFF; }
 @media (max-width: 360px) { .tabbar a { font-size: 9px; } }
 /* phones use the tab bar; the text menu is for wider screens */
 @media (max-width: 760px) { .subnav { display: none; } }
-@media (min-width: 761px) and (max-width: 1100px) { .subnav a { font-size: 14px; padding: 9px 7px; } }
+@media (min-width: 761px) and (max-width: 960px) { .subnav a { font-size: 14px; padding: 9px 7px; } }
 .tabbar { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .tabbar a { overflow: hidden; white-space: nowrap; }
 .req-card .req-head .fi { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid var(--sep); border-radius: 12px; }
@@ -1892,7 +1892,7 @@ a.offer:hover, a.trip:hover, .pkg-card:hover { border-color: var(--hair); box-sh
 .hero .overline::before { display: none; }
 .hero h1 { font-size: clamp(30px, 4vw, 44px); line-height: 1.1; margin: 8px 0 10px; }
 .hero p { font-size: clamp(15px, 1.4vw, 17px); line-height: 1.55; color: var(--label-2); }
-@media (max-width: 1100px) { .hero-inner { padding-left: 16px; padding-right: 16px; } }
+@media (max-width: 960px) { .hero-inner { padding-left: 16px; padding-right: 16px; } }
 @media (max-width: 640px) { .hero-inner { padding: 22px 16px 0; } }
 
 /* One content width so the form, headings and cards share the same edges */
@@ -2070,7 +2070,7 @@ body { background: var(--paper); color: var(--graphite); font-feature-settings: 
 .hero.hero-travel .overline { display: none; }
 .hero.hero-travel h1 { color: #FFFFFF; font-size: clamp(36px, 5.4vw, 64px); line-height: 1.04; letter-spacing: -.035em; font-weight: 700; margin: 0 0 14px; max-width: 16ch; }
 .hero.hero-travel p { color: #C7D3E6; font-size: clamp(16px, 1.45vw, 19px); line-height: 1.55; max-width: 52ch; margin: 0; }
-@media (max-width: 1100px) { .hero.hero-travel .hero-inner { padding-left: 20px; padding-right: 20px; } }
+@media (max-width: 960px) { .hero.hero-travel .hero-inner { padding-left: 20px; padding-right: 20px; } }
 @media (max-width: 640px) {
   .hero.hero-travel .hero-inner { padding: 30px 18px 40px; }
   .hero.hero-travel:has(+ .page-overlap) .hero-inner { padding-bottom: 96px; }
@@ -2441,7 +2441,7 @@ figure.is-photo > img { animation: photo-in .5s var(--ease) both; }
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); text-decoration: none; opacity: .85; }
 .photo-credit:hover { opacity: 1; }
 /* title band text keeps its side padding on tablets and phones (the inset band needs it) */
-@media (max-width: 1100px) { .hero.hero-travel .hero-inner { padding-left: 28px; padding-right: 28px; } }
+@media (max-width: 960px) { .hero.hero-travel .hero-inner { padding-left: 28px; padding-right: 28px; } }
 @media (max-width: 640px) { .hero.hero-travel .hero-inner { padding: 30px 20px 40px; } .hero.hero-travel:has(+ .page-overlap) .hero-inner { padding-bottom: 96px; } }
 /* a photograph fills the picture's frame and never sets its height */
 figure[data-cc] { aspect-ratio: 16 / 9; }
@@ -2641,7 +2641,7 @@ figure.visa-img.is-photo { aspect-ratio: auto; min-height: 150px; }
 }
 @media (min-width: 761px) and (max-width: 1000px) { .subnav-inner { gap: 18px; } .subnav a { font-size: 13px; } }
 /* the cards share the same left/right edge as the logo and menu */
-@media (min-width: 1101px) { .page { padding-left: 24px; padding-right: 24px; } }
+@media (min-width: 961px) { .page { padding-left: 24px; padding-right: 24px; } }
 
 /* ===== Phones: one left and right edge (16px) for the logo, the title band, the cards and the footer ===== */
 @media (max-width: 640px) {
@@ -2717,12 +2717,12 @@ small, .small { line-height: 1.5; }
 .section-head { margin-left: 0; margin-right: 0; }
 
 /* one edge: the title band is a panel with the same left and right edges as the cards */
-@media (min-width: 1101px) {
+@media (min-width: 961px) {
   .hero.hero-travel { max-width: none; margin: 12px auto 0 !important; }
   .hero.hero-travel .hero-inner { max-width: none; padding: 48px 44px 52px; }
   .hero.hero-travel:has(+ .page-overlap) .hero-inner { padding-bottom: 124px; }
 }
-@media (min-width: 641px) and (max-width: 1100px) {
+@media (min-width: 641px) and (max-width: 960px) {
   .topbar, .subnav-inner { padding-left: 24px !important; padding-right: 24px !important; }
   .hero.hero-travel { margin: 12px 0 0 !important; }
   .hero.hero-travel .hero-inner { max-width: none; padding: 40px 32px 44px; }
@@ -2857,7 +2857,7 @@ small, .small { line-height: 1.5; }
 .page > h3.mt, .page > h2.mt { margin-top: 28px; margin-bottom: 0; }
 
 /* Detail pages on desktop use the whole column, so their left and right edges match the menu */
-@media (min-width: 1101px) {
+@media (min-width: 961px) {
   .page.narrow:has(> #apply-form), .page.narrow.visa-detail, .page.narrow:has(> #vform) { max-width: none; }
   /* role or partner category: what we look for on the left, the form on the right */
   .page.narrow:has(> #apply-form) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 20px; align-items: start; }
@@ -2885,7 +2885,7 @@ small, .small { line-height: 1.5; }
 .slice .t.right strong { position: relative; }
 .slice .t.right sup { position: absolute; left: 100%; top: 3px; margin-left: 1px; font-size: 10px; line-height: 1; }
 /* Tablets: detail pages and forms use the same edges as every other page */
-@media (min-width: 641px) and (max-width: 1100px) { .page.narrow { max-width: none; } }
+@media (min-width: 641px) and (max-width: 960px) { .page.narrow { max-width: none; } }
 
 /* ============ STORE STYLE (Dec 2026): titles on the page, white cards on light grey, more space ============ */
 :root { --bg: #F5F5F7; --edge: none; --r-card: 18px; --r-inner: 12px; --grey-text: #6E6E73; --field: #F5F5F7; --hair: #D2D2D7; }
@@ -2912,7 +2912,7 @@ html, body { background: #F5F5F7 !important; }
 .hero.hero-travel .seg-hero a.on { background: #FFFFFF !important; box-shadow: 0 1px 3px rgba(0, 0, 0, .12) !important; font-weight: 600; }
 main .page-overlap { margin-top: 0 !important; }
 .hero + .page:not(.page-overlap) { padding-top: 0; }
-@media (max-width: 1100px) { .hero.hero-travel h1 { font-size: 44px; } .hero.hero-travel p { font-size: 19px; } .hero.hero-travel .hero-inner { padding-top: 44px !important; } }
+@media (max-width: 960px) { .hero.hero-travel h1 { font-size: 44px; } .hero.hero-travel p { font-size: 19px; } .hero.hero-travel .hero-inner { padding-top: 44px !important; } }
 @media (max-width: 640px) { .hero.hero-travel h1 { font-size: 34px; line-height: 1.1; } .hero.hero-travel p { font-size: 17px; line-height: 1.45; } .hero.hero-travel .hero-inner { padding: 30px 0 22px !important; } }
 
 /* Cards: plain white on the grey page, no outlines, no drop shadows */
@@ -3165,7 +3165,7 @@ main, main:has(> .hero) { background: linear-gradient(180deg, color-mix(in srgb,
 .pay-mc .pay-ways { margin-bottom: 0; }
 
 /* ============ ONE SLIM BAR (desktop): logo, sections and currency share a single line, as on apple.com ============ */
-@media (min-width: 1101px) {
+@media (min-width: 961px) {
   .topbar { min-height: 52px !important; height: 52px; box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .08) !important; }
   .topbar .logo-img { height: 24px !important; }
   .subnav { position: sticky; top: 0; z-index: 60; height: 52px; margin-top: -52px; background: transparent !important; border-bottom: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; pointer-events: none; }
@@ -3178,7 +3178,7 @@ main, main:has(> .hero) { background: linear-gradient(180deg, color-mix(in srgb,
 .hero.hero-home .hero-inner { text-align: center; padding-top: 64px !important; padding-bottom: 36px !important; }
 .hero.hero-home h1 { font-size: 64px; margin-left: auto; margin-right: auto; }
 .hero.hero-home p { margin-left: auto !important; margin-right: auto !important; max-width: 620px; }
-@media (max-width: 1100px) { .hero.hero-home h1 { font-size: 48px; } .hero.hero-home .hero-inner { padding-top: 48px !important; } }
+@media (max-width: 960px) { .hero.hero-home h1 { font-size: 48px; } .hero.hero-home .hero-inner { padding-top: 48px !important; } }
 @media (max-width: 640px) { .hero.hero-home h1 { font-size: 36px; } .hero.hero-home .hero-inner { padding-top: 32px !important; padding-bottom: 24px !important; } }
 /* Visa sub-section tabs fit a phone screen */
 .seg.seg-hero { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
@@ -3219,7 +3219,7 @@ html:has(.subnav a.active[data-sub="/bus"]) { --tone: #DFF2E1; --tone-page: #E8F
 /* ===== APPLE-STYLE HOME (Dec 2026): full-width panels, one idea each, picture-led; add new styles after this ===== */
 .hero.hero-home h1 { font-size: 80px !important; line-height: 1.04 !important; letter-spacing: -.03em !important; max-width: 12ch; }
 .hero.hero-home p { font-size: 21px !important; line-height: 1.4 !important; max-width: 520px !important; }
-@media (max-width: 1100px) { .hero.hero-home h1 { font-size: 56px !important; } }
+@media (max-width: 960px) { .hero.hero-home h1 { font-size: 56px !important; } }
 @media (max-width: 640px) { .hero.hero-home h1 { font-size: 40px !important; } .hero.hero-home p { font-size: 18px !important; } }
 
 .ap-band, .ap-more, .ap-why { --bt: #FFFFFF; background: var(--bt); text-align: center; padding: 104px 0; margin: 0; }
@@ -3325,7 +3325,7 @@ body .plan-price small { max-width: 190px; }
 body .plan-head h3, body .plan-price strong { line-height: 1.25; margin-top: 0; margin-bottom: 0; }
 body .plan-head { align-items: flex-start; }
 /* phones: the bottom tab bar is the one place small labels stay, 12px */
-@media (max-width: 1100px) { body .tabbar a { font-size: 12px; } }
+@media (max-width: 960px) { body .tabbar a { font-size: 12px; } }
 /* label and value on one row share a baseline */
 @media (min-width: 641px) { body .ifact { align-items: baseline; } }
 body .plan-price strong { font-size: 24px; line-height: 25px; }
@@ -3518,14 +3518,14 @@ body .hero p, body .ap-copy p { color: #55637A; }
 /* Figures line up and read as figures */
 .price, .offer .price, .offer-foot .price, .sticky-total strong, .facts strong, td.num, .fare, .near-day strong { font-variant-numeric: tabular-nums lining-nums; }
 /* More air: taller title areas, wider gaps between sections and home panels */
-@media (min-width: 1101px) {
+@media (min-width: 961px) {
   body .hero.hero-home .hero-inner { padding-top: 104px !important; padding-bottom: 48px !important; }
   body .hero.hero-travel:not(.hero-home) .hero-inner { padding-top: 80px !important; padding-bottom: 40px !important; }
   main .section { margin-top: 80px; }
   .ap-band, .ap-why { padding: 136px 0; }
   .ap-more { padding: 96px 0; }
 }
-@media (min-width: 641px) and (max-width: 1100px) {
+@media (min-width: 641px) and (max-width: 960px) {
   body .hero.hero-home .hero-inner { padding-top: 72px !important; padding-bottom: 40px !important; }
   body .hero.hero-travel:not(.hero-home) .hero-inner { padding-top: 64px !important; padding-bottom: 36px !important; }
   main .section { margin-top: 64px; }
@@ -3559,7 +3559,7 @@ body .hero.hero-home.hero-photo p { opacity: .94; }
 .hero-photo + .page.page-overlap { position: relative; z-index: 2; margin-top: -104px !important; }
 .hero-photo + .page.page-overlap > .search-card { box-shadow: 0 18px 48px rgba(6, 20, 40, .18) !important; }
 main:has(> .hero-photo) { background: #FFFFFF !important; }
-@media (max-width: 1100px) { body .hero.hero-home.hero-photo .hero-inner { padding-top: 80px !important; padding-bottom: 152px !important; } }
+@media (max-width: 960px) { body .hero.hero-home.hero-photo .hero-inner { padding-top: 80px !important; padding-bottom: 152px !important; } }
 @media (max-width: 640px) { body .hero.hero-home.hero-photo .hero-inner { padding-top: 48px !important; padding-bottom: 112px !important; } .hero-photo + .page.page-overlap { margin-top: -80px !important; } }
 /* Facts strip: who the company is and how prices work, in one quiet row */
 .trust { margin: 56px 0 0; background: #FFFFFF; }
@@ -3590,7 +3590,7 @@ body .svc-card figure.svc-img { position: absolute !important; inset: 0 !importa
 .svc-lg .svc-cap strong { font-size: 34px; }
 .svc-cap small { font-size: 16px; line-height: 1.4; color: #FFFFFF; opacity: .95; max-width: 34ch; }
 .svc-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-@media (max-width: 1100px) { .svc { padding-top: 88px; } .svc h2 { font-size: 44px; margin-bottom: 36px; } .svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .svc-card, .svc-card.svc-lg { grid-column: span 1; aspect-ratio: 4 / 3; } .svc-lg .svc-cap strong { font-size: 26px; } }
+@media (max-width: 960px) { .svc { padding-top: 88px; } .svc h2 { font-size: 44px; margin-bottom: 36px; } .svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .svc-card, .svc-card.svc-lg { grid-column: span 1; aspect-ratio: 4 / 3; } .svc-lg .svc-cap strong { font-size: 26px; } }
 @media (max-width: 640px) { .svc { padding-top: 64px; } .svc h2 { font-size: 32px; margin-bottom: 24px; } .svc-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; } .svc-card, .svc-card.svc-lg { aspect-ratio: 16 / 10; } .svc-cap { left: 18px; right: 18px; bottom: 16px; } .svc-cap strong, .svc-lg .svc-cap strong { font-size: 24px; } }
 @media (prefers-reduced-motion: reduce) { .svc-card .svc-img img { transition: none; } .svc-card:hover .svc-img img { transform: none; } }
 /* White sections divided by space, not by grey panels */
@@ -3625,9 +3625,9 @@ body .hero.hero-home p, body .ap-copy p { font-size: 20px !important; line-heigh
 @media (max-width: 640px) { body .hero.hero-home p, body .ap-copy p { font-size: 18px !important; } body .why-grid h4, body .ap-why .why-grid h4 { font-size: 20px; } }
 /* Service card titles step down in a clear ratio: 32 large, 24 small */
 body .svc-lg .svc-cap strong { font-size: 32px; line-height: 1.12; } body .svc-cap strong { font-size: 24px; line-height: 1.15; } body .svc-cap small { font-size: 16px; line-height: 1.45; }
-@media (max-width: 1100px) { body .svc-lg .svc-cap strong, body .svc-cap strong { font-size: 24px; } }
+@media (max-width: 960px) { body .svc-lg .svc-cap strong, body .svc-cap strong { font-size: 24px; } }
 /* Menu: a little larger and firmer, navy instead of grey */
-@media (min-width: 1101px) {
+@media (min-width: 961px) {
   body .subnav a, body .nav-more-btn { font-size: 15px !important; font-weight: 500; color: #33435C; letter-spacing: 0; }
   body .subnav a.active, body .nav-more-btn.active { color: #0A2342; font-weight: 600; }
   body .subnav a:hover, body .nav-more-btn:hover, body .nav-more-btn[aria-expanded="true"] { color: #0A2342; }
@@ -3642,7 +3642,7 @@ body .svc-lg .svc-cap strong { font-size: 32px; line-height: 1.12; } body .svc-c
   body .subnav .nav-more-menu a:hover { background: #F4F6F9; }
   body .subnav .nav-more-menu a.active::after { display: none; }
 }
-@media (max-width: 1100px) { .nav-more, .nav-more-menu { display: contents; } .nav-more-btn { display: none; } }
+@media (max-width: 960px) { .nav-more, .nav-more-menu { display: contents; } .nav-more-btn { display: none; } }
 /* How it works: three numbered steps (a real sequence) */
 .how { padding: 112px 0 0; background: #FFFFFF; text-align: center; }
 .how h2 { margin: 0 auto 48px; font-size: 56px; line-height: 1.06; color: var(--navy); }
@@ -3652,7 +3652,7 @@ body .svc-lg .svc-cap strong { font-size: 32px; line-height: 1.12; } body .svc-c
 .how-three h3 { margin: 0 0 8px; font-family: var(--display); font-size: 22px; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; color: var(--navy); }
 .how-three h3 small { font-family: var(--font-body); font-size: 14px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; }
 .how-three p { margin: 0; font-size: 17px; line-height: 1.55; color: var(--ink-2); }
-@media (max-width: 1100px) { .how { padding-top: 88px; } .how h2 { font-size: 44px; margin-bottom: 36px; } }
+@media (max-width: 960px) { .how { padding-top: 88px; } .how h2 { font-size: 44px; margin-bottom: 36px; } }
 @media (max-width: 820px) { .how-three { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
 @media (max-width: 640px) { .how { padding-top: 64px; } .how h2 { font-size: 32px; margin-bottom: 24px; } }
 /* Hero photograph is a night sky: it needs less veil than a daylight picture */
@@ -3670,22 +3670,22 @@ body .footer-base { display: flex; flex-wrap: wrap; align-items: center; justify
 .footer-pay span { padding: 4px 10px; font-size: 14px; font-weight: 500; color: var(--navy); box-shadow: inset 0 0 0 1px rgba(10, 35, 66, .16); }
 @media (max-width: 640px) { body .footer-col a, body .footer-col span, body .footer-brand p, body .footer-col h5, body .footer-base, body .footer-base span, body address.footer-reg strong, body .footer-reg span, body .footer-notice, body .footer-notice strong { font-size: 14px; } }
 /* Tablets: the company block takes its own row above the three link columns instead of being squeezed beside them */
-@media (min-width: 641px) and (max-width: 1100px) { body .footer-inner { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; column-gap: 32px; row-gap: 32px; } body .footer-inner .footer-brand { grid-column: 1 / -1; } }
+@media (min-width: 641px) and (max-width: 960px) { body .footer-inner { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; column-gap: 32px; row-gap: 32px; } body .footer-inner .footer-brand { grid-column: 1 / -1; } }
 /* Type tuning after seeing it live: Inter Tight is already drawn tight, so titles carry almost no extra tracking; the menu weight applies; the hero crop shows the peak between the text and the search box */
 body .hero h1:not(#_), body .hero.hero-home h1:not(#_) { letter-spacing: -.008em !important; }
 body .ap-copy h2:not(#_), body .svc h2:not(#_), body .ap-why h2:not(#_), body .how h2:not(#_), body .ap-more h2:not(#_) { letter-spacing: -.005em !important; }
 main .section-head h2:not(#_), body .section-head h2:not(#_), body .results-head h1:not(#_), body .results-head h2:not(#_), main .page > h2:not(#_) { letter-spacing: 0 !important; }
 body .svc-cap strong:not(#_), body .why-grid h4:not(#_), body .how-three h3:not(#_), body .trust strong:not(#_) { letter-spacing: 0 !important; }
-@media (min-width: 1101px) { body .subnav a:not(#_), body .nav-more-btn:not(#_) { font-weight: 500; } body .subnav a.active:not(#_), body .nav-more-btn.active:not(#_) { font-weight: 600; } }
+@media (min-width: 961px) { body .subnav a:not(#_), body .nav-more-btn:not(#_) { font-weight: 500; } body .subnav a.active:not(#_), body .nav-more-btn.active:not(#_) { font-weight: 600; } }
 /* Inter Tight only where type is large (32px and up). Smaller headings and names are Inter 600: at these sizes the tight face crowds its letters. */
 body .trust strong:not(#_), body .how-three h3:not(#_), body .why-grid h4:not(#_), body .ap-why .why-grid h4:not(#_), body .footer-col h5:not(#_), body .footer-reg strong:not(#_),
 main .section-head h2:not(#_), body .section-head h2:not(#_), body .results-head h1:not(#_), body .results-head h2:not(#_), body .svc-card:not(.svc-lg) .svc-cap strong:not(#_), body .how-three li:not(#_)::before { font-family: var(--font-body) !important; letter-spacing: -.01em !important; }
-@media (max-width: 1100px) { body .svc-lg .svc-cap strong:not(#_) { font-family: var(--font-body) !important; letter-spacing: -.01em !important; } }
+@media (max-width: 960px) { body .svc-lg .svc-cap strong:not(#_) { font-family: var(--font-body) !important; letter-spacing: -.01em !important; } }
 h3, h4, h5, legend { font-family: var(--font-body); }
 /* ============ PHOTOGRAPHS FIT THEIR BOXES (18 Dec 2026): the small service cards were tall boxes holding wide photographs, so half of each picture was cut off
    (faces and cars sliced at the edge) and the file was stretched. Boxes now have the shape of the photographs, and each picture keeps its own focus point. ============ */
-@media (min-width: 1101px) { body .svc-card:not(.svc-lg) { aspect-ratio: 3 / 2; } }
-@media (min-width: 641px) and (max-width: 1100px) { body .svc-card, body .svc-card.svc-lg { aspect-ratio: 3 / 2; } }
+@media (min-width: 961px) { body .svc-card:not(.svc-lg) { aspect-ratio: 3 / 2; } }
+@media (min-width: 641px) and (max-width: 960px) { body .svc-card, body .svc-card.svc-lg { aspect-ratio: 3 / 2; } }
 @media (max-width: 640px) { body .svc-card, body .svc-card.svc-lg { aspect-ratio: 3 / 2; } }
 body .svc-card figure.svc-img.is-photo > img:not(#_) { object-position: var(--pos, 50% 50%) !important; }
 body .hero-photo figure.hero-bg.is-photo > img:not(#_) { object-position: var(--pos, 50% 60%) !important; }
@@ -3695,7 +3695,7 @@ body .svc-card:not(.svc-lg) .svc-cap { left: 20px; right: 20px; bottom: 18px; }
 body .hero.hero-home.hero-photo .hero-inner { padding-top: 64px !important; padding-bottom: 320px !important; }
 body .hero-photo figure.hero-bg.is-photo > img:not(#_) { object-position: 50% 74% !important; }
 .hero-photo + .page.page-overlap { margin-top: -72px !important; }
-@media (max-width: 1100px) { body .hero.hero-home.hero-photo .hero-inner { padding-top: 64px !important; padding-bottom: 260px !important; } }
+@media (max-width: 960px) { body .hero.hero-home.hero-photo .hero-inner { padding-top: 64px !important; padding-bottom: 260px !important; } }
 @media (max-width: 640px) { body .hero.hero-home.hero-photo .hero-inner { padding-top: 40px !important; padding-bottom: 190px !important; } .hero-photo + .page.page-overlap { margin-top: -40px !important; } }
 
 /* Hero photograph per picture (19 Dec 2026): its own focus point, its own veil, and a minimum picture height so the subject stays below the title at every width.
@@ -3706,7 +3706,7 @@ body .hero-photo figure.hero-bg.is-photo > img:not(#_) { object-position: var(--
 
 /* Hero photograph placed by hand (`pan` in PANEL_PHOTO.hero): the picture is enlarged and shifted so its subject stands centred under the title, instead of wherever "cover" happens to put it. */
 body .hero-photo figure.hero-bg.is-photo.is-pan > img:not(#_):not(#_) { inset: auto !important; left: var(--px-d) !important; top: var(--pt-d) !important; width: var(--pw-d) !important; max-width: none !important; height: auto !important; min-height: 0 !important; object-fit: fill !important; }
-@media (max-width: 1100px) { body .hero-photo figure.hero-bg.is-photo.is-pan > img:not(#_):not(#_) { left: var(--px-t) !important; top: var(--pt-t) !important; width: var(--pw-t) !important; } }
+@media (max-width: 960px) { body .hero-photo figure.hero-bg.is-photo.is-pan > img:not(#_):not(#_) { left: var(--px-t) !important; top: var(--pt-t) !important; width: var(--pw-t) !important; } }
 @media (max-width: 640px) { body .hero-photo figure.hero-bg.is-photo.is-pan > img:not(#_):not(#_) { left: var(--px-m) !important; top: var(--pt-m) !important; width: var(--pw-m) !important; } }
 
 /* Hero framed for the ground and the water (`textLeft` in PANEL_PHOTO.hero): the title stands at the left over the sea, the monument and the cliff are on the right.
@@ -3717,7 +3717,7 @@ body .hero-photo figure.hero-bg.is-photo.is-pan > img:not(#_):not(#_) { inset: a
   body .hero.hero-home.hero-photo.hero-left h1 { max-width: 9.5em; }
   body .hero.hero-home.hero-photo.hero-left p { max-width: 24em !important; }
 }
-@media (min-width: 641px) and (max-width: 1100px) { body .hero.hero-home.hero-photo.hero-left .hero-inner { padding-top: 72px !important; padding-bottom: 252px !important; } body .hero.hero-home.hero-photo.hero-left h1 { font-size: 48px !important; max-width: min(9.5em, 54vw); } body .hero.hero-home.hero-photo.hero-left p { max-width: min(17em, 54vw) !important; } }
+@media (min-width: 641px) and (max-width: 960px) { body .hero.hero-home.hero-photo.hero-left .hero-inner { padding-top: 72px !important; padding-bottom: 252px !important; } body .hero.hero-home.hero-photo.hero-left h1 { font-size: 48px !important; max-width: min(9.5em, 54vw); } body .hero.hero-home.hero-photo.hero-left p { max-width: min(17em, 54vw) !important; } }
 @media (max-width: 640px) {
   body .hero.hero-home.hero-photo.hero-left .hero-inner { padding-top: 130px !important; padding-bottom: 124px !important; }
   .hero-photo.hero-left .hero-bg::after { background: var(--veil-m, var(--veil)); }
@@ -3837,3 +3837,29 @@ body .stat strong, body .price, body .paybar strong, body .field-btn strong { fo
    default bold (700) while every other bold label on the page was brought down to the 600 cap. To undo, revert
    the single commit titled "Footer notice label, weight capped". */
 body .footer-notice strong { font-weight: 600; }
+
+/* Desktop layout from 961px (19 Dec 2026, owner's request): a phone showing the "desktop site" lays the page out
+   about 980px wide, which used to fall in the tablet range (two-row header, stacked footer, tablet home page) and so
+   did not match the computer version. Every rule that switched at 1100/1101px now switches at 960/961px, so 961px and
+   wider is one layout: phone desktop mode, small laptops and large screens. Real tablets held upright (768 to 834px)
+   keep the tablet layout. The rules below fit the narrowest desktop widths (961 to 1279px): the home title one step
+   down so it clears the shorter picture, the home search fields in one row with the Search button full width beneath them (all four in one row cut the labels short), the four small service
+   cards two to a row (four to a row left no room for their text), and the footer's last line with the ways to pay
+   beside the copyright text instead of under it. To undo, revert the single commit titled "Desktop layout from 961px". */
+@media (min-width: 961px) and (max-width: 1279px) {
+  body .hero.hero-home.hero-photo h1 { font-size: 60px !important; }
+  .hero-home.hero-photo + .page.page-overlap .search-grid:not(.multi-foot):not(.ins-grid) { grid-template-columns: minmax(0, 1.9fr) minmax(0, 2.1fr) minmax(0, 1.7fr) !important; grid-template-areas: "od dates pax" "go go go" !important; }
+  .hero-home.hero-photo + .page.page-overlap .pax-btn { border-right: 0; }
+}
+/* 1280 to 1439px: the one-row box gave the passengers field too little room for its label */
+@media (min-width: 1280px) and (max-width: 1439px) {
+  .hero-home.hero-photo + .page.page-overlap .search-grid:not(.multi-foot):not(.ins-grid) { grid-template-columns: minmax(0, 1.7fr) minmax(0, 2.4fr) minmax(0, 1.6fr) auto !important; }
+}
+@media (min-width: 961px) and (max-width: 1199px) {
+  body .svc-grid .svc-card:not(.svc-lg) { grid-column: span 2; aspect-ratio: 3 / 2; }
+}
+@media (min-width: 961px) {
+  body .footer-base { flex-wrap: nowrap; }
+  body .footer-base > span:first-child { flex: 1 1 auto; min-width: 0; text-wrap: balance; }
+  body .footer-pay { flex: none; flex-wrap: nowrap; }
+}

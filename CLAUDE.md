@@ -181,4 +181,7 @@
   With `textLeft` the title is left-aligned over the water on desktop and tablet (`.hero-left`) and centred below the monument on phones. The hero is tall enough to show the picture; the search box overlaps only its foot.
   When changing the photo, re-measure with a stand-in image at 360 to 1920 wide: no gap at any edge, the subject never behind the title. Remove `PANEL_PHOTO.hero` to fall back to the Swiss night sky (`CH`), centred.
   Service card photos (`SERVICE_CARDS`): small cards are 3:2 so photographs are not cut; Hotels, Visa and Cruises photos were chosen on 18 and 19 Dec (the Visa photo by the owner).
-
+- Desktop layout starts at 961px (19 Dec 2026, owner's request; the "Desktop layout from 961px" layer at the END of `app/css/styles.css`): a phone set to "desktop site" lays the page out about 980px wide
+  and must look like the computer version, so every rule that used to switch at 1100/1101px now switches at 960/961px (where the notes above say "1101px and wider", read 961px). 641 to 960px is the tablet layout,
+  640px and under the phone layout. At 961 to 1279px the home search box is three fields in a row with the Search button full width beneath, the four small service cards sit two to a row (961 to 1199px) and the
+  home title is 60px. Three versions are checked together for every change: phone (360, 390), phone in desktop mode (980) and computer (1440); `fit.js` and `modes.js` include 960, 961 and 980.
