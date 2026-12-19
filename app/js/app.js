@@ -171,6 +171,17 @@ document.addEventListener('click', (e) => { if (e.target.closest('.btn-primary, 
 
 // Safety net: an unexpected error shows a message instead of freezing the screen
 window.addEventListener('error', (e) => { console.error(e.error || e.message); toast('An unexpected error has occurred. Please try again.', 'error'); });
+// Country/hotel photos (art.js) carry a data-fallback illustration for when the real photo can't load - a slow
+// connection, a blocked host, a 404. An <img> error event doesn't bubble, so this has to listen in the capture
+// phase at the document level rather than on each image; the src/srcset check stops it firing twice for the
+// same image once the fallback is in place.
+document.addEventListener('error', (e) => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || !img.dataset.fallback || img.src === img.dataset.fallback) return;
+  img.removeAttribute('srcset');
+  img.removeAttribute('sizes');
+  img.src = img.dataset.fallback;
+}, true);
 window.addEventListener('unhandledrejection', (e) => { if (e.reason?.cancelled || e.reason?.name === 'AbortError' || /ViewTransition|Transition was/i.test(e.reason?.message || '')) return; console.error(e.reason); toast(e.reason?.message || 'An unexpected error has occurred. Please try again.', 'error'); });
 
 function connectivity() {
