@@ -64,7 +64,7 @@ function productCard(p, s) {
   const total = quote(p, s);
   return `<div class="card plan-card">
     <div class="plan-head"><div><h3>${esc(p.name)}</h3><small>${esc(routeText(p))}${p.classLabel ? ` · ${esc(p.classLabel)}` : ''}</small></div>
-      <div class="plan-price">${p.unit === 'cabin' ? '<small>from</small>' : ''}<strong>${money(p.priceAdult, p.currency)}</strong><small>${esc(priceLabel(p))}${p.unit === 'person' && p.priceChild !== p.priceAdult && p.priceChild > 0 ? ` · child ${money(p.priceChild, p.currency)}` : ''}</small></div></div>
+      <div class="plan-price">${p.unit === 'cabin' ? '<small>from</small>' : ''}<strong>${money(p.priceAdult, p.currency)}</strong><small>${esc(priceLabel(p))}${p.unit === 'person' && p.priceChild !== p.priceAdult && p.priceChild > 0 ? ` · child ${money(p.priceChild, p.currency)}` : ''}</small></div></div>
     <p class="plan-cover">${icon('clock', 'sm')}<span>${esc([p.duration, p.frequency].filter(Boolean).join(' · '))}</span></p>
     ${p.details?.ports ? `<p class="plan-cover cruise-ports">${icon('pin', 'sm')}<span>${esc(p.details.ports.join(' → '))}</span></p>` : ''}
     ${p.description ? `<p class="muted small">${esc(p.description)}</p>` : ''}
@@ -213,7 +213,7 @@ export async function book(view, _p, params) {
   const u = state.user;
   const c = dr.contact || {};
   view.innerHTML = `<div class="page narrow">
-    ${crumbs([[group.label, `#${group.path}`], [cat.label, `#${cat.path}`], ['Booking']])}
+    ${crumbs([[group.label, `#${group.path}`], ...(cat.label === group.label ? [] : [[cat.label, `#${cat.path}`]]), ['Booking']])}
     <div class="results-head"><a href="#${cat.path}" class="back" aria-label="Back">‹</a><div><h2>${esc(cat.one || cat.label)} Booking</h2><small>${esc(p.name)}</small></div></div>
     ${progress('transport', 2)}
     <div class="card"><h4>${esc(p.name)}</h4>

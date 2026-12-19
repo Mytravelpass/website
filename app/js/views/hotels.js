@@ -18,7 +18,7 @@ function saved() { try { return JSON.parse(sessionStorage.getItem(SEARCH_KEY)) |
 const save = (s) => { try { sessionStorage.setItem(SEARCH_KEY, JSON.stringify(s)); } catch {} };
 const guestsText = (q) => {
   const g = (q.adults + q.children) * q.rooms;
-  return `${q.rooms} room${q.rooms > 1 ? 's' : ''} · ${g} guest${g > 1 ? 's' : ''}`;
+  return `${q.rooms}\u00a0room${q.rooms > 1 ? 's' : ''} · ${g}\u00a0guest${g > 1 ? 's' : ''}`; // non-breaking inside each part, so a narrow box breaks at the dot
 };
 const toQuery = (s) => new URLSearchParams({ city: s.city.code, checkIn: s.checkIn, checkOut: s.checkOut, rooms: s.rooms, adults: s.adults, children: s.children, ages: s.childAges.slice(0, s.children).join('.') });
 

@@ -188,3 +188,10 @@
 - One typeface (19 Dec 2026, owner's decision; the "One typeface" layer near the END of `app/css/styles.css`; supersedes the Inter Tight parts of "Type system and finish" above): titles are Inter too.
   Inter Tight is no longer loaded (`index.html` asks Google Fonts for Inter only). Large titles carry tighter tracking (80px -0.024em, 56/44px -0.02em, 32px -0.015em); sizes and weights are unchanged
   (500 for the largest titles, 600 below; `.stat strong`, `.price`, `.paybar strong`, `.field-btn strong` and the footer notice label are 600). To undo, revert the single commit titled "One typeface: titles in Inter".
+- Inspection fixes (19 Dec 2026, the "INSPECTION FIXES" layer at the END of `app/css/styles.css`, numbered blocks, each naming the fault it fixed). What it establishes, so later work keeps it:
+  review and booking pages on computers (flight review, hotel page, reservation review, insurance application, ticket booking: any `.page.narrow` with a form holding the pay bar, or a hotel gallery) use the whole
+  column, summary on the left (floated, 41.67%) and the form or rooms on the right; the home hero has a navy shade under the text only (left on wide screens, whole picture on phones) so the title passes contrast
+  on any clip; in the home search box the date label sits where "From" sits and never touches the date; `.kv` rows let the name take the room the amount leaves, and total rows move the amount to its own line
+  instead of breaking the name; on phones plan cards put the price beside the name and the price note on its own line; everything tapped on a phone is at least 44px; the Make Your Tour step strip shows numbers
+  only on phones (names hidden for sighted users, kept for screen readers) and the current step is navy with white text at every width; tour option cards on phones keep name and description in the wide column.
+  A new `.tb-steps` child or card type listed in the "WHITE GROUND" background rule needs its own `!important` background if it must be dark. To undo, revert the single commit titled "Inspection fixes: spacing, alignment and text".

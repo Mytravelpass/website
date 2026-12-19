@@ -3873,3 +3873,174 @@ body .footer-notice strong { font-weight: 600; }
 body .hero h1:not(#_):not(#_), body .hero.hero-home h1:not(#_):not(#_) { letter-spacing: -.024em !important; }
 body .ap-copy h2:not(#_):not(#_), body .svc h2:not(#_):not(#_), body .ap-why h2:not(#_):not(#_), body .how h2:not(#_):not(#_), body .ap-more h2:not(#_):not(#_) { letter-spacing: -.02em !important; }
 body .svc-lg .svc-cap strong:not(#_):not(#_) { letter-spacing: -.015em !important; }
+
+/* ============ INSPECTION FIXES (19 Dec 2026): faults found by looking at every page at 360, 390, 980 and 1440px ============
+   Each block names the fault it fixes. Nothing here changes colours, corners, section order or wording.
+   To undo, revert the single commit titled "Inspection fixes: spacing, alignment and text". */
+
+/* 1. Home search box: the date label sat on top of the date on phones and touched it on computers, and started 6px to the
+   right of the date. The label now sits where "From" sits, the date is centred where the city code is, and on phones (where
+   the dates are a row of their own) they start on the same left edge as From and Passengers. Multi-city dates follow. */
+.hero-home.hero-photo + .page.page-overlap .search-card label.field { min-height: 60px !important; }
+.hero-home.hero-photo + .page.page-overlap .search-card label.field > small { top: 6px !important; left: 8px !important; }
+.hero-home.hero-photo + .page.page-overlap .search-card label.field > input,
+.hero-home.hero-photo + .page.page-overlap .search-card label.field > select,
+.hero-home.hero-photo + .page.page-overlap .search-card .search-grid:has(.od, .dest-btn) .dates label.field > input { height: 60px !important; padding: 30px 12px 4px 4px !important; }
+@media (max-width: 640px) {
+  .hero-home.hero-photo + .page.page-overlap .search-card label.field { min-height: 54px !important; }
+  .hero-home.hero-photo + .page.page-overlap .search-card label.field > input,
+  .hero-home.hero-photo + .page.page-overlap .search-card label.field > select,
+  .hero-home.hero-photo + .page.page-overlap .search-card .search-grid:has(.od, .dest-btn) .dates label.field > input { height: 54px !important; padding: 26px 8px 4px 4px !important; }
+}
+@media (max-width: 759px) {
+  .hero-home.hero-photo + .page.page-overlap .search-grid .dates { padding-left: 0; }
+  .hero-home.hero-photo + .page.page-overlap .search-grid .dates .field { padding-left: 9px !important; }
+  .hero-home.hero-photo + .page.page-overlap .search-grid .dates label.field > small { left: 13px !important; }
+  .hero-home.hero-photo + .page.page-overlap .search-grid .pax-btn { padding-left: 13px !important; }
+}
+
+/* 2. Text on pictures: the home title and its line could fall on a bright part of the clip (a train, a pale sky) and drop
+   below readable contrast; a navy shade now sits under the text only (the left on wide screens, the whole picture on
+   phones, where the text is centred). Small service cards carry up to three lines of text, which reached above the dark
+   foot of the picture: their shade now starts higher. */
+body .hero-photo .hero-bg::after, body .hero-photo.hero-left .hero-bg::after { background: linear-gradient(90deg, rgba(6, 20, 40, .60) 0%, rgba(6, 20, 40, .44) 38%, rgba(6, 20, 40, 0) 72%), var(--veil, linear-gradient(180deg, rgba(6, 20, 40, .46) 0%, rgba(6, 20, 40, .28) 55%, rgba(6, 20, 40, .5) 100%)); }
+@media (max-width: 640px) { body .hero-photo .hero-bg::after, body .hero-photo.hero-left .hero-bg::after { background: linear-gradient(rgba(6, 20, 40, .36), rgba(6, 20, 40, .36)), var(--veil-m, var(--veil, linear-gradient(180deg, rgba(6, 20, 40, .46) 0%, rgba(6, 20, 40, .28) 55%, rgba(6, 20, 40, .5) 100%))); } }
+body .svc-card:not(.svc-lg)::after { background: linear-gradient(180deg, rgba(6, 20, 40, .12) 0%, rgba(6, 20, 40, .50) 42%, rgba(6, 20, 40, .86) 100%); }
+body .svc-card.svc-lg::after { background: linear-gradient(180deg, rgba(6, 20, 40, 0) 30%, rgba(6, 20, 40, .55) 62%, rgba(6, 20, 40, .86) 100%); }
+
+/* 3. Review and booking pages on computers (flight review, hotel page, reservation review, insurance application, ticket
+   booking): they sat in a 632px strip in the middle of the screen, which wrapped the step names onto two lines and left
+   both sides empty. Like the visa and careers pages they now use the whole column: the summary on the left, the form (or
+   the rooms) on the right. Floats are used so each side keeps its own height whatever the number of cards. */
+@media (min-width: 961px) {
+  .page.narrow:has(> form > .paybar), .page.narrow:has(> .hotel-gallery) { max-width: none; display: flow-root; }
+  .page.narrow:has(> form > .paybar) > .card, .page.narrow:has(> .hotel-gallery) > .hotel-gallery, .page.narrow:has(> .hotel-gallery) > .card:not(.room-card) { float: left; clear: left; width: calc(41.6667% - 12px); box-sizing: border-box; }
+  .page.narrow:has(> form > .paybar) > form, .page.narrow:has(> .hotel-gallery) > h3, .page.narrow:has(> .hotel-gallery) > .room-card, .page.narrow:has(> .hotel-gallery) > p { margin-left: calc(41.6667% + 8px); }
+  .page.narrow:has(> form > .paybar) > form > fieldset:first-child { margin-top: 0; }
+  .page.narrow:has(> .hotel-gallery) > h3.mt { margin-top: 0; padding-top: 0; }
+}
+/* form cards were 2px narrower than the cards around them (the browser's own margin on a fieldset) */
+fieldset.card { margin-left: 0; margin-right: 0; }
+
+/* 4. Summary rows ("Total (1 passenger)", "Room charges (4 nights x 1 room)", "Taxes and Charges"): the name was held to
+   45% of the row and wrapped onto two lines beside a short amount. The name now takes the room the amount leaves. */
+.kv > span:first-child { flex: 1 1 auto; max-width: none; min-width: 0; }
+.kv > span:last-child, .kv > strong:last-child { flex: 0 1 auto; max-width: 62%; }
+/* the hotel's address line touched the first row under it */
+.hc-loc + .kv { margin-top: 8px; }
+
+/* 5. Ticket and plan cards on phones (transfers, excursions, eSIM, cruises, rail, buses, insurance): the price note
+   ("per adult · child Rs 5,000") made the price column so wide that names broke into three lines and the line under the
+   name into a ragged column. The name now shares its row with the price alone; the line under the name and the price
+   note each run the full width beneath, on the left. */
+@media (max-width: 640px) {
+  body .plan-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; }
+  body .plan-head > div:first-child, body .plan-head > .plan-price { display: contents; }
+  body .plan-head h3 { grid-column: 1; grid-row: 1; }
+  body .plan-price > strong { grid-column: 2; grid-row: 1; align-self: start; text-align: right; }
+  /* "from" (cruises) sits above the price in the same corner */
+  body .plan-price > small:first-child:not(:last-child) { grid-column: 2; grid-row: 1; align-self: start; justify-self: end; line-height: 18px; }
+  body .plan-price > small:first-child:not(:last-child) + strong { padding-top: 18px; }
+  body .plan-head > div:first-child > small { grid-column: 1 / -1; grid-row: 2; }
+  body .plan-price > small:last-child { grid-column: 1 / -1; grid-row: 3; max-width: none; text-align: left; }
+}
+
+/* 6. Itinerary: a next-day mark ("11:17 +1") ran into the airport code beside it. The time column is wider. */
+.seg-row { grid-template-columns: 70px minmax(0, 1fr); }
+
+/* 7. Legal and Policies: the policy names were drawn at the heaviest weight (a bold tag inside an already bold link). */
+.legal-more a strong { font-weight: inherit; }
+
+/* 8. Student visa page: the university cards were set in a second time inside their card (so they started 18px to the
+   right of the heading) and a fourth card sat alone on a row. */
+.card > .uni-grid { padding: 16px 0 0; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+
+/* 9. Tap targets on phones: the header buttons, swap button, small buttons, section tabs, text links in a row and footer
+   links were 26 to 38px tall. Everything tapped with a finger is now at least 44px (the swap circle keeps its size and
+   gets a larger invisible tap area). */
+@media (max-width: 640px) {
+  .topbar .brand { min-height: 44px; }
+  .topbar select, .topbar .req-btn { min-height: 44px; min-width: 44px; }
+  body .btn, body .btn.btn-sm, body .chip, body .pill, body .plan-foot .btn { min-height: 44px !important; }
+  .hero.hero-travel .seg-hero a { min-height: 44px; display: inline-flex; align-items: center; }
+  .swap { position: relative; }
+  .swap::after { content: ""; position: absolute; inset: -5px; }
+  .link-arrow, .req-card .req-go { min-height: 44px; display: inline-flex; align-items: center; }
+  body .ap-more a { min-height: 44px; display: inline-flex; align-items: center; }
+  body .site-footer .footer-col a { min-height: 44px; display: flex; align-items: center; line-height: 1.5; }
+  body .site-footer .footer-col h5 { margin-bottom: 4px; }
+}
+
+/* 10. Popular Visas cards were 14px apart while the service cards above them are 16px apart. */
+@media (min-width: 901px) { .pv-grid { gap: 16px; } }
+
+/* 11. Hotel page: the note on the main picture ran past it onto the small pictures when the gallery was narrow. It now
+   stays inside the main picture (two thirds of the gallery) and wraps. */
+.gallery-note { max-width: calc(66.6667% - 24px); box-sizing: border-box; }
+@media (max-width: 560px) { .gallery-note { max-width: calc(100% - 24px); } }
+
+/* 12. Ticket cards with a long total ("1 cabin · 1 guest: from Rs 285,000"): the total ran under the Book button. When the
+   provider, the total and the button do not fit on one line, the button now moves to a line of its own on the right. */
+.plan-foot { flex-wrap: wrap; row-gap: 8px; justify-content: flex-end; }
+.plan-foot > small:first-child { margin-right: auto; }
+.plan-foot .plan-total { margin-left: 0; min-width: 0; }
+.plan-foot .btn { flex: none; }
+
+/* 13. Rows of information cards (Travel Requirements, Hotels): cards in one row had different heights when one had a
+   longer text. They now share the height of the tallest, with the link at the foot. */
+.features { align-items: stretch; }
+.features > div { display: flex; flex-direction: column; }
+.features > div > .link-arrow { margin-top: auto; }
+
+/* 14. Partner With Us: the first cards sat 12px under the navy band while every other block on the page has clear space. */
+.ap-agent + .page { padding-top: 40px; }
+@media (max-width: 640px) { .ap-agent + .page { padding-top: 24px; } }
+
+/* 15. Make Your Tour, the step strip: the name of the step you are on was white on a pale box and could not be read (a
+   later layer repainted every box in the strip, including the dark one), finished steps were set in larger type than the
+   others, and the strip sat 6px inside the page edges. The current step is navy with white text again, every name is
+   one size, and the strip uses the page edges. On phones seven names cannot fit in a row (they overlapped and ran off
+   the screen), so the strip shows the seven numbers at a size that can be tapped; the heading under it names the step. */
+body .tb-steps { padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; gap: 4px; }
+body .tb-step, body .tb-step.done { font-size: 14px; }
+body .tb-steps > .tb-step.on { background-color: #0A2342 !important; color: #FFFFFF; }
+@media (max-width: 700px) {
+  body .tb-step, body .tb-step.done { min-height: 44px; flex-direction: row; justify-content: center; padding: 0; }
+  body .tb-step .tb-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  body .tb-step .tb-num { width: 24px; height: 24px; font-size: 13px; }
+}
+
+/* 16. Make Your Tour, option cards on phones (excursions, getting around): the name and description were placed in the
+   22px column meant for the tick box, so they ran one word to a line with the price printed over the name. They now
+   sit in the wide column under the picture, with the price beneath. */
+@media (max-width: 560px) {
+  .tb-opt > .tb-opt-text, .tb-opt > .tb-conv-ic, .tb-opt > .tb-opt-price { grid-column: 2; }
+}
+
+/* 17. Smallest phones (360px): "Departure Date" was cut to "Departure D..." in the home search box. The label keeps its
+   full width up to the edge of its field and is one size smaller under 380px. */
+.hero-home.hero-photo + .page.page-overlap .search-card label.field > small { max-width: calc(100% - 10px); }
+@media (max-width: 380px) { .hero-home.hero-photo + .page.page-overlap .search-card label.field > small { font-size: 13px !important; } }
+
+/* 18. Total rows on narrow screens: when "Total (1 passenger)" and the amount do not fit on one line, the amount moves to
+   its own line on the right instead of the name breaking in the middle. */
+.kv.total { flex-wrap: wrap; }
+.kv.total > span:first-child { flex: 0 1 auto; }
+.kv.total > span:last-child, .kv.total > strong:last-child { flex: 0 0 auto; max-width: 100%; margin-left: auto; }
+
+/* 19. Tablets (760 to 960px), home search box in two rows: a dividing line was drawn at the right edge of the dates and
+   of the passengers field, where there is nothing beside them to divide. */
+@media (min-width: 760px) and (max-width: 960px) {
+  .hero-home.hero-photo + .page.page-overlap .dates, .hero-home.hero-photo + .page.page-overlap .pax-btn { border-right: 0; }
+}
+
+/* 20. Home search box, date fields: at 360px and from 961 to 1279px the date did not have quite enough room beside the
+   calendar icon, and at 320px the passengers label was cut. Dates are one size smaller in the three-field row and the
+   fields give up the spare space on their right. */
+@media (min-width: 961px) and (max-width: 1279px) {
+  .hero-home.hero-photo + .page.page-overlap .search-card .search-grid:has(.od, .dest-btn) .dates label.field > input { font-size: 17px !important; padding-right: 4px !important; }
+}
+@media (max-width: 380px) {
+  .hero-home.hero-photo + .page.page-overlap .search-card .search-grid:has(.od, .dest-btn) .dates label.field > input { padding-right: 0 !important; }
+  .hero-home.hero-photo + .page.page-overlap .search-card .field-btn > small { font-size: 13px !important; }
+}

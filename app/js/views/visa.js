@@ -221,7 +221,7 @@ export async function apply(view, { id }, q) {
   const chosenUni = uniName ? p.universities?.find((x) => x.name === uniName) : null;
   view.innerHTML = `<div class="page narrow">
     ${crumbs([['Visa', '#/visa'], [`${p.country} · ${p.visaType}`, `#/visa/${p.id}`], ['Application Form']])}
-    <div class="results-head"><a href="#/visa/${p.id}" class="back" aria-label="Back">‹</a><div><h2>Visa Application · ${esc(p.country)}</h2><small>${esc(p.visaType)}</small></div></div>
+    <div class="results-head"><a href="#/visa/${p.id}" class="back" aria-label="Back">‹</a><div><h2>Visa Application · ${esc(p.country)}</h2><small>${esc(p.visaType)}</small></div></div>
     ${progress('visa', 2)}
     ${chosenUni ? `<div class="card uni-chosen">${uniMark(chosenUni.name)}<div><small>Applying to</small><strong>${esc(chosenUni.name)}</strong><small>${esc(chosenUni.program)} · Tuition (est.) ${money(chosenUni.tuition, p.currency)}</small></div></div>` : ''}
     <form id="vform" novalidate>
