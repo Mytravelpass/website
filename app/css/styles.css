@@ -3806,3 +3806,49 @@ body .hero.hero-home.hero-photo { aspect-ratio: 1280 / 518.4 !important; }
 @media (max-width: 640px) { .hero-home.hero-photo + .page.page-overlap .search-card .search-grid:has(.od, .dest-btn) .dates label.field > input { height: 52px !important; padding-top: 19px !important; } }
 .hero-home.hero-photo + .page.page-overlap .field-btn { min-height: 56px !important; padding: 6px 13px !important; }
 .hero-home.hero-photo + .page.page-overlap .search-go { min-height: 56px !important; }
+
+/* Search box blended into the hero video (19 Dec 2026, owner's request): the headline, subline and the flight
+   search card all sit inside the video panel itself, as one centred column, with the clip still visible as a strip
+   above the headline and another strip below the card - the hero's height now comes from this content (padding +
+   gap), not from the clip's own frame ratio, so a taller Multi-City form (extra flight-segment rows) simply grows
+   the hero rather than overflowing it. The card is a plain solid white (never a translucent/blurred "glass" card):
+   the clip swings from a dark aurora sky to an orange sunset to a bright daytime street, and a see-through card
+   would shift contrast with every scene change - solid white is readable no matter what the clip is showing behind
+   it. The card keeps the same 1040px column as the rest of the site, with side margins at every width, rather than
+   sitting flush edge-to-edge. To undo, revert the single commit titled "Search box inside the hero video". */
+body .hero.hero-home.hero-photo { height: auto !important; aspect-ratio: auto !important; min-height: 0 !important; }
+body .hero.hero-home.hero-photo .hero-inner {
+  position: relative !important; inset: auto !important; display: flex !important; flex-direction: column !important;
+  align-items: center !important; justify-content: flex-start !important; gap: 32px;
+  max-width: 1040px; margin: 0 auto; padding: 72px 24px 64px !important;
+}
+body .hero.hero-home.hero-photo.hero-left .hero-inner { align-items: center !important; }
+.hero-home.hero-photo .hero-inner .search-card { width: 100%; max-width: 1040px; box-shadow: 0 24px 60px rgba(6, 20, 40, .35), 0 2px 8px rgba(6, 20, 40, .12) !important; }
+@media (max-width: 1100px) { body .hero.hero-home.hero-photo .hero-inner { gap: 24px; padding: 56px 24px 48px !important; } }
+@media (max-width: 640px) { body .hero.hero-home.hero-photo .hero-inner { gap: 16px; padding: 40px 16px 32px !important; } }
+
+/* Home search bar, shorter, moved inside the hero (19 Dec 2026): the same compact sizing as before (56px rows, a
+   tight gap under the trip-type tabs, no divider line between the tabs and the From/To fields), now scoped to the
+   card's new position inside .hero-inner instead of the old spot right after the hero. */
+.hero-home.hero-photo .hero-inner .search-card { padding: 16px 32px !important; }
+.hero-home.hero-photo .hero-inner .seg { background: none !important; border: 0 !important; gap: 28px !important; margin-bottom: 2px !important; }
+.hero-home.hero-photo .hero-inner .seg label { padding: 0 !important; background: none !important; }
+.hero-home.hero-photo .hero-inner .seg span { display: inline-block; padding: 0 0 8px !important; border-bottom: 2px solid transparent; color: var(--label-2); font-weight: 600; transition: color .15s var(--ease), border-color .15s var(--ease); }
+.hero-home.hero-photo .hero-inner .seg input:checked + span { color: var(--navy); border-bottom-color: var(--accent, #E5472A); }
+.hero-home.hero-photo .hero-inner .search-grid { margin-top: 6px !important; padding-top: 0 !important; border-top: 0 !important; }
+.hero-home.hero-photo .hero-inner .search-card label.field { min-height: 56px !important; }
+.hero-home.hero-photo .hero-inner .search-card label.field > input,
+.hero-home.hero-photo .hero-inner .search-card label.field > select { height: 56px !important; padding: 22px 12px 6px 4px !important; }
+.hero-home.hero-photo .hero-inner .search-card .search-grid:has(.od, .dest-btn) .dates label.field > input { height: 56px !important; padding-top: 22px !important; }
+@media (max-width: 640px) { .hero-home.hero-photo .hero-inner .search-card .search-grid:has(.od, .dest-btn) .dates label.field > input { height: 52px !important; padding-top: 19px !important; } }
+.hero-home.hero-photo .hero-inner .field-btn { min-height: 56px !important; padding: 6px 13px !important; }
+.hero-home.hero-photo .hero-inner .search-go { min-height: 56px !important; }
+.hero-home.hero-photo .hero-inner .field-btn, .hero-home.hero-photo .hero-inner .dates input, .hero-home.hero-photo .hero-inner .dates .field { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding-left: 4px !important; }
+.hero-home.hero-photo .hero-inner .field-btn:hover { background: var(--fill-2) !important; }
+.hero-home.hero-photo .hero-inner .od { border-right: 1px solid var(--sep); }
+.hero-home.hero-photo .hero-inner .dates { border-right: 1px solid var(--sep); padding-left: 16px; }
+.hero-home.hero-photo .hero-inner .dates .field + .field { border-left: 1px solid var(--sep); }
+.hero-home.hero-photo .hero-inner .pax-btn { border-right: 1px solid var(--sep); padding-left: 16px !important; }
+.hero-home.hero-photo .hero-inner .swap { background: none !important; border: 1px solid var(--sep); }
+.hero-home.hero-photo .hero-inner .search-go { border-radius: 0 !important; }
+@media (max-width: 759px) { .hero-home.hero-photo .hero-inner .od, .hero-home.hero-photo .hero-inner .dates, .hero-home.hero-photo .hero-inner .pax-btn { border-right: 0; } }
