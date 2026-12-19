@@ -3806,3 +3806,18 @@ body .hero.hero-home.hero-photo { aspect-ratio: 1280 / 518.4 !important; }
 @media (max-width: 640px) { .hero-home.hero-photo + .page.page-overlap .search-card .search-grid:has(.od, .dest-btn) .dates label.field > input { height: 52px !important; padding-top: 19px !important; } }
 .hero-home.hero-photo + .page.page-overlap .field-btn { min-height: 56px !important; padding: 6px 13px !important; }
 .hero-home.hero-photo + .page.page-overlap .search-go { min-height: 56px !important; }
+
+/* Hero clip, shorter and re-centred (19 Dec 2026, owner's request): most travel-search homepages (Booking.com,
+   Skyscanner, Expedia) keep the video/photo band in roughly a 3:1 to 3.5:1 width:height range at desktop widths -
+   short enough that the search box stays on screen without scrolling, wide enough to still read as a video, not a
+   strip. 25% off the previous 1280/518.4 height lands at 1280/388.8 (~3.3:1), right in that band. Phone min-heights
+   scale down by the same 25%. The heading block is unchanged otherwise - it already centres itself (both ways)
+   inside the frame via the flex column on the absolutely-positioned .hero-inner - so with less height available it
+   re-centres on its own rather than needing new rules; the only adjustment is trimming the inner padding so title
+   and subtitle keep a little clearance above/below at the smaller height instead of crowding the frame's edges.
+   To undo, revert the single commit titled "Hero clip, shorter and re-centred". */
+body .hero.hero-home.hero-photo { aspect-ratio: 1280 / 388.8 !important; }
+body .hero.hero-home.hero-photo .hero-inner { padding: 12px 24px !important; gap: 8px; }
+@media (min-width: 641px) { body .hero.hero-home.hero-photo.hero-left .hero-inner { padding: 12px 56px !important; } }
+@media (max-width: 480px) { body .hero.hero-home.hero-photo { min-height: 216px !important; } }
+@media (min-width: 481px) and (max-width: 760px) { body .hero.hero-home.hero-photo { min-height: 189px !important; } }
