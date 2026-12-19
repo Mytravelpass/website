@@ -4049,3 +4049,11 @@ body .tb-steps > .tb-step.on { background-color: #0A2342 !important; color: #FFF
    narrow block. To undo, revert the single commit titled "Footer notice, full width". */
 body .site-footer .footer-notice { max-width: none !important; margin-left: 0; margin-right: 0; text-align: left; text-wrap: pretty; }
 @media (min-width: 961px) { body .footer-base > span:first-child { text-wrap: pretty; } }
+
+/* Legal pages in a formal register (19 Dec 2026, owner's request): numbered clauses with the number hanging in its own
+   column, and a line under the summary naming the issuing company. To undo, revert the single commit titled
+   "Policies in a formal register". */
+.legal-body .legal-clause { position: relative; padding-left: 3.25em; }
+.legal-body .legal-no { position: absolute; left: 0; top: 0; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.legal-body .legal-issued { margin: 0 0 4px; padding: 12px 0; border-top: 1px solid var(--line, #e5e8ee); border-bottom: 1px solid var(--line, #e5e8ee); font-size: 15px; line-height: 1.55; color: var(--ink-2); }
+@media (max-width: 640px) { .legal-body .legal-clause { padding-left: 2.75em; } }
