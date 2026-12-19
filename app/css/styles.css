@@ -4041,3 +4041,11 @@ body .tb-steps > .tb-step.on { background-color: #0A2342 !important; color: #FFF
   .hero-home.hero-photo + .page.page-overlap .search-card .search-grid:has(.od, .dest-btn) .dates label.field > input { padding-right: 0 !important; }
   .hero-home.hero-photo + .page.page-overlap .search-card .field-btn > small { font-size: 13px !important; }
 }
+
+/* Footer notice, full width (19 Dec 2026, owner's report): the "Important Notice" stopped at 90 characters, so on wide
+   screens its right edge fell 140px or more short of the columns above it and the line beneath it, and it broke after
+   "any" with the rest of the row empty. It now runs the full width of the footer like the rule and the copyright line
+   under it; the copyright text also fills its line up to the ways-to-pay chips instead of being balanced into a
+   narrow block. To undo, revert the single commit titled "Footer notice, full width". */
+body .site-footer .footer-notice { max-width: none !important; margin-left: 0; margin-right: 0; text-align: left; text-wrap: pretty; }
+@media (min-width: 961px) { body .footer-base > span:first-child { text-wrap: pretty; } }
