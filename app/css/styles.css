@@ -3821,3 +3821,19 @@ body .hero.hero-home.hero-photo .hero-inner { padding: 12px 24px !important; gap
 @media (min-width: 641px) { body .hero.hero-home.hero-photo.hero-left .hero-inner { padding: 12px 56px !important; } }
 @media (max-width: 480px) { body .hero.hero-home.hero-photo { min-height: 216px !important; } }
 @media (min-width: 481px) and (max-width: 760px) { body .hero.hero-home.hero-photo { min-height: 189px !important; } }
+
+/* Small bold labels, back on Inter (type-system clean-up): .stat strong, .price, .paybar strong and .field-btn
+   strong (flight-search "From"/"To" city codes, stat numbers, fares, the pay-bar amount - all 22-25px) were still
+   on the line-76 rule written long before the type system existed, which ties them to --font-head/700. Once the
+   TYPE SYSTEM AND FINISH layer repointed --font-head at Inter Tight, that old rule silently carried these small
+   labels along with it - both breaking "Inter Tight only at 32px and larger" (Inter Tight crowds its letters this
+   small) and the "no weight above 600" cap. None of this was a deliberate choice for these four, so they go back
+   to the plain body face at the heavier of the two weights already used nearby (600), size and everything else
+   untouched. To undo, revert the single commit titled "Small bold labels back on Inter". */
+body .stat strong, body .price, body .paybar strong, body .field-btn strong { font-family: var(--font-body); font-weight: 600; }
+
+/* Footer notice label, weight capped (type-system clean-up): "Important Notice:" in the footer disclaimer is a
+   plain <strong> with no font-weight rule of its own anywhere in the stylesheet, so it was left at the browser's
+   default bold (700) while every other bold label on the page was brought down to the 600 cap. To undo, revert
+   the single commit titled "Footer notice label, weight capped". */
+body .footer-notice strong { font-weight: 600; }
