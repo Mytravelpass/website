@@ -3881,8 +3881,8 @@ body .svc-lg .svc-cap strong:not(#_):not(#_) { letter-spacing: -.015em !importan
 /* 1. Home search box: the date label sat on top of the date on phones and touched it on computers, and started 6px to the
    right of the date. The label now sits where "From" sits, the date is centred where the city code is, and on phones (where
    the dates are a row of their own) they start on the same left edge as From and Passengers. Multi-city dates follow. */
-.hero-home.hero-photo + .page.page-overlap .search-card label.field { min-height: 60px !important; }
-.hero-home.hero-photo + .page.page-overlap .search-card label.field > small { top: 6px !important; left: 8px !important; }
+.hero-home.hero-photo + .page.page-overlap .search-card label.field { min-height: 60px !important; padding-left: 9px !important; }
+.hero-home.hero-photo + .page.page-overlap .search-card label.field > small { top: 6px !important; left: 13px !important; }
 .hero-home.hero-photo + .page.page-overlap .search-card label.field > input,
 .hero-home.hero-photo + .page.page-overlap .search-card label.field > select,
 .hero-home.hero-photo + .page.page-overlap .search-card .search-grid:has(.od, .dest-btn) .dates label.field > input { height: 60px !important; padding: 30px 12px 4px 4px !important; }
@@ -3892,12 +3892,9 @@ body .svc-lg .svc-cap strong:not(#_):not(#_) { letter-spacing: -.015em !importan
   .hero-home.hero-photo + .page.page-overlap .search-card label.field > select,
   .hero-home.hero-photo + .page.page-overlap .search-card .search-grid:has(.od, .dest-btn) .dates label.field > input { height: 54px !important; padding: 26px 8px 4px 4px !important; }
 }
-@media (max-width: 759px) {
-  .hero-home.hero-photo + .page.page-overlap .search-grid .dates { padding-left: 0; }
-  .hero-home.hero-photo + .page.page-overlap .search-grid .dates .field { padding-left: 9px !important; }
-  .hero-home.hero-photo + .page.page-overlap .search-grid .dates label.field > small { left: 13px !important; }
-  .hero-home.hero-photo + .page.page-overlap .search-grid .pax-btn { padding-left: 13px !important; }
-}
+/* every label in the box starts 13px in and 6px down, and its value starts under it (scripts/checks/modes.js checks this) */
+.hero-home.hero-photo + .page.page-overlap .search-grid .dates { padding-left: 0; }
+.hero-home.hero-photo + .page.page-overlap .search-grid .pax-btn { padding-left: 13px !important; }
 
 /* 2. Text on pictures: the home title and its line could fall on a bright part of the clip (a train, a pale sky) and drop
    below readable contrast; a navy shade now sits under the text only (the left on wide screens, the whole picture on
