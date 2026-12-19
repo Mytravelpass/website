@@ -61,7 +61,22 @@ async function searchPage(view, q, landing) {
       ${i >= 2 ? `<button type="button" class="leg-remove" data-leg-remove="${i}" aria-label="Remove flight ${i + 1}">×</button>` : '<span class="leg-remove-space"></span>'}
     </div>`;
 
-  const searchFormHtml = `<form class="card search-card" id="search" novalidate>
+  view.innerHTML = `
+  ${landing ? `<section class="hero hero-travel">
+    <div class="hero-inner">
+      <span class="overline">Flight Reservation Service</span>
+      <h1>Flights</h1>
+      <p>Every fare with its timings, stops, baggage and rules, and the full price shown before you book.</p>
+    </div>
+  </section>` : `<section class="hero hero-travel hero-home hero-photo${PANEL_PHOTO.hero?.textLeft ? ' hero-left' : ''}">
+    ${cardPicture('hero', 'CH', '', { cls: 'hero-bg', sizes: '100vw', priority: true, video: 'only', poster: 'img/hero-poster.jpg' })}
+    <div class="hero-inner">
+      <h1>Your whole trip, in one place</h1>
+      <p>Flights, hotels, tours and visas, with the full price before you book.</p>
+    </div>
+  </section>`}
+  <div class="page page-overlap">
+    <form class="card search-card" id="search" novalidate>
       <div class="seg" role="radiogroup" aria-label="Trip type">
         <label><input type="radio" name="trip" value="return" ${s.trip === 'return' ? 'checked' : ''}><span>Return</span></label>
         <label><input type="radio" name="trip" value="oneway" ${s.trip === 'oneway' ? 'checked' : ''}><span>One-Way</span></label>
@@ -88,24 +103,9 @@ async function searchPage(view, q, landing) {
         <button type="button" class="field-btn pax-btn" data-pax><small>Passengers & Cabin Class</small><span id="pax-label"></span></button>
         <button class="btn btn-primary btn-lg search-go" type="submit">${icon('search')}<span>Search Flights</span></button>
       </div>`}
-    </form>`;
+    </form>
 
-  view.innerHTML = `
-  ${landing ? `<section class="hero hero-travel">
-    <div class="hero-inner">
-      <span class="overline">Flight Reservation Service</span>
-      <h1>Flights</h1>
-      <p>Every fare with its timings, stops, baggage and rules, and the full price shown before you book.</p>
-    </div>
-  </section>
-  <div class="page page-overlap">${searchFormHtml}</div>` : `<section class="hero hero-travel hero-home hero-photo${PANEL_PHOTO.hero?.textLeft ? ' hero-left' : ''}">
-    ${cardPicture('hero', 'CH', '', { cls: 'hero-bg', sizes: '100vw', priority: true, video: 'only', poster: 'img/hero-poster.jpg' })}
-    <div class="hero-inner">
-      <h1>Your whole trip, in one place</h1>
-      <p>Flights, hotels, tours and visas, with the full price before you book.</p>
-      ${searchFormHtml}
-    </div>
-  </section>`}
+  </div>
   ${landing ? '' : `
   <section class="svc" aria-labelledby="svc-head"><div class="ap-in">
     <h2 id="svc-head">Everything for the trip.</h2>
