@@ -185,3 +185,6 @@
   and must look like the computer version, so every rule that used to switch at 1100/1101px now switches at 960/961px (where the notes above say "1101px and wider", read 961px). 641 to 960px is the tablet layout,
   640px and under the phone layout. At 961 to 1279px the home search box is three fields in a row with the Search button full width beneath, the four small service cards sit two to a row (961 to 1199px) and the
   home title is 60px. Three versions are checked together for every change: phone (360, 390), phone in desktop mode (980) and computer (1440); `fit.js` and `modes.js` include 960, 961 and 980.
+- One typeface (19 Dec 2026, owner's decision; the "One typeface" layer near the END of `app/css/styles.css`; supersedes the Inter Tight parts of "Type system and finish" above): titles are Inter too.
+  Inter Tight is no longer loaded (`index.html` asks Google Fonts for Inter only). Large titles carry tighter tracking (80px -0.024em, 56/44px -0.02em, 32px -0.015em); sizes and weights are unchanged
+  (500 for the largest titles, 600 below; `.stat strong`, `.price`, `.paybar strong`, `.field-btn strong` and the footer notice label are 600). To undo, revert the single commit titled "One typeface: titles in Inter".

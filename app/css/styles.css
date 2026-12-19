@@ -3863,3 +3863,13 @@ body .footer-notice strong { font-weight: 600; }
   body .footer-base > span:first-child { flex: 1 1 auto; min-width: 0; text-wrap: balance; }
   body .footer-pay { flex: none; flex-wrap: nowrap; }
 }
+
+/* One typeface (19 Dec 2026, owner's decision): titles use Inter like the rest of the site; Inter Tight is no longer
+   loaded (one font file less to download, and what is tested is exactly what visitors get). Inter is drawn wider
+   than Inter Tight, so the large titles take the tracking Inter is designed to carry at display sizes: tighter the
+   larger the type. Sizes, weights (500 for the largest titles, 600 below) and everything else are unchanged.
+   To undo, revert the single commit titled "One typeface: titles in Inter". */
+:root:not(#_):not(#_) { --font-head: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif; --display: var(--font-head); }
+body .hero h1:not(#_):not(#_), body .hero.hero-home h1:not(#_):not(#_) { letter-spacing: -.024em !important; }
+body .ap-copy h2:not(#_):not(#_), body .svc h2:not(#_):not(#_), body .ap-why h2:not(#_):not(#_), body .how h2:not(#_):not(#_), body .ap-more h2:not(#_):not(#_) { letter-spacing: -.02em !important; }
+body .svc-lg .svc-cap strong:not(#_):not(#_) { letter-spacing: -.015em !important; }
