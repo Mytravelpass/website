@@ -20,7 +20,7 @@ function legalPages() {
   const src = fs.readFileSync(path.join(ROOT, 'app/js/views/legal.js'), 'utf8');
   const out = [];
   for (const m of src.matchAll(/\{ slug: '([a-z-]+)', title: '([^']+)', summary: ([`'])([^\n]*?)\3, sections/g)) out.push({ slug: m[1], title: m[2], summary: m[4].replace(/\$\{CO\}/g, 'My Travel Pass (SMC-Private) Limited') });
-  if (out.length !== 11) throw new Error(`legal pages: expected 11 in app/js/views/legal.js, found ${out.length}`);
+  if (out.length !== 14) throw new Error(`legal pages: expected 14 in app/js/views/legal.js, found ${out.length}`);
   return out;
 }
 // Screens shown on the public website (everything else in app/js/app.js must be in the removed list in enquiryMode)

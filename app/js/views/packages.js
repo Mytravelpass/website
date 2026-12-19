@@ -330,7 +330,7 @@ export async function detail(view, { id }, _q, alive) {
       ${p.custom ? '<p class="small"><a class="link-arrow" href="javascript:history.back()">Change my choices</a></p>' : ''}</div>
     ${componentsHtml(p)}
     <div class="card"><h4>Day-by-Day Programme</h4>${itineraryHtml(p.itinerary)}</div>
-    <div class="card"><h4>Cancellation and Changes</h4><p>Hotel cancellation terms are shown with each hotel above. Airline fare rules apply to the flights, and visa fees are not refundable once the application is submitted. Our team confirms the exact terms with you before anything is booked.</p></div>
+    <div class="card"><h4>Cancellation and Changes</h4><p>Hotel cancellation terms are shown with each hotel above. Airline fare rules apply to the flights, and visa service fees are not refundable. Our team confirms the exact terms with you before anything is booked.</p></div>
     <div class="card"><h4>Important Information</h4><ul class="doc-details">${[...p.notes, ...d.generalNotes].map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>
 
     ${`

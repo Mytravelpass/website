@@ -5,11 +5,11 @@ const fs = require('fs');
 const path = require('path');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
-test('The 11 customer-facing legal pages exist, are routed, linked from the footer and preloaded', () => {
+test('The 14 customer-facing legal pages exist, are routed, linked from the footer and preloaded', () => {
   const src = read('app/js/views/legal.js');
   const slugs = [...src.matchAll(/\{ slug: '([a-z-]+)'/g)].map((m) => m[1]);
-  assert.strictEqual(slugs.length, 11);
-  assert.strictEqual(new Set(slugs).size, 11);
+  assert.strictEqual(slugs.length, 14);
+  assert.strictEqual(new Set(slugs).size, 14);
   assert.match(read('app/js/app.js'), /'\/legal\/:slug'/);
   assert.match(read('app/index.html'), /js\/views\/legal\.js/);
   assert.match(read('app/index.html'), /href="#\/legal\/terms"/);
